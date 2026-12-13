@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useLayoutEffect } from 'react'
+import { useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { SkinnedMesh, Box3, Vector3 } from 'three'
@@ -33,6 +34,14 @@ export function useCreature(definition: CreatureDefinition) {
     }
     return { root, skins, animator, stats: { triangles, vertices, bones, dimensions } }
   }, [asset, definition])
+  const gl = useThree((s) => s.gl)
+  useLayoutEffect(() => {
+    // Allocate bone textures before the first shift or wildlife visibility change.
+    for (const { skeleton } of instance.skins) {
+      if (!skeleton.boneTexture) skeleton.computeBoneTexture()
+      gl.initTexture(skeleton.boneTexture!)
+    }
+  }, [gl, instance])
   useEffect(
     () => () => {
       instance.animator.dispose()

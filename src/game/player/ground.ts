@@ -1,37 +1,30 @@
 import { STEP } from '../../config/game'
 import { ease } from '../../utils/math'
-import { species } from '../creatures/registry'
-import type { Form, Motion } from './form'
+import { skin } from '../transformations/clearance'
+import type { GroundController, Motion } from './form'
 
-export const human: Form = {
-  ...species.human,
-  animate(animator, motion, dt) {
+export const groundController: GroundController = {
+  animate(form, animator, motion, dt) {
     const { grounded, speed, vertical, landing } = motion
-    const key = !grounded
-      ? vertical > 0
-        ? 'jump'
-        : 'fall'
-      : landing > 0.42
-        ? 'land'
-        : speed > 5.5
-          ? 'sprint'
-          : speed > 3.6
-            ? 'run'
-            : speed > 0.18
-              ? 'walk'
-              : 'idle'
+    const key =
+      !grounded && form.clips.fall
+        ? vertical > 0 && form.clips.jump
+          ? 'jump'
+          : 'fall'
+        : landing > 0.42 && form.clips.land
+          ? 'land'
+          : (form.ground.gaits.find(([threshold]) => speed > threshold)?.[1] ?? 'idle')
     animator.play(key, {
       fade: key === 'land' ? 0.055 : 0.125,
       force: true,
       next: null,
-      sync: !!this.stride[key] && !!this.stride[animator.state],
+      sync: !!form.stride[key] && !!form.stride[animator.state],
     })
     animator.matchSpeed(speed)
     animator.update(dt)
   },
   createMovement(world) {
-    const form = this
-    const controller = world.createCharacterController(0.014)
+    const controller = world.createCharacterController(skin)
     controller.setMaxSlopeClimbAngle(Math.PI * 0.26)
     controller.setMinSlopeSlideAngle(Math.PI * 0.29)
     controller.enableSnapToGround(0.26)
@@ -42,13 +35,18 @@ export const human: Form = {
     return {
       motion,
       dispose: () => world.removeCharacterController(controller),
-      step(body, collider, input, yaw) {
+      stop() {
+        vx = vz = coyote = 0
+        motion.speed = motion.vertical = motion.landing = 0
+      },
+      step(form, body, collider, input, yaw) {
         const held = (key: string) => Number(input.keys.has(key))
         const x = held('KeyD') - held('KeyA'),
           z = held('KeyS') - held('KeyW')
         const speed =
-          (held('ShiftLeft') || held('ShiftRight') ? form.sprint : form.speed) /
-          Math.max(1, Math.hypot(x, z))
+          (form.ground.sprint && (held('ShiftLeft') || held('ShiftRight'))
+            ? form.sprint
+            : form.speed) / Math.max(1, Math.hypot(x, z))
         const sin = Math.sin(yaw),
           cos = Math.cos(yaw)
         const accel = ease(motion.grounded ? (x || z ? 13 : 19) : 4.5, STEP)
@@ -58,7 +56,7 @@ export const human: Form = {
         if (x || z) motion.facing = yaw + Math.atan2(-x, -z)
         motion.landing = Math.max(0, motion.landing - STEP * 4.8)
         coyote = motion.grounded ? 0.095 : coyote - STEP
-        if (input.jumpBuffer > 0 && coyote > 0) {
+        if (form.jump.enabled && form.ground.jump && input.jumpBuffer > 0 && coyote > 0) {
           input.jumpBuffer = coyote = 0
           motion.grounded = false
           motion.vertical = form.jump.velocity
@@ -79,7 +77,11 @@ export const human: Form = {
         motion.grounded = grounded
         if (grounded && !vx && !vz) delta.x = delta.z = 0
         motion.speed = Math.hypot(delta.x, delta.z) / STEP
-        body.setNextKinematicTranslation({ x: pos.x + delta.x, y: pos.y + delta.y, z: pos.z + delta.z })
+        body.setNextKinematicTranslation({
+          x: pos.x + delta.x,
+          y: pos.y + delta.y,
+          z: pos.z + delta.z,
+        })
       },
     }
   },

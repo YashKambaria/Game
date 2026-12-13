@@ -1,6 +1,6 @@
 # Character and creature assets
 
-[Human](Human.jpg) · [Rabbit](Rabbit.jpg) · [Wolf](Wolf.jpg) · [Eagle](Eagle.jpg) · [Gliding](flight.jpg) · [Collider](WolfCollider.jpg)
+[Human](Human.jpg) · [Rabbit](Rabbit.jpg) · [Wolf](Wolf.jpg) · [Eagle](Eagle.jpg) · [Gliding](flight.jpg) · [Phase 3 collider](WolfCollider.jpg)
 
 ![The wolf in the creature studio](Wolf.jpg)
 
@@ -36,16 +36,18 @@ Use a feet-level origin, metres, Y up and −Z forward. Give each action a uniqu
 
 `asset.ts` caches each local GLB and clones skeletons while sharing mesh data, materials and clips. `Animator` resolves available actions by name and blends from the current action weights, including interrupted fades. Use `play(key, options)` to specify fade seconds, normalized phase sync, forced interruption, restart and the next state. Protected actions block normal interruptions while running. One-shots notify listeners in `completed` and normally return to idle. Set `next` to null to hold the final pose. The studio uses that mode and overrides protection for inspection.
 
-`human.ts` selects movement states from Rapier motion. `matchSpeed` scales cadence by measured horizontal speed and the distance of one stride. The controller owns world displacement. Turn, Crouch and Interact are available for preview. Attack is only a wolf clip. No ability or unlock logic runs.
+`src/game/player/ground.ts` selects movement states from Rapier motion. `matchSpeed` scales cadence by measured horizontal speed and the distance of one stride. The controller owns world displacement. Turn, Crouch and Interact are available for preview. Attack is only a wolf clip. The studio skips gameplay unlocks. See [Phase 4](../shifting/README.md) for the playable forms.
 
 ## Add a species
 
 1. Write a module under `tools/creatures` with a `build()` function and add it to the default list in `build.py`. Export `public/models/<id>.glb`. Keep locomotion cycles in place and align phase across related gaits. Record provenance and license.
 2. Add a stable ID to `species` in `src/game/creatures/registry.ts`. Configure clip names, one-shots, protection, strides and optional floor contact joints. Set level, category, speeds, jump, scale, abilities, energy, environment tags and mastery. Configure the preview framing independently of the chase camera.
-3. Match collider dimensions to the intended body volume. Capsule arguments are half the straight section and radius, box arguments are half-extents and ball arguments are radius. Set centre height above the feet. Add a matching SVG path to `symbols` in `src/dev/Studio.tsx`. Open [the studio](http://localhost:5173/creatures) on the Vite dev port and follow the [preview controls](../../README.md#creature-studio).
-4. Run verification and inspect contact, silhouette and transitions in the browser. Optional decorative residents belong in `Wildlife.tsx`. The registry alone never grants player control. Future playable species can supply their own `Form.createMovement` and `Form.animate` while the existing player component binds the collider, camera and input.
+3. Match collider dimensions to the intended body volume. Capsule arguments are half the straight section and radius, box arguments are half-extents and ball arguments are radius. Set centre height above the feet. Add a matching SVG path to `symbols` in `src/game/creatures/symbols.ts`. Open [the studio](http://localhost:5173/creatures) on the Vite dev port and follow the [preview controls](../../README.md#creature-studio).
+4. Run verification and inspect contact, silhouette and transitions in the browser. Optional decorative residents belong in `Wildlife.tsx`. The game uses each form’s ground policy with the shared `GroundController`. Keep new forms behind the player unlock checks.
 
 ## Phase 3 verification and limits
+
+These measurements and screenshots are historical. Phase 4 replaces the preview wolf box with a capsule in both the studio and the valley.
 
 - Headless Chrome on macOS, development server, High, 1440 × 900, DPR 1, clear weather. Separate 2.2-second requestAnimationFrame samples measured 60.2 FPS at the [clearing](clearing.jpg), 60.4 sprinting, 60.4 near the [forest wolf](forest.jpg) and 60.2 at the [ridge](ridge.jpg). The 95th percentile frame interval was 16.7–16.8 ms. These are short local samples. [Asset sizes and timings](../../README.md#creature-studio) are also machine-specific.
 - Chrome played all 45 clips at 2× with 0.12 s fades. Checks included selected poses, rapid gait changes, held one-shots, pause, scrub, replay controls, camera and wireframes. Production loaded [the valley](game.jpg) and allowed [sprinting and jumping](leap.jpg) without exposing the studio. The existing Rapier initialization and Vite chunk warnings remain documented in the main README.

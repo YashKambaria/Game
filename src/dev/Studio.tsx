@@ -7,14 +7,8 @@ import { useCreature } from '../game/creatures/asset'
 import type { Animator } from '../game/creatures/animation'
 import './studio.css'
 
+import { symbols } from '../game/creatures/symbols'
 type Instance = ReturnType<typeof useCreature>
-const symbols = {
-  human: 'M16 3a5 5 0 1 1 0 10 5 5 0 1 1 0-10M4 28l2-9 6-4 4 5 4-5 6 4 2 9Z',
-  rabbit:
-    'M11 16Q1 -2 8 3Q12 5 15 15H17Q21 0 25 3Q28 5 21 16Q30 27 16 29Q2 27 11 16M11 21h2v2h-2ZM19 21h2v2h-2Z',
-  wolf: 'M4 3l8 6h8l8-6-1 12 3 6-6-1-8 10-8-10-6 1 3-7ZM8 14l5 5 1-3ZM24 14l-5 5-1-3ZM13 23l3 3 3-3Z',
-  eagle: 'M1 4l11 5 4 5 1-6 5 3-3 2 3-1 9-8-2 9-9 6 2 9-6-3-6 3 2-9-9-6Z',
-}
 function Collider({ def }: { def: CreatureDefinition }) {
   const c = def.collider
   return (
@@ -77,7 +71,8 @@ function Stage({
     const now = a.current.time,
       end = a.current.getClip().duration
     if (progress.current) progress.current.value = String(now / end)
-    if (readout.current) readout.current.textContent = now.toFixed(2) + ' / ' + end.toFixed(2) + ' s'
+    if (readout.current)
+      readout.current.textContent = now.toFixed(2) + ' / ' + end.toFixed(2) + ' s'
   })
   return (
     <>

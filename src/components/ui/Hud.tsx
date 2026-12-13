@@ -4,6 +4,7 @@ import { useDiscovery } from '../../game/world/discovery'
 import { region, locations } from '../../game/world/region'
 import { useGame } from '../../stores/game'
 import { presets, type Quality } from '../../config/game'
+import { FormHud, ShiftSettings } from './FormHud'
 import './hud.css'
 
 const symbols = {
@@ -11,7 +12,15 @@ const symbols = {
   bolt: 'M14 1 3 14H10L8 23 21 9H14L17 1Z',
   fire: 'M13 1C14 8 6 8 8 14Q5 13 5 9C-1 17 6 23 12 23C21 23 24 14 18 8Q18 12 16 12Q19 5 13 1M12 13Q18 20 12 21Q7 20 12 13',
 }
-function Gauge({ symbol, value, name }: { symbol: keyof typeof symbols; value: number; name: string }) {
+function Gauge({
+  symbol,
+  value,
+  name,
+}: {
+  symbol: keyof typeof symbols
+  value: number
+  name: string
+}) {
   return (
     <div
       className={'gauge ' + symbol}
@@ -58,8 +67,9 @@ function Help() {
     )
   const actions = [
     ['Move', 'W', 'A', 'S', 'D'],
+    ['Forms', 'Q', '1–4'],
     ['Sprint', 'Shift'],
-    ['Jump', 'Space'],
+    ['Jump (human)', 'Space'],
     ['Look around', 'Click + Mouse'],
     ['Zoom', 'Scroll'],
     ['Pause', 'Esc'],
@@ -195,6 +205,7 @@ function Pause() {
             <input type="checkbox" checked={fps} onChange={() => set({ fps: !fps })} />
           </label>
         )}
+        <ShiftSettings />
         {import.meta.env.DEV && <EnvironmentSettings />}
         <button
           onClick={() => {
@@ -233,7 +244,11 @@ export function Hud() {
       </div>
       <Compass />
       <Discovery />
-      <button className="settings" onClick={() => set({ paused: true })} aria-label="Settings and pause">
+      <button
+        className="settings"
+        onClick={() => set({ paused: true })}
+        aria-label="Settings and pause"
+      >
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -259,6 +274,7 @@ export function Hud() {
         </div>
       </div>
       <Help />
+      <FormHud />
       {paused && <Pause />}
     </div>
   )

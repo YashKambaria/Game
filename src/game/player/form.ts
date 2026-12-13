@@ -12,10 +12,17 @@ export interface Motion {
 }
 export interface Movement {
   motion: Motion
-  step: (body: RapierRigidBody, collider: RapierCollider, input: GameInput, yaw: number) => void
+  stop: () => void
+  step: (
+    form: CreatureDefinition,
+    body: RapierRigidBody,
+    collider: RapierCollider,
+    input: GameInput,
+    yaw: number,
+  ) => void
   dispose: () => void
 }
-export interface Form extends CreatureDefinition {
+export interface GroundController {
   createMovement: (world: RapierContext['world']) => Movement
-  animate: (animator: Animator, motion: Motion, dt: number) => void
+  animate: (form: CreatureDefinition, animator: Animator, motion: Motion, dt: number) => void
 }

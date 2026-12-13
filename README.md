@@ -1,8 +1,21 @@
 # Primal Ascension
 
-**Phase 3 · Characters and creatures** brings four original skeletal models and 45 animation clips to this desktop exploration RPG. Play as the trail scout, look for two rabbits beside the clearing, find the wolf along the forest trail and watch an eagle circle Mountain Ridge. The wildlife is decorative. Only the human is playable.
+**Phase 4 · Core shapeshifting** lets one adventurer take four forms in Emerald Valley. Magic gathers around the current body, the silhouette dissolves and the next form emerges with its own gait, collider and camera. The four original Blender rigs share a library of 45 animation clips.
 
-![Adventurer’s Clearing in the production build](docs/creatures/game.jpg)
+![A wolf dissolves in a spiral of emerald and gold light](docs/shifting/wolf.jpg)
+
+**Try all four in development.** Start Vite, press Escape, check **Unlock all forms (dev)** and resume. Press **Q** to choose a form or **1–4** to shift directly. The production game starts at level 1 with only Human unlocked. Progression is reserved for a later phase.
+
+| Key | Form | Level | Primal Energy | Movement |
+| --- | --- | ---: | ---: | --- |
+| 1 | Human | 1 | 0 | Walk, run, sprint, jump |
+| 2 | [Rabbit](docs/shifting/tree.jpg) | 2 | 5 | Hop and fast hop |
+| 3 | [Wolf](docs/shifting/sprint3.jpg) | 5 | 10 | Walk, trot, run and sprint |
+| 4 | [Eagle](docs/shifting/rock.jpg) | 10 | 20 | Grounded walk |
+
+Start with 100 energy. Shifts take 0.9 seconds, require stable ground and sufficient space, then have a one-second cooldown. Only a successful swap spends energy. In development, press Escape and select **Reset energy** to refill. There is no passive recharge yet. Pause settings also include **Reduced effects** and opt-in **Transformation sounds**. The temporary unlock resets on reload.
+
+[Form selection](docs/shifting/choices.jpg) · [Shift stages, architecture and test results](docs/shifting/README.md) · [Creature assets](docs/creatures/README.md)
 
 ## Explore Emerald Valley
 
@@ -32,7 +45,7 @@ Open the local address printed by Vite, usually [localhost:5173](http://localhos
 
 ## Creature studio
 
-Append `/creatures` to the **development** server URL, usually [localhost:5173/creatures](http://localhost:5173/creatures). The studio runs separately from the valley and is excluded from production builds. Select a species, drag to orbit, right-drag to pan and scroll to zoom. Use the model panel to check idle height, scale, triangles, bone count and the [collider wireframe](docs/creatures/WolfCollider.jpg).
+Append `/creatures` to the **development** server URL, usually [localhost:5173/creatures](http://localhost:5173/creatures). The studio runs separately from the valley and is excluded from production builds. Select a species, drag to orbit, right-drag to pan and scroll to zoom. Use the model panel to check idle height, scale, triangles, bone count and the [collider wireframe](docs/shifting/studio.jpg).
 
 Choose a clip to play it. The infinity symbol marks loops. One-shots hold their final pose for inspection. Pause, replay or scrub the timeline, change speed from 0.1× to 2× and set a crossfade up to 0.8 seconds. Switch clips during playback to test interruptions. The studio allows forced transitions and uses a reference collider without physics.
 
@@ -52,8 +65,10 @@ Heights include hair and ears. Fetch times are individual Chrome Resource Timing
 | Input | Action |
 | --- | --- |
 | W / A / S / D | Move relative to the camera |
-| Hold Shift | Sprint |
-| Space | Jump |
+| Hold Shift | Sprint or fast hop where supported |
+| Space | Jump in human form |
+| 1 / 2 / 3 / 4 | Human / Rabbit / Wolf / Eagle |
+| Q | Open or close the form picker. Click the landscape afterwards to recapture the mouse. |
 | Mouse | Rotate after clicking the landscape. Drag if pointer lock is unavailable. |
 | Mouse wheel | Zoom in or out |
 | Escape | Release the pointer and pause. Press again to return or click Resume to recapture the pointer. |
@@ -84,9 +99,11 @@ The game uses React and TypeScript with Vite, Three.js, React Three Fiber, Drei,
 | Location | Responsibility |
 | --- | --- |
 | `src/game/core/` | Canvas, lighting, physics loop, input capture and pause handling |
-| `src/game/player/form.ts` | Contract for a form's collider, camera focus, movement and animated model |
+| `src/game/player/form.ts` | Movement, ground controller and motion interfaces |
 | `src/game/player/Player.tsx` | Connects the active form to the fixed simulation and interpolated render loop |
-| `src/game/player/human.ts` | Rapier kinematic controller, acceleration, gravity, ground snapping and jump buffering |
+| `src/game/player/ground.ts` | Rapier kinematic controller, acceleration, gravity, ground snapping and jump buffering |
+| `src/game/transformations/` | Fixed-step transaction, clearance queries, shader effects and synthesized sound |
+| `src/components/ui/FormHud.tsx` | Selector, availability, feedback and developer settings |
 | `src/game/creatures/registry.ts` | Model, clip mapping, movement, collision, camera and future ability parameters |
 | `src/game/creatures/asset.ts` and `animation.ts` | Cached GLBs, independent skeletons, animation transitions and ground contact |
 | `src/game/creatures/Wildlife.tsx` | Decorative animals, timed sequences and distance culling |
@@ -109,9 +126,11 @@ Terrain rendering and collision share the same vertex and index arrays. Rock and
 - Adjust `presets` in `src/config/game.ts` to tune pixel ratio, shadows, grass, vegetation range, reflection size and particle budget. Distant trees use simplified models. Grass density falls with distance.
 - Edit `cycle` in `src/game/environment/climate.ts` to change the initial hour, day duration in seconds or automatic weather interval. The default interval is 155 seconds. Each weather entry supplies cloud, rain and mist targets.
 - Add named sites in `region.ts` with a stable ID, centre and discovery radius. The opportunity records describe a burrow, high roost, submerged passage, cliff ledge, blocked cave and hidden trail. The models mark future traversal opportunities. They have no quest or unlock logic.
-- The current human can wade up to a bed-derived boundary. Swimming, climbing, flying and animal forms remain future work. HUD progression values are placeholders.
+- All forms respect the wading boundary. Swimming, climbing, flight, advanced animal abilities and progression remain future work.
 
 ## Gameplay checks
+
+- Run `npm test` for transformation and Rapier integration checks. Follow the [browser test guide](docs/shifting/README.md#repeat-verification) to repeat the 108-shift run. Try a rabbit beside the arch pillar and check that a [blocked shift](docs/shifting/blocked.jpg) leaves energy unchanged.
 
 - Run `npm run verify:creatures` to validate the exported rigs, clip mappings, playback, sampled deformation and walking contact. In the studio, check all four models and switch between gaits, jumps and landings.
 - Walk and sprint down the starting slope. Jump while moving, release the keys, and confirm the landing settles.
@@ -119,6 +138,8 @@ Terrain rendering and collision share the same vertex and index arrays. Rock and
 - Stop halfway up the hill and check for drift. Rotate the camera near a tree and tilt toward the ground to check obstruction recovery.
 - Pause, change graphics and sensitivity, resume and toggle the controls guide. In development, press F to check frame rate and inspect `window.primal` for live movement and camera values.
 - Repeat in the production preview. The debug readout and `window.primal` are development-only.
+
+The Phase 4 verification passed all 18 Node tests, 45 clip checks and 108 consecutive successful shifts through all 12 directions. The final local headless Chrome run measured 60.0 FPS on High at 1440 × 900 before, during and after shifts. See [measurement conditions and limitations](docs/shifting/README.md#performance-investigation).
 
 ## Build notes
 

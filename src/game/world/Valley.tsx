@@ -148,6 +148,11 @@ export function Valley() {
           '#include <begin_vertex>',
           `
         #include <begin_vertex>
+        // Let near grass bend below the line of sight to small forms.
+        vec3 viewPatch=(viewMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+        float corridor=(1.-smoothstep(.28,1.25,abs(viewPatch.x)))*
+          (1.-smoothstep(3.8,6.2,-viewPatch.z))*(1.-smoothstep(.48,1.25,abs(viewPatch.y)));
+        transformed.y*=1.-.92*corridor;
         vec2 patchOrigin=instanceMatrix[3].xz;
         transformed.x+=max(position.y,0.)*.16*sin(wind*1.7+dot(patchOrigin,vec2(.64,.29)));
       `,

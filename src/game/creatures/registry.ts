@@ -11,6 +11,7 @@ export interface CreatureDefinition {
   stride: Record<string, number>
   // Joint clearance above a flat floor in model metres.
   contacts?: { joints: string[]; height: number }
+  ground: { gaits: [number, string][]; jump: boolean; sprint: boolean }
   speed: number
   sprint: number
   jump: { enabled: boolean; velocity: number }
@@ -21,6 +22,7 @@ export interface CreatureDefinition {
   centerHeight: number
   camera: { offset: [number, number, number]; distance: number }
   level: number
+  requires?: { discovery?: boolean; trial?: boolean }
   energy: { activation: number; perSecond: number }
   abilities: readonly string[]
   advantages: readonly string[]
@@ -48,6 +50,15 @@ export const species = {
     name: 'Human',
     description: 'A trail scout carrying a brass-bound pack and the colours of Emerald Valley.',
     category: 'humanoid',
+    ground: {
+      gaits: [
+        [5.5, 'sprint'],
+        [3.6, 'run'],
+        [0.18, 'walk'],
+      ],
+      jump: true,
+      sprint: true,
+    },
     level: 1,
     speed: 3.15,
     sprint: 6.8,
@@ -71,6 +82,14 @@ export const species = {
     name: 'Rabbit',
     description: 'A cinnamon-coated meadow rabbit with dark ear tips and powerful haunches.',
     category: 'hopping',
+    ground: {
+      gaits: [
+        [2.5, 'fastHop'],
+        [0.08, 'hop'],
+      ],
+      jump: false,
+      sprint: true,
+    },
     level: 2,
     speed: 2.2,
     sprint: 5.4,
@@ -93,14 +112,24 @@ export const species = {
     name: 'Wolf',
     description: 'A silver forest runner with an ink-dark mantle, amber eyes and a white throat.',
     category: 'quadruped',
+    ground: {
+      gaits: [
+        [7, 'sprint'],
+        [4, 'run'],
+        [1.85, 'trot'],
+        [0.12, 'walk'],
+      ],
+      jump: false,
+      sprint: true,
+    },
     level: 5,
     speed: 3,
     sprint: 9,
     jump: { enabled: true, velocity: 8.1 },
-    collider: { shape: 'box', args: [0.24, 0.45, 0.65] },
-    centerHeight: 0.45,
+    collider: { shape: 'capsule', args: [0.12, 0.42] },
+    centerHeight: 0.54,
     camera: { offset: [0, 1.13, 0], distance: 5 },
-    energy: { activation: 14, perSecond: 1 },
+    energy: { activation: 10, perSecond: 1 },
     abilities: ['track', 'dash'],
     advantages: ['forest paths'],
     limitations: ['narrow burrows'],
@@ -116,6 +145,7 @@ export const species = {
     name: 'Eagle',
     description: 'A highland raptor with an ivory crown, copper coverts and dark flight feathers.',
     category: 'flying',
+    ground: { gaits: [[0.08, 'walk']], jump: false, sprint: false },
     level: 10,
     speed: 1.17,
     sprint: 16,
@@ -123,11 +153,12 @@ export const species = {
     collider: { shape: 'ball', args: [0.32] },
     centerHeight: 0.32,
     camera: { offset: [0, 0.86, 0], distance: 5.4 },
-    energy: { activation: 25, perSecond: 1.8 },
+    energy: { activation: 20, perSecond: 1.8 },
     abilities: ['flight', 'dive-flight'],
     advantages: ['ridge platforms'],
     limitations: ['enclosed spaces'],
-    animations: 'Idle LookAround Walk Stretch Takeoff Flap Glide BankLeft BankRight Dive Land Perch',
+    animations:
+      'Idle LookAround Walk Stretch Takeoff Flap Glide BankLeft BankRight Dive Land Perch',
     once: ['lookAround', 'stretch', 'takeoff', 'land'],
     protected: ['land'],
     stride: { walk: 0.48 },

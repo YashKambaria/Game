@@ -9,11 +9,11 @@ import { Physics } from '@react-three/rapier'
 import * as T from 'three'
 import { Valley } from '../world/Valley'
 import { Player } from '../player/Player'
-import { human } from '../player/human'
+import { species } from '../creatures/registry'
 import { presets, STEP } from '../../config/game'
 import { useGame } from '../../stores/game'
 
-useGLTF.preload(human.asset, false, false)
+for (const form of Object.values(species)) useGLTF.preload(form.asset, false, false)
 
 function Sun() {
   const size = useGame((s) => presets[s.quality].shadows)
@@ -100,7 +100,11 @@ export function Game() {
     <Canvas
       shadows={{ type: T.PCFSoftShadowMap }}
       dpr={[1, dpr]}
-      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: T.LinearToneMapping }}
+      gl={{
+        antialias: true,
+        powerPreference: 'high-performance',
+        toneMapping: T.LinearToneMapping,
+      }}
       camera={{ fov: 52, near: 0.055, far: 340, position: [0, 4, 19] }}
     >
       <color attach="background" args={['#bee7fa']} />
@@ -118,7 +122,7 @@ export function Game() {
             size={4}
             color="#ffe7a1"
           />
-          <Player form={human} />
+          <Player />
           <Suspense fallback={null}>
             <Wildlife />
           </Suspense>

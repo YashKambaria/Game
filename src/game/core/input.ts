@@ -1,3 +1,4 @@
+import { forms } from '../transformations/engine'
 import { clamp } from '../../utils/math'
 import { useGame } from '../../stores/game'
 
@@ -17,17 +18,28 @@ export class GameInput {
     }
     const pause = () => {
       reset()
-      state().set({ paused: true })
+      state().set({ paused: true, choosing: false })
       if (document.pointerLockElement === canvas) document.exitPointerLock()
     }
     const keydown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return
       if (e.code === 'Escape' && !e.repeat) {
-        if (state().paused) state().set({ paused: false })
+        if (state().choosing) state().set({ choosing: false })
+        else if (state().paused) state().set({ paused: false })
         else pause()
         return
       }
       if (state().paused) return
+      if (e.code === 'KeyQ') {
+        if (!e.repeat) state().set({ choosing: !state().choosing })
+        return
+      }
+      const index = /^Digit[1-9]$/.test(e.code) ? Number(e.code[5]) - 1 : -1
+      if (forms[index]) {
+        if (!e.repeat) state().requestForm?.(forms[index])
+        return
+      }
+      if (state().choosing) return
       if (e.code === 'KeyH' && !e.repeat) state().set({ guide: !state().guide })
       if (import.meta.env.DEV && e.code === 'KeyF' && !e.repeat) state().set({ fps: !state().fps })
       if (e.code === 'Space') {
@@ -38,13 +50,18 @@ export class GameInput {
     }
     const keyup = (e: KeyboardEvent) => this.keys.delete(e.code)
     const move = (e: MouseEvent) => {
-      if (state().paused || (!dragging && document.pointerLockElement !== canvas)) return
+      if (
+        state().paused ||
+        state().choosing ||
+        (!dragging && document.pointerLockElement !== canvas)
+      )
+        return
       const scale = 0.00245 * state().sensitivity
       this.yaw -= e.movementX * scale
       this.pitch = clamp(this.pitch + e.movementY * scale, -0.52, 1.13)
     }
     const wheel = (e: WheelEvent) => {
-      if (!state().paused) {
+      if (!state().paused && !state().choosing) {
         e.preventDefault()
         this.zoom = clamp(this.zoom + e.deltaY * (e.deltaMode ? 0.23 : 0.004), 2.45, 8.6)
       }
@@ -56,13 +73,17 @@ export class GameInput {
       dragging = false
     }
     const lock = () => {
-      if (!state().paused && !document.pointerLockElement) canvas.requestPointerLock?.()?.catch(() => {})
+      if (!state().paused && !state().choosing && !document.pointerLockElement)
+        canvas.requestPointerLock?.()?.catch(() => {})
     }
     const lockchange = () => {
-      if (!document.pointerLockElement) pause()
+      if (!document.pointerLockElement && !state().choosing) pause()
     }
     const unsubscribe = useGame.subscribe((next, prev) => {
-      if (next.paused && !prev.paused) reset()
+      if ((next.paused && !prev.paused) || (next.choosing && !prev.choosing)) {
+        reset()
+        if (document.pointerLockElement === canvas) document.exitPointerLock()
+      }
     })
     window.addEventListener('keydown', keydown)
     window.addEventListener('keyup', keyup)
