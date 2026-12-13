@@ -111,7 +111,7 @@ try {
   await shift(1, 'slope')
   for (const [n, clip, sprint] of [
     [2, 'hop', 'fastHop'],
-    [3, 'trot', 'sprint'],
+    [3, 'run', 'sprint'],
     [4, 'walk', 'walk'],
   ]) {
     await move(0, 14)

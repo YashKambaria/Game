@@ -4,6 +4,12 @@ import { useGame } from '../../stores/game'
 
 export class GameInput {
   keys = new Set<string>()
+  pressed = new Set<string>()
+  clear() {
+    this.keys.clear()
+    this.pressed.clear()
+    this.jumpBuffer = 0
+  }
   jumpBuffer = 0
   yaw = 0
   pitch = 0.071
@@ -12,8 +18,7 @@ export class GameInput {
     let dragging = false
     const state = useGame.getState
     const reset = () => {
-      this.keys.clear()
-      this.jumpBuffer = 0
+      this.clear()
       dragging = false
     }
     const pause = () => {
@@ -22,7 +27,15 @@ export class GameInput {
       if (document.pointerLockElement === canvas) document.exitPointerLock()
     }
     const keydown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.altKey || e.metaKey) return
+      if (e.altKey || e.metaKey) return
+      if (e.ctrlKey && e.code !== 'Escape') {
+        if (
+          !['rabbit', 'eagle'].includes(state().form) ||
+          !/^(Control|Shift|Key[WASDGL]|Space)/.test(e.code)
+        )
+          return
+        e.preventDefault()
+      }
       if (e.code === 'Escape' && !e.repeat) {
         if (state().choosing) state().set({ choosing: false })
         else if (state().paused) state().set({ paused: false })
@@ -46,6 +59,8 @@ export class GameInput {
         e.preventDefault()
         if (!e.repeat) this.jumpBuffer = 0.15
       }
+      if (e.repeat) return
+      this.pressed.add(e.code)
       this.keys.add(e.code)
     }
     const keyup = (e: KeyboardEvent) => this.keys.delete(e.code)

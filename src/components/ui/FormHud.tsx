@@ -49,6 +49,7 @@ export function FormHud() {
       start: 'Calling the ' + name.toLowerCase() + ' spirit',
       success: name + ' form',
       locked: name + ' locked  ·  Level ' + species[notice.id]?.level + ' required',
+      burrow: 'Leave the burrow before growing',
       space: 'Not enough room for this form',
       air: 'Land before changing form',
       energy: 'Not enough Primal Energy',

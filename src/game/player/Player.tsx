@@ -1,5 +1,6 @@
 import { useCreature } from '../creatures/asset'
 import { species, type Species } from '../creatures/registry'
+import { inDen } from '../world/secrets'
 import { visit } from '../world/discovery'
 import { climate } from '../environment/climate'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
@@ -17,9 +18,13 @@ import { GameInput } from '../core/input'
 import { chaseCamera } from '../camera/chase'
 import { useGame } from '../../stores/game'
 import { ease, smooth } from '../../utils/math'
-import { pondRadius } from '../world/region'
+import { pondRadius, riverX, riverY, riverWidth } from '../world/region'
 import { ground, lake } from '../world/terrain'
-import { groundController } from './ground'
+import { createMovement, profiles } from './ground'
+import { animate } from './poses'
+import { airborne } from './flight'
+import { instruments } from './instruments'
+import { ScentTrails } from '../world/ScentTrails'
 import { STEP, presets } from '../../config/game'
 import { forms, ShiftEngine } from '../transformations/engine'
 import { createAura } from '../transformations/aura'
@@ -29,7 +34,7 @@ import { installShape, placement, skin } from '../transformations/clearance'
 type Rigs = Map<Species, ReturnType<typeof useCreature>>
 type Aura = ReturnType<typeof createAura>
 function PlayerRig({ id, rigs, aura }: { id: Species; rigs: Rigs; aura: Aura }) {
-  const rig = useCreature(species[id])
+  const rig = useCreature(species[id], true)
   useLayoutEffect(() => {
     rig.root.visible = id === useGame.getState().form
     for (const mesh of rig.skins) {
@@ -59,13 +64,23 @@ export function Player() {
   const rigs = useMemo<Rigs>(() => new Map(), [])
   const aura = useMemo(createAura, [])
   const debug = useMemo(() => ({ position, distance: 0, yaw: 0, pitch: 0 }), [position])
-  const motor = useRef<ReturnType<typeof groundController.createMovement> | null>(null)
+  const motor = useRef<ReturnType<typeof createMovement> | null>(null)
   const engine = useRef<ShiftEngine | null>(null)
   const offset = useMemo<[number, number, number]>(() => [...species.human.camera.offset], [])
   useEffect(() => input.attach(gl.domElement), [gl, input])
   useEffect(() => () => aura.dispose(), [aura])
   useEffect(() => {
-    const movement = groundController.createMovement(physics.world)
+    const movement = createMovement(
+      physics,
+      {
+        ground,
+        water(x, z) {
+          if (z < -27 && Math.abs(x - riverX(z)) < riverWidth(z)) return riverY(z)
+          return pondRadius(x, z) < 1.08 ? lake.y : -Infinity
+        },
+      },
+      useGame.getState().resources,
+    )
     motor.current = movement
     const audio = chimes()
     const stopListening = useGame.subscribe((next, prev) => {
@@ -79,11 +94,14 @@ export function Player() {
       grounded: () =>
         movement.motion.grounded &&
         movement.motion.vertical === 0 &&
-        (input.jumpBuffer <= 0 || !species[state().form].ground.jump),
+        input.jumpBuffer <= 0 &&
+        !airborne(movement.motion),
       restriction(id) {
         if (!rigs.has(id) || !body.current.isValid() || !collider.current.isValid())
           return 'invalid'
         const pos = body.current.translation()
+        // A larger form could fit in the chamber but cannot get back through its only exit.
+        if (pos.y < 4.1 && pos.z < 0.47 && inDen(pos.x, pos.z) && id !== 'rabbit') return 'burrow'
         if (pondRadius(pos.x, pos.z) < 1.15 && pos.y < lake.y - species[id].centerHeight)
           return 'environment'
       },
@@ -96,11 +114,16 @@ export function Player() {
         installShape(body.current, collider.current, plan!, () => {
           next.animator.play('idle', { force: true, restart: true, fade: 0 })
           next.animator.update(0)
+          movement.activate()
+          input.clear()
           state().set(change)
         })
       },
       cue(event, id) {
-        if (event === 'start') movement.stop()
+        if (event === 'start') {
+          movement.stop()
+          input.clear()
+        }
         state().set({ notice: { event, id, sequence: ++sequence }, choosing: false })
         if (state().sounds) audio.play(event)
       },
@@ -122,6 +145,7 @@ export function Player() {
               c = collider.current
             return {
               form: player.form,
+              stamina: player.resources.stamina,
               energy: player.energy,
               phase: shifts.phase,
               progress: shifts.progress,
@@ -142,7 +166,7 @@ export function Player() {
           },
           relocate(x: number, z: number, yaw = 0, pitch = 0.12) {
             if (shifts.phase !== 'stable') return
-            movement.stop()
+            movement.activate()
             movement.motion.grounded = false
             const pos = { x, y: ground(x, z) + 0.045, z }
             body.current.setTranslation(pos, true)
@@ -166,7 +190,7 @@ export function Player() {
     const shifts = engine.current
     if (!shifts || !motor.current || !body.current || !collider.current) return
     if (shifts.phase !== 'stable') {
-      input.jumpBuffer = 0
+      input.clear()
       body.current.setNextKinematicTranslation(body.current.translation())
     } else
       motor.current.step(
@@ -184,14 +208,29 @@ export function Player() {
     if (!body.current || !motor.current || !shifts || state.paused) return
     const dt = Math.min(delta, 0.08)
     const m = motor.current.motion
-    const diff = m.facing - facing.current.rotation.y
-    facing.current.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease(17, dt)
     const id = state.form,
       rig = rigs.get(id)!,
       form = species[id]
-    groundController.animate(form, rig.animator, m, dt)
+    const diff = m.facing - facing.current.rotation.y
+    facing.current.rotation.y +=
+      Math.atan2(Math.sin(diff), Math.cos(diff)) * ease(profiles[form.category].turn, dt)
+    animate(form, rig.animator, m, dt)
+    instruments(
+      m,
+      state.resources.stamina,
+      gl.domElement,
+      climate.day,
+      state.reduced,
+      state.form === 'wolf',
+    )
+    const flying = airborne(m)
+    facing.current.rotation.order = 'YXZ'
+    facing.current.rotation.x +=
+      ((flying ? Math.max(-0.18, Math.min(0.26, m.vertical * 0.035)) : 0) -
+        facing.current.rotation.x) *
+      ease(7, dt)
     feet.current.getWorldPosition(position)
-    visit(position.x, position.z)
+    if (!flying) visit(position.x, position.z)
     const shifting = shifts.phase !== 'stable'
     const from = shifting ? shifts.origin : id
     const to = shifting && shifts.phase !== 'failed' ? shifts.target : id
@@ -202,6 +241,8 @@ export function Player() {
         species[to].camera.offset[i],
         blend,
       )
+    // Look over the standing stones when perched. The orbit damps this change.
+    if (m.flight === 'perched') offset[1] += 0.62 * (1 - blend)
     const zoom = T.MathUtils.lerp(species[from].camera.distance, species[to].camera.distance, blend)
     const distance = orbit.update(
       camera,
@@ -210,6 +251,10 @@ export function Player() {
       offset,
       dt,
       zoom / species.human.camera.distance,
+      flying,
+      m.speed,
+      m.vertical,
+      state.reduced,
     )
     for (const [key, instance] of rigs) instance.root.visible = key === id && distance > 0.73
     const h = rig.stats.dimensions.y
@@ -242,26 +287,29 @@ export function Player() {
   }, -1)
   const initial = species.human
   return (
-    <RigidBody
-      ref={body}
-      type="kinematicPosition"
-      colliders={false}
-      position={[0, ground(0, 14) + 0.025, 14]}
-      enabledRotations={[false, false, false]}
-    >
-      <CapsuleCollider
-        ref={collider}
-        args={initial.collider.args as [number, number]}
-        position={[0, initial.centerHeight, 0]}
-      />
-      <group ref={feet} position-y={-skin}>
-        <group ref={facing}>
-          {forms.map((id) => (
-            <PlayerRig key={id} {...{ id, rigs, aura }} />
-          ))}
+    <>
+      <ScentTrails motor={motor} />
+      <RigidBody
+        ref={body}
+        type="kinematicPosition"
+        colliders={false}
+        position={[0, ground(0, 14) + 0.025, 14]}
+        enabledRotations={[false, false, false]}
+      >
+        <CapsuleCollider
+          ref={collider}
+          args={initial.collider.args as [number, number]}
+          position={[0, initial.centerHeight, 0]}
+        />
+        <group ref={feet} position-y={-skin}>
+          <group ref={facing}>
+            {forms.map((id) => (
+              <PlayerRig key={id} {...{ id, rigs, aura }} />
+            ))}
+          </group>
+          <primitive object={aura.group} />
         </group>
-        <primitive object={aura.group} />
-      </group>
-    </RigidBody>
+      </RigidBody>
+    </>
   )
 }

@@ -1,3 +1,4 @@
+import { hollow, highTemple } from './secrets'
 import * as T from 'three'
 import { Shapes, type Point } from './shapes'
 import { fire, opportunities } from './region'
@@ -47,7 +48,12 @@ function camp(s: Shapes) {
     s.add(cube, [x, h, z], [w, w, w], timber)
     for (const side of [-1, 1]) {
       for (const k of [-1, 1]) {
-        s.add(cube, [x + side * w * 0.43, h + k * w * 0.43, z], [w * 0.13, w * 0.13, w * 1.05], wood)
+        s.add(
+          cube,
+          [x + side * w * 0.43, h + k * w * 0.43, z],
+          [w * 0.13, w * 0.13, w * 1.05],
+          wood,
+        )
         s.add(cube, [x + side * w * 0.43, h, z + k * w * 0.49], [w * 0.13, w, 0.08], wood)
         s.add(cube, [x, h + side * w * 0.43, z + k * w * 0.49], [w, 0.12, 0.08], wood)
       }
@@ -68,7 +74,13 @@ function camp(s: Shapes) {
       [0, t, 0],
     )
     if (i % 3 === 0)
-      s.branch([x + cos(t) * 0.5, y + 0.085, z + sin(t) * 0.5], [x, y + 0.38, z], 0.079, 0.097, wood)
+      s.branch(
+        [x + cos(t) * 0.5, y + 0.085, z + sin(t) * 0.5],
+        [x, y + 0.38, z],
+        0.079,
+        0.097,
+        wood,
+      )
   }
   // A cloth trail marker beside the tent.
   const post = at(1.71, 0, 0.2)
@@ -105,11 +117,13 @@ function shrine(s: Shapes) {
       j % 3 ? '#718881' : slate,
       [0, 0, t + PI / 2],
     )
-    s.add(cube, [x + 1.39 * cos(t), y + 2.15 + 1.39 * sin(t), z + 0.27], [0.18, 0.18, 0.05], brass, [
-      0,
-      0,
-      t + PI / 4,
-    ])
+    s.add(
+      cube,
+      [x + 1.39 * cos(t), y + 2.15 + 1.39 * sin(t), z + 0.27],
+      [0.18, 0.18, 0.05],
+      brass,
+      [0, 0, t + PI / 4],
+    )
   }
   s.add(new T.OctahedronGeometry(), [x, y + 1.5, z], [0.44, 0.96, 0.44], '#264f51')
   for (const side of [-1, 1])
@@ -148,12 +162,18 @@ function cliffs(s: Shapes) {
     }
     if (i % 2 === 0) s.clump([x, 0.26, z + 1.18], [1.47, 1.7, 1.26], slate)
   }
-  const { seal, ledge, roost, burrow, grotto, thicket } = opportunities
+  const { seal, ledge, roost, grotto, thicket } = opportunities
   s.clump([seal.x, 4.94, seal.z - 0.47], [3.25, 1.94, 2.5], slate, 1)
   s.clump([seal.x, 1.03, seal.z], [1.64, 1.85, 1.29], '#36434a', 1)
   s.clump([seal.x, 1.75, seal.z - 0.27], [2.38, 2.68, 1.06], '#172939', 1)
   for (const k of [-1, 1])
-    s.branch([seal.x + k * 1.98, -1, seal.z + 0.18], [seal.x + k * 1.68, 4.4, seal.z], 1, 0.74, slate)
+    s.branch(
+      [seal.x + k * 1.98, -1, seal.z + 0.18],
+      [seal.x + k * 1.68, 4.4, seal.z],
+      1,
+      0.74,
+      slate,
+    )
   s.clump([seal.x, 5.97, seal.z - 0.58], [2.91, 1.24, 2.19], moss)
   for (const p of [ledge, roost]) {
     const h = ground(p.x, p.z) + 9
@@ -172,10 +192,10 @@ function cliffs(s: Shapes) {
       )
     }
     s.branch([p.x, h - 0.02, p.z], [p.x, h + 0.24, p.z], 3.25, 3.2, moss, 8)
-    for (let j = 0; j < 5; j++) s.clump([p.x, h - 1 - j * 1.32, p.z + 3.25], [1, 0.31, 0.71], '#b09165')
+    for (let j = 0; j < 5; j++)
+      s.clump([p.x, h - 1 - j * 1.32, p.z + 3.25], [1, 0.31, 0.71], '#b09165')
   }
   for (const [p, r] of [
-    [burrow, 0.44],
     [grotto, 2.7],
     [thicket, 0.28],
   ] as const) {
@@ -197,6 +217,8 @@ export function landmarks() {
   camp(s)
   shrine(s)
   cliffs(s)
+  hollow(s)
+  highTemple(s)
   for (const [x, z, u, v] of [
     [-26, 4, -22, 2],
     [-32, 7, -35, 4],

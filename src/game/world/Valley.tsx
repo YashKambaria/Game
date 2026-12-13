@@ -1,3 +1,5 @@
+import { jewels } from './secrets'
+import { Sparkles } from '@react-three/drei'
 import { Grove } from './Grove'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
@@ -72,8 +74,8 @@ function Scatter({
   )
 }
 
-// Bake stationary obstacles into a single fixed collider. Leaves use simplified volumes.
-function obstacleMesh(stones: T.BufferGeometry, temple: T.BufferGeometry, sites: T.BufferGeometry) {
+// Keep simplified tree volumes solid but distinguish them from landing surfaces.
+function canopyMesh() {
   const s = new Shapes()
   grove.forEach((list, k) =>
     list.forEach(({ x, y, z, size: r }) => {
@@ -90,6 +92,14 @@ function obstacleMesh(stones: T.BufferGeometry, temple: T.BufferGeometry, sites:
       else s.branch([x, y + 1.72 * r, z], [x, y + 7.37 * r, z], 1.67 * r, 0.1 * r, 'white', 9)
     }),
   )
+  const vertices = s.geometry().getAttribute('position').array as Float32Array
+  return [vertices, Uint32Array.from({ length: vertices.length / 3 }, (_, i) => i)] as [
+    Float32Array,
+    Uint32Array,
+  ]
+}
+function obstacleMesh(stones: T.BufferGeometry, temple: T.BufferGeometry, sites: T.BufferGeometry) {
+  const s = new Shapes()
   // A final backstop beyond the steep ridge keeps even repeated jumps inside the mesh.
   for (let i = 0; i < 80; i++) {
     const a = (i * Math.PI) / 40,
@@ -123,6 +133,8 @@ export function Valley() {
       temple = ruins()
     const solid = new T.MeshLambertMaterial({ vertexColors: true })
     const grassMaterial = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+    const glow = new Shapes()
+    jewels(glow)
     const sites = landmarks(),
       details = undergrowth.map((t) => t.build())
     const canopy = new T.MeshLambertMaterial({ vertexColors: true })
@@ -160,6 +172,7 @@ export function Valley() {
     }
     return {
       wind,
+      caps: glow.geometry(),
       sites,
       details,
       canopy,
@@ -168,6 +181,7 @@ export function Valley() {
       grassMaterial,
       stones,
       temple,
+      trees: canopyMesh(),
       obstacles: obstacleMesh(stones, temple, sites),
       soil: groundGeometry(),
       gravel: pebbles(),
@@ -184,6 +198,7 @@ export function Valley() {
     () => () => {
       const { soil, stones, temple, gravel, bush, grass, flowers, solid, grassMaterial } = landscape
       for (const resource of [
+        landscape.caps,
         landscape.sites,
         landscape.canvas,
         landscape.canopy,
@@ -209,6 +224,7 @@ export function Valley() {
       <RigidBody type="fixed" colliders={false}>
         <TrimeshCollider args={[vertices, triangles]} />
         <TrimeshCollider args={landscape.obstacles} />
+        <TrimeshCollider args={landscape.trees} collisionGroups={0x00010005} />
       </RigidBody>
       {[landscape.soil, landscape.stones, landscape.temple, landscape.gravel].map((g, i) => (
         <mesh
@@ -249,6 +265,17 @@ export function Valley() {
           material={landscape.grassMaterial}
         />
       ))}
+      <mesh geometry={landscape.caps}>
+        <meshBasicMaterial vertexColors />
+      </mesh>
+      <Sparkles
+        position={[-32, 2.82, -2.03]}
+        count={38}
+        scale={[3.2, 1.65, 3]}
+        size={3}
+        speed={0.38}
+        color="#bffff7"
+      />
       <Effects />
       <Water />
     </>

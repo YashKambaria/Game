@@ -10,13 +10,11 @@ export function rocks() {
     rand = randomStream(763)
   function rock(x: number, z: number, size: number) {
     const color = ['#787973', '#85877a', '#909186', '#757c79', '#9a9886'][Math.floor(rand() * 5)]
-    s.clump(
-      [x, ground(x, z) + size * 0.11, z],
-      [size, size * (0.6 + rand() * 0.74), size * 0.87],
-      color,
-      0,
-      [rand() * 0.48, rand() * 6, rand() * 0.4],
-    )
+    // Always consume the seeded samples so the rest of the valley stays unchanged.
+    const height = size * (0.6 + rand() * 0.74)
+    const rotation: Point = [rand() * 0.48, rand() * 6, rand() * 0.4]
+    if (Math.abs(x + 32) < 3 + size && z > -4.5 - size && z < 3.6 + size) return
+    s.clump([x, ground(x, z) + size * 0.11, z], [size, height, size * 0.87], color, 0, rotation)
   }
   for (const [x, z, w] of [
     [-4, 9, 1.33],

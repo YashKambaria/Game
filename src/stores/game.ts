@@ -10,7 +10,7 @@ interface GameState extends Identity {
   sensitivity: number
   quality: Quality
   hp: number
-  stamina: number
+  resources: { stamina: number }
   xp: number
   choosing: boolean
   reduced: boolean
@@ -27,7 +27,7 @@ export const useGame = create<GameState>((set) => ({
   quality: 'high',
   level: 1,
   hp: 100,
-  stamina: 100,
+  resources: { stamina: 100 },
   energy: rules.maximum,
   xp: 15,
   form: 'human',

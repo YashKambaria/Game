@@ -21,6 +21,7 @@ export type Failure =
   | 'air'
   | 'space'
   | 'environment'
+  | 'burrow'
   | 'failed'
 export type Cue = Failure | 'start' | 'success'
 export interface Identity {
@@ -52,9 +53,9 @@ export function available(
 ): Failure | undefined {
   if (!Object.hasOwn(species, id)) return 'invalid'
   if (player.form === id) return 'active'
+  if (config.groundedOnly && !grounded) return 'air'
   if (locked(player, id)) return 'locked'
   if (cooldown > 0) return 'cooldown'
-  if (config.groundedOnly && !grounded) return 'air'
   if (player.energy < species[id].energy.activation) return 'energy'
 }
 

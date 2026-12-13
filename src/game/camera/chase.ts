@@ -12,7 +12,8 @@ export function chaseCamera(
     direction = new T.Vector3(),
     rotation = new T.Quaternion(),
     adjusted = new T.Vector3()
-  let shoulder = 0
+  let shoulder = 0,
+    air = 0
   let initialized = false,
     distance = input.zoom,
     pitch = input.pitch,
@@ -28,11 +29,24 @@ export function chaseCamera(
       offset: [number, number, number],
       dt: number,
       zoomScale = 1,
+      flying = false,
+      speed = 0,
+      vertical = 0,
+      reduced = false,
     ) {
+      air += (Number(flying) - air) * ease(4, dt)
+      if (camera instanceof T.PerspectiveCamera) {
+        const target = 52 + (reduced ? 0 : air * Math.min(5, speed * 0.22))
+        if (Math.abs(target - camera.fov) > 0.002) {
+          camera.fov += (target - camera.fov) * ease(4, dt)
+          camera.updateProjectionMatrix()
+        }
+      }
       yaw += (input.yaw - yaw) * ease(24, dt)
-      const lift = T.MathUtils.smoothstep(1.1 - offset[1], 0, 0.6) * 0.14
+      const lift =
+        T.MathUtils.smoothstep(1.1 - offset[1], 0, 0.6) * 0.14 + air * (0.235 - vertical * 0.012)
       pitch += (Math.min(1.13, input.pitch + lift) - pitch) * ease(24, dt)
-      const y = feet.y + offset[1]
+      const y = feet.y + offset[1] + air * 0.21
       anchor.x = feet.x + offset[0] * Math.cos(yaw) + offset[2] * Math.sin(yaw)
       anchor.z = feet.z - offset[0] * Math.sin(yaw) + offset[2] * Math.cos(yaw)
       anchor.y = initialized ? T.MathUtils.lerp(anchor.y, y, ease(15, dt)) : y
@@ -44,7 +58,7 @@ export function chaseCamera(
       )
       // A swept sphere protects the near plane as well as the camera center.
       // Constrain immediately on the way in, ease back out when the orbit clears.
-      const zoom = Math.max(1.85, input.zoom * zoomScale)
+      const zoom = Math.max(1.85 + air * 2.1, input.zoom * zoomScale + air * 1.62)
       // Keep the sweep inside a small body's clearance when hugging a ledge.
       probe.radius = T.MathUtils.lerp(0.09, 0.205, T.MathUtils.smoothstep(offset[1], 0.55, 1.1))
       const reach = Math.max(zoom, distance)

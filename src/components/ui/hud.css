@@ -679,3 +679,37 @@ select {
 .hud:has(.form-backdrop) .shift-toast {
   display: none;
 }
+#skills,
+#ability-tip {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  border-radius: 28px;
+  background: linear-gradient(95deg, #102629b3, #0d232bea, #102629b3);
+  border: 1px solid #f6d89766;
+  padding: 9px 19px;
+  color: #f6eeda;
+  text-shadow: 0 1px 3px #081719;
+  font: 13px system-ui;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#skills {
+  top: 86px;
+}
+#skills strong {
+  font: 14px Georgia;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--gold);
+  padding-right: 14px;
+}
+#ability-tip {
+  bottom: calc(var(--edge) + 106px);
+}
+@media (max-height: 800px) {
+  .guide .action {
+    height: 24px;
+  }
+}

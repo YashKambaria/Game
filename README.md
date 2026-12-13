@@ -1,17 +1,19 @@
 # Primal Ascension
 
-**Phase 4 · Core shapeshifting** lets one adventurer take four forms in Emerald Valley. Magic gathers around the current body, the silhouette dissolves and the next form emerges with its own gait, collider and camera. The four original Blender rigs share a library of 45 animation clips.
+**Phase 5 · Creature movement and flight** brings four ways to explore Emerald Valley. Bound through the old roots as a rabbit, follow two scents through the forest as a wolf, or ride over the falls and land among the standing stones as an eagle.
 
-![A wolf dissolves in a spiral of emerald and gold light](docs/shifting/wolf.jpg)
+![Gliding beside Sunspire above the waterfall](docs/locomotion/soar.jpg)
+
+[Movement guide and verification](docs/locomotion/README.md) · [Rabbit jump](docs/locomotion/rabbit.webm) · [Wolf leap](docs/locomotion/wolf.webm) · [Eagle flight](docs/locomotion/eagle.webm)
 
 **Try all four in development.** Start Vite, press Escape, check **Unlock all forms (dev)** and resume. Press **Q** to choose a form or **1–4** to shift directly. The production game starts at level 1 with only Human unlocked. Progression is reserved for a later phase.
 
 | Key | Form | Level | Primal Energy | Movement |
 | --- | --- | ---: | ---: | --- |
 | 1 | Human | 1 | 0 | Walk, run, sprint, jump |
-| 2 | [Rabbit](docs/shifting/tree.jpg) | 2 | 5 | Hop and fast hop |
-| 3 | [Wolf](docs/shifting/sprint3.jpg) | 5 | 10 | Walk, trot, run and sprint |
-| 4 | [Eagle](docs/shifting/rock.jpg) | 10 | 20 | Grounded walk |
+| 2 | [Rabbit](docs/shifting/tree.jpg) | 2 | 5 | Hop, sprint, high jump and crouch |
+| 3 | [Wolf](docs/shifting/sprint3.jpg) | 5 | 10 | Run, sprint, leap, track, howl and use night vision |
+| 4 | [Eagle](docs/shifting/rock.jpg) | 10 | 20 | Walk, fly, glide, dive and perch |
 
 Start with 100 energy. Shifts take 0.9 seconds, require stable ground and sufficient space, then have a one-second cooldown. Only a successful swap spends energy. In development, press Escape and select **Reset energy** to refill. There is no passive recharge yet. Pause settings also include **Reduced effects** and opt-in **Transformation sounds**. The temporary unlock resets on reload.
 
@@ -64,9 +66,12 @@ Heights include hair and ears. Fetch times are individual Chrome Resource Timing
 
 | Input | Action |
 | --- | --- |
-| W / A / S / D | Move relative to the camera |
-| Hold Shift | Sprint or fast hop where supported |
-| Space | Jump in human form |
+| W / A / S / D | Move relative to the camera on land. In flight W accelerates, S brakes and A / D turn and bank. |
+| Hold Shift | Sprint on land or boost in flight |
+| Space | Jump or take off. Hold to climb as Eagle. |
+| C or Ctrl | Crouch as Rabbit or descend as Eagle. Use W + C to dive without triggering browser shortcuts. |
+| E / R / N | Wolf scent trails / howl / toggle night vision |
+| X / G / L | Eagle wing stretch on land / toggle glide / land or perch above a clear surface |
 | 1 / 2 / 3 / 4 | Human / Rabbit / Wolf / Eagle |
 | Q | Open or close the form picker. Click the landscape afterwards to recapture the mouse. |
 | Mouse | Rotate after clicking the landscape. Drag if pointer lock is unavailable. |
@@ -74,6 +79,8 @@ Heights include hair and ears. Fetch times are individual Chrome Resource Timing
 | Escape | Release the pointer and pause. Press again to return or click Resume to recapture the pointer. |
 | H | Hide or show the controls guide |
 | F | Toggle the FPS counter in development |
+
+For a first flight, face the ruins in the starting clearing and hold Space for two seconds. Release Space and tap G. Steer with A and D. Hold S to slow down and tap L when the flight readout offers a landing. L again cancels an approach. You must land before changing form. Stamina recovers on the ground and persists across shifts. An exhausted eagle can still steer and glide to a safe landing.
 
 The gear button opens the pause menu. Adjust sensitivity, choose a quality preset, or inspect discoveries. In development, expand **Environment controls** to set the hour, freeze the clock or choose automatic weather, clear skies, cloudy skies, light rain or fog. Resume to see the changes. Weather blends over several seconds. Freezing the clock leaves water, wind and weather running. A full day takes 20 minutes of active play. Settings reset on reload.
 
@@ -99,9 +106,12 @@ The game uses React and TypeScript with Vite, Three.js, React Three Fiber, Drei,
 | Location | Responsibility |
 | --- | --- |
 | `src/game/core/` | Canvas, lighting, physics loop, input capture and pause handling |
-| `src/game/player/form.ts` | Movement, ground controller and motion interfaces |
+| `src/game/player/form.ts` | Movement input, motor, surface and flight state contracts |
 | `src/game/player/Player.tsx` | Connects the active form to the fixed simulation and interpolated render loop |
-| `src/game/player/ground.ts` | Rapier kinematic controller, acceleration, gravity, ground snapping and jump buffering |
+| `src/game/player/ground.ts` and `poses.ts` | Shared Rapier motor, distinct ground profiles, jump physics and animation selection |
+| `src/game/player/flight.ts` and `tuning.ts` | Aerial states, sweeps, landing checks, steering, speed and resource costs |
+| `src/game/player/abilities.ts` and `instruments.ts` | Wolf actions, night filter, cooldowns and flight instruments |
+| `src/game/world/secrets.ts` and `ScentTrails.tsx` | Hidden chamber, aerial rewards and two scent paths |
 | `src/game/transformations/` | Fixed-step transaction, clearance queries, shader effects and synthesized sound |
 | `src/components/ui/FormHud.tsx` | Selector, availability, feedback and developer settings |
 | `src/game/creatures/registry.ts` | Model, clip mapping, movement, collision, camera and future ability parameters |
@@ -125,8 +135,8 @@ Terrain rendering and collision share the same vertex and index arrays. Rock and
 
 - Adjust `presets` in `src/config/game.ts` to tune pixel ratio, shadows, grass, vegetation range, reflection size and particle budget. Distant trees use simplified models. Grass density falls with distance.
 - Edit `cycle` in `src/game/environment/climate.ts` to change the initial hour, day duration in seconds or automatic weather interval. The default interval is 155 seconds. Each weather entry supplies cloud, rain and mist targets.
-- Add named sites in `region.ts` with a stable ID, centre and discovery radius. The opportunity records describe a burrow, high roost, submerged passage, cliff ledge, blocked cave and hidden trail. The models mark future traversal opportunities. They have no quest or unlock logic.
-- All forms respect the wading boundary. Swimming, climbing, flight, advanced animal abilities and progression remain future work.
+- Add named sites in `region.ts` with a stable ID, centre and discovery radius. The opportunity records describe a burrow, high roost, submerged passage, cliff ledge, blocked cave and hidden trail. The burrow and ridge are accessible in the right form. They have no quest or unlock logic.
+- Ground travel respects the wading boundary. Eagles can cross water in flight and must land on dry surfaces. Swimming, climbing, combat and progression remain future work.
 
 ## Gameplay checks
 
@@ -139,7 +149,7 @@ Terrain rendering and collision share the same vertex and index arrays. Rock and
 - Pause, change graphics and sensitivity, resume and toggle the controls guide. In development, press F to check frame rate and inspect `window.primal` for live movement and camera values.
 - Repeat in the production preview. The debug readout and `window.primal` are development-only.
 
-The Phase 4 verification passed all 18 Node tests, 45 clip checks and 108 consecutive successful shifts through all 12 directions. The final local headless Chrome run measured 60.0 FPS on High at 1440 × 900 before, during and after shifts. See [measurement conditions and limitations](docs/shifting/README.md#performance-investigation).
+The Phase 5 suite passed 32 Node tests and all 45 clip checks. Local Chrome movement samples measured 60 FPS at 1440 × 900 on High. See [measurements, browser verification and limitations](docs/locomotion/README.md) and the [Phase 4 baseline](docs/shifting/README.md#performance-investigation).
 
 ## Build notes
 

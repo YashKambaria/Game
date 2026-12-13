@@ -1,0 +1,258 @@
+import { STEP as dt } from '../../config/game.ts'
+import { clamp, ease } from '../../utils/math.ts'
+import { skin } from '../transformations/clearance.ts'
+import { notify, type Physics, type Motion, type MovementInput, type Surface } from './form.ts'
+import { bindings, costs, flight as cfg, lower, sprint } from './tuning.ts'
+import type { RapierCollider, RapierRigidBody } from '@react-three/rapier'
+
+const upright = { x: 0, y: 0, z: 0, w: 1 },
+  down = { x: 0, y: -1, z: 0 },
+  up = { x: 0, y: 1, z: 0 }
+const solid = 0x00010001
+const approach = (v: number, target: number, rate: number) =>
+  v + clamp(target - v, -rate * dt, rate * dt)
+export const airborne = (m: Motion) => !['grounded', 'perched', 'landing'].includes(m.flight)
+
+// Uses the player's actual ball for swept travel. The shoreline fence only
+// constrains grounded movement. Water itself is a no-landing surface.
+export function createFlight(
+  { world, rapier }: Physics,
+  surface: Surface,
+  m: Motion,
+  resources: { stamina: number },
+) {
+  let speed = 0,
+    turn = 0,
+    glide = false,
+    avoidTime = 0,
+    avoidTurn = 0
+  const rebound = { x: 0, y: 0, z: 0 }
+  const wings = new rapier.Cuboid(1.13, 0.26, 0.38)
+  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, down)
+  const delta = { x: 0, y: 0, z: 0 }
+  const yawRotation = { ...upright }
+
+  function landingSite(body: RapierRigidBody, c: RapierCollider) {
+    const p = c.translation()
+    ray.origin = p
+    const hit = world.castRayAndGetNormal(ray, 50, true, undefined, solid, undefined, body)
+    if (!hit || hit.normal.y < cfg.landingSlope || hit.collider.collisionGroups() === 0x00010005)
+      return
+    const y = p.y - hit.timeOfImpact
+    if (y < surface.water(p.x, p.z) + cfg.waterClearance) return
+    // Check the whole footprint and reject ledges where the ball would hit a wall first.
+    const contact = world.castShape(
+      p,
+      upright,
+      down,
+      c.shape,
+      0,
+      hit.timeOfImpact + 0.1,
+      true,
+      undefined,
+      solid,
+      undefined,
+      body,
+    )
+    if (
+      !contact ||
+      contact.normal1.y < cfg.landingSlope ||
+      contact.collider.handle !== hit.collider.handle
+    )
+      return
+    return { clearance: contact.time_of_impact, y }
+  }
+  function launch(body: RapierRigidBody, c: RapierCollider, input: MovementInput) {
+    input.jumpBuffer = 0
+    const p = c.translation()
+    yawRotation.y = Math.sin(m.facing / 2)
+    yawRotation.w = Math.cos(m.facing / 2)
+    if (resources.stamina < costs.launch + 2) {
+      notify(m, 'Rest before takeoff')
+      return false
+    }
+    if (
+      p.y > cfg.ceiling - 1 ||
+      world.castShape(p, upright, up, c.shape, 0, 2.35, true, undefined, solid, undefined, body) ||
+      world.intersectionWithShape(
+        { ...p, y: p.y + 0.93 },
+        yawRotation,
+        wings,
+        undefined,
+        solid,
+        undefined,
+        body,
+      )
+    ) {
+      notify(m, 'Find more room to spread your wings')
+      return false
+    }
+    resources.stamina -= costs.launch
+    speed = Math.min(2, m.speed)
+    turn = 0
+    glide = false
+    avoidTime = 0
+    m.canLand = false
+    m.flight = 'takeoff'
+    m.grounded = false
+    m.actionTime = m.airTime = m.vertical = m.landing = 0
+    return true
+  }
+  function step(body: RapierRigidBody, c: RapierCollider, input: MovementInput) {
+    const { keys, pressed } = input
+    const pos = body.translation()
+    const center = c.translation()
+    const exhausted = resources.stamina <= 0
+    m.airTime += dt
+    input.jumpBuffer = 0
+    if (m.flight === 'takeoff' && m.airTime >= cfg.launchTime) m.flight = 'flapping'
+    const launching = m.flight === 'takeoff'
+    const descend = lower(keys),
+      climb = keys.has('Space') && !exhausted
+    const boost = sprint(keys) && !exhausted
+    if (pressed.has(bindings.glide) && !launching) glide = !glide
+    if (climb || boost) glide = false
+    const wasLanding = m.flight === 'approach'
+    const request = pressed.has(bindings.land)
+    // A brake gives the pilot time to line up. Sample availability at 10 Hz,
+    // then check again every step throughout an actual descent.
+    const probe = request || wasLanding || exhausted || Math.round(m.airTime / dt) % 6 === 0
+    const site = probe ? landingSite(body, c) : undefined
+    if (probe) m.canLand = !!site && !launching
+    if (request && !site) notify(m, 'No clear landing below')
+    if (wasLanding && !site) notify(m, 'Approach blocked')
+    const landing =
+      !launching &&
+      !!site &&
+      ((exhausted && site.clearance < 2.8) || (wasLanding ? !request && !climb : request))
+    const diving = !landing && !launching && !exhausted && descend && keys.has('KeyW')
+    const coasting = glide || exhausted
+    if (!launching)
+      m.flight = landing ? 'approach' : diving ? 'diving' : coasting ? 'gliding' : 'flapping'
+    const drain =
+      landing || coasting
+        ? costs.glide
+        : costs.flight + (boost ? costs.boost : 0) + (climb ? costs.climb : 0)
+    resources.stamina = Math.max(0, resources.stamina - drain * dt)
+    // Turn through an arc. Gradually steer back toward the interior near the outer ridge.
+    const radial = Math.hypot(pos.x, pos.z)
+    const outward = -(Math.sin(m.facing) * pos.x + Math.cos(m.facing) * pos.z)
+    let steer = Number(keys.has('KeyA')) - Number(keys.has('KeyD'))
+    if (radial > cfg.border - 10 && outward > 0 && !landing) {
+      const inward = Math.atan2(pos.x, pos.z) - m.facing
+      steer = Math.sign(Math.sin(inward)) || 1
+    }
+    if (avoidTime > 0 && !steer && !landing) steer = avoidTurn
+    turn += (steer - turn) * ease(6, dt)
+    const yawStep = turn * cfg.turnRate * (landing ? 0.24 : 1) * dt
+    m.facing += yawStep
+    input.yaw += yawStep
+    if (launching) {
+      const diff = m.facing - input.yaw
+      input.yaw += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease(5, dt)
+    }
+    m.bank = turn * cfg.bank
+    const brake = keys.has('KeyS')
+    let target = keys.has('KeyW') ? cfg.forward : cfg.cruise
+    if (landing) target = 0
+    else if (launching) target = Math.max(0, m.airTime - 0.2) * 12
+    else if (diving) target = cfg.diveForward
+    else if (coasting) target = brake ? cfg.glideMin : cfg.glideCruise
+    else if (brake) target = 2
+    else if (boost) target = cfg.powered
+    // Thrust offsets quadratic drag at cruise. A dive trades height for speed.
+    const thrust = diving ? cfg.diveAcceleration : cfg.acceleration
+    const rate = landing
+      ? Math.max(15, speed * 9)
+      : speed > target
+        ? (brake ? 21 : 6) + cfg.drag * speed * speed
+        : Math.max(1, thrust - cfg.drag * speed * speed)
+    speed = approach(speed, target, rate)
+    const lift = cfg.gravity * clamp(speed / cfg.glideMin, 0, 1)
+    const sink = cfg.sink + (cfg.gravity - lift) * 0.5
+    let wanted = coasting ? -sink : 0
+    if (landing && site) wanted = -clamp(site.clearance * 2, 0.72, 7)
+    else if (launching) wanted = m.airTime < 0.15 ? 0 : 6.6
+    else if (diving) wanted = -cfg.maxDescent
+    else if (descend) wanted = -5.8
+    else if (climb) wanted = cfg.climb
+    const verticalLimit = diving ? cfg.verticalAcceleration + cfg.gravity : cfg.verticalAcceleration
+    m.vertical = approach(m.vertical, wanted, verticalLimit)
+    if (landing) m.vertical = Math.max(m.vertical, -Math.max(1, site!.clearance * 3))
+    m.vertical = Math.min(m.vertical, Math.max(0, cfg.ceiling - pos.y) * 3)
+    const norm = Math.max(1, Math.hypot(speed, m.vertical) / cfg.dive)
+    delta.x = (-Math.sin(m.facing) * speed * dt) / norm
+    delta.z = (-Math.cos(m.facing) * speed * dt) / norm
+    delta.y = (m.vertical * dt) / norm
+    // Slide clear of a swept hit over several fixed ticks. Sweep the recovery
+    // velocity as well, including when two tree crowns or stone faces meet.
+    if (avoidTime > 0) {
+      const blend = Math.min(1, avoidTime * 5)
+      delta.x += (rebound.x * dt - delta.x) * blend
+      delta.y += (rebound.y * dt - delta.y) * blend
+      delta.z += (rebound.z * dt - delta.z) * blend
+      avoidTime -= dt
+    }
+    const nx = pos.x + delta.x,
+      nz = pos.z + delta.z
+    const water = surface.water(nx, nz)
+    if (pos.y + delta.y < water + cfg.waterClearance) {
+      m.vertical = Math.max(0, m.vertical)
+      delta.y = Math.min(dt * 3, water + cfg.waterClearance - pos.y)
+    }
+    const boundary = Math.hypot(nx, nz)
+    if (boundary > cfg.border && boundary > radial) {
+      // Only remove the outward component, retaining tangential motion and steering.
+      const scale = Math.max(cfg.border, radial) / boundary
+      delta.x = nx * scale - pos.x
+      delta.z = nz * scale - pos.z
+    }
+    const hit = world.castShape(
+      center,
+      upright,
+      delta,
+      c.shape,
+      skin * 0.6,
+      1,
+      false,
+      undefined,
+      solid,
+      undefined,
+      body,
+    )
+    if (hit) {
+      const f = clamp(hit.time_of_impact - 0.012, 0, 1)
+      delta.x *= f
+      delta.y *= f
+      delta.z *= f
+      if (landing && hit.normal1.y >= cfg.landingSlope && site!.clearance < 0.22) {
+        m.flight = site!.y > surface.ground(pos.x, pos.z) + 0.55 ? 'perched' : 'landing'
+        m.landing = 0.62
+        m.grounded = true
+        speed = m.vertical = m.bank = turn = 0
+      } else {
+        // Arrest motion into the surface. Rebound up from ridges or steer around vertical faces.
+        const n = hit.normal1
+        rebound.x = n.x * 4
+        rebound.y = n.y < -0.3 ? -3 : Math.max(3, n.y * 4)
+        rebound.z = n.z * 4
+        avoidTime = 0.42
+        avoidTurn = n.x * Math.cos(m.facing) - n.z * Math.sin(m.facing) > 0 ? -1 : 1
+        if (hit.normal1.y < -0.4) m.vertical = -2
+        else if (hit.normal1.y > 0.45) m.vertical = Math.max(3, m.vertical)
+        else {
+          speed = Math.min(speed, 2)
+          m.vertical = Math.max(m.vertical, 3)
+        }
+        if (landing) m.flight = 'flapping'
+      }
+    }
+    m.altitude = Math.max(
+      0,
+      pos.y + delta.y - skin - surface.ground(pos.x + delta.x, pos.z + delta.z),
+    )
+    m.speed = Math.hypot(delta.x, delta.z) / dt
+    body.setNextKinematicTranslation({ x: pos.x + delta.x, y: pos.y + delta.y, z: pos.z + delta.z })
+  }
+  return { launch, step }
+}

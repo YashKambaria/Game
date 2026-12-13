@@ -1,0 +1,335 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import R from '@dimforge/rapier3d-compat'
+import { species } from '../src/game/creatures/registry.ts'
+import { createMovement } from '../src/game/player/ground.ts'
+import { pose } from '../src/game/player/poses.ts'
+import { placement, installShape, skin } from '../src/game/transformations/clearance.ts'
+import { ShiftEngine } from '../src/game/transformations/engine.ts'
+import { flight } from '../src/game/player/tuning.ts'
+await R.init()
+
+function arena(t, id = 'human') {
+  const world = new R.World({ x: 0, y: -21.5, z: 0 }),
+    physics = { world, rapier: R }
+  const ground = { ground: () => 0, water: () => -Infinity }
+  function solid(x, y, z, w, h, d) {
+    const c = world.createCollider(R.ColliderDesc.cuboid(w, h, d).setTranslation(x, y, z))
+    world.step()
+    return c
+  }
+  solid(0, -1, 0, 100, 1, 100)
+  const resources = { stamina: 100 }
+  const player = { form: id, energy: 100, level: 1, hp: 56, xp: 15, unlockAll: true }
+  const motor = createMovement(physics, ground, resources),
+    m = motor.motion
+  const body = world.createRigidBody(
+    R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, skin, 0),
+  )
+  const shape = species[id].collider
+  const collider = world.createCollider(
+    R.ColliderDesc[shape.shape](...shape.args).setTranslation(0, species[id].centerHeight, 0),
+    body,
+  )
+  const input = { keys: new Set(), pressed: new Set(), jumpBuffer: 0, yaw: 0 }
+  const press = (code) => {
+    input.pressed.add(code)
+    input.keys.add(code)
+    if (code === 'Space') input.jumpBuffer = 0.15
+  }
+  const release = (code) => input.keys.delete(code)
+  const pos = () => body.translation()
+  const tick = (steps = 1) => {
+    for (let i = 0; i < steps; i++) {
+      motor.step(species[player.form], body, collider, input, input.yaw)
+      world.step()
+    }
+  }
+  const animation = () => pose(species[player.form], m)
+  const shift = new ShiftEngine({
+    read: () => player,
+    grounded: () => m.grounded,
+    restriction: () => undefined,
+    fits: (key) => !!placement(physics, body, species[key]),
+    install(change) {
+      installShape(body, collider, placement(physics, body, species[change.form]), () => {
+        motor.activate()
+        Object.assign(player, change)
+      })
+    },
+    cue(event) {
+      if (event === 'start') motor.stop()
+    },
+  })
+  world.step()
+  tick(4)
+  assert(m.grounded)
+  t.after(() => {
+    motor.dispose()
+    world.free()
+  })
+  return {
+    world,
+    m,
+    resources,
+    body,
+    collider,
+    ground,
+    solid,
+    press,
+    release,
+    pos,
+    tick,
+    animation,
+    player,
+    shift,
+  }
+}
+for (const [id, speed, sprint, high, clip] of [
+  ['human', 3.15, 6.8, 1.3, 'jump'],
+  ['rabbit', 5, 10, 1.97, 'highJump'],
+  ['wolf', 6, 14, 1.79, 'jump'],
+]) {
+  test(id + ' accelerates, sprints, jumps once and lands on its feet', (t) => {
+    const a = arena(t, id)
+    a.press('KeyW')
+    a.tick(58)
+    assert(Math.abs(a.m.speed - speed) < 0.1)
+    a.press('ShiftLeft')
+    a.tick(58)
+    assert(Math.abs(a.m.speed - sprint) < 0.1)
+    assert(a.pos().z < -(speed + sprint) * 0.75)
+    if (id !== 'human') assert(a.resources.stamina < 100)
+    a.press('Space')
+    let peak = 0
+    for (let i = 0; i < 80; i++) {
+      a.tick()
+      if (i === 4) assert.equal(a.animation(), clip)
+      if (i === 12) a.press('Space')
+      if (i === 32) assert.equal(a.animation(), 'fall')
+      peak = Math.max(peak, a.pos().y - skin)
+      assert(Math.abs(a.collider.translation().y - a.pos().y - species[id].centerHeight) < 0.001)
+      if (a.m.grounded) break
+    }
+    assert(Math.abs(peak - high) < 0.06, 'peak ' + peak)
+    assert.equal(a.animation(), 'land')
+    a.tick(8)
+    assert(a.m.grounded && Math.abs(a.pos().y - skin) < 0.003)
+  })
+}
+test('rabbit crouches, turns, and fits where a human cannot', (t) => {
+  const a = arena(t, 'rabbit')
+  a.solid(0.6, 0.7, -3, 0.32, 1, 1)
+  a.solid(-0.6, 0.7, -3, 0.32, 1, 1)
+  a.solid(0, 1, -3, 1, 0.22, 1)
+  a.press('ControlLeft')
+  a.tick()
+  assert.equal(a.animation(), 'crouch')
+  a.press('KeyW')
+  a.tick(165)
+  assert(Math.abs(a.pos().z + 3) < 0.15)
+  assert.equal(a.shift.request('human'), 'space')
+  a.release('KeyW')
+  a.press('KeyS')
+  a.tick(210)
+  assert(a.pos().z > 0)
+})
+test('wolf preserves forward momentum and clears a log', (t) => {
+  const a = arena(t, 'wolf')
+  a.solid(0, 0.43, -3, 2, 0.43, 0.23)
+  a.press('KeyW')
+  a.tick(13)
+  a.press('Space')
+  a.tick(4)
+  a.release('KeyW')
+  a.tick(53)
+  assert(a.pos().z < -3.75)
+  assert(a.m.grounded)
+})
+test('wolf scent, howl and night vision respect cooldown and clear on switch', (t) => {
+  const a = arena(t, 'wolf')
+  a.press('KeyE')
+  a.tick()
+  assert.equal(a.animation(), 'sniff')
+  const first = a.m.scent
+  a.press('KeyE')
+  a.tick(2)
+  assert(a.m.scent < first)
+  a.press('KeyR')
+  a.press('KeyN')
+  a.tick()
+  assert.equal(a.animation(), 'howl')
+  assert(a.m.vision)
+  assert(a.resources.stamina < 90)
+  const left = a.resources.stamina,
+    handle = a.body.handle
+  assert.equal(a.shift.request('rabbit'), undefined)
+  a.shift.step(0.91)
+  a.world.step()
+  assert.equal(a.player.form, 'rabbit')
+  assert.equal(a.body.handle, handle)
+  assert.equal(a.body.numColliders(), 1)
+  assert.equal(a.resources.stamina, left)
+  assert(!a.m.vision && !a.m.scent)
+  assert.equal(a.player.hp, 56)
+})
+test('takeoff, climb, bank, glide, dive and speed limits', (t) => {
+  const a = arena(t, 'eagle')
+  a.press('Space')
+  a.tick(24)
+  assert.equal(a.animation(), 'takeoff')
+  assert(a.pos().y > 0.3)
+  assert.equal(a.shift.request('human'), 'air')
+  assert.equal(a.player.energy, 100)
+  a.tick(144)
+  assert(a.pos().y > 15)
+  assert.equal(a.animation(), 'flap')
+  a.release('Space')
+  a.press('KeyA')
+  a.tick(30)
+  assert(a.pos().x < -0.5 && a.m.bank > 0)
+  assert.equal(a.animation(), 'bankLeft')
+  a.release('KeyA')
+  a.press('KeyG')
+  a.tick(50)
+  const height = a.pos().y,
+    left = a.resources.stamina
+  a.tick(60)
+  assert.equal(a.animation(), 'glide')
+  assert(a.pos().y < height && a.m.speed >= flight.glideMin)
+  assert.equal(a.resources.stamina, left)
+  a.press('ControlLeft')
+  a.press('KeyW')
+  for (let i = 0; i < 58; i++) {
+    const start = a.pos()
+    a.tick()
+    const end = a.pos()
+    assert(Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z) * 60 <= flight.dive + 0.01)
+  }
+  assert.equal(a.animation(), 'dive')
+  assert(a.m.speed > 20 && a.m.vertical < -10)
+})
+test('landing on dry ground and repeated launches restore the human motor', (t) => {
+  const a = arena(t, 'eagle')
+  for (let i = 0; i < 3; i++) {
+    a.press('Space')
+    a.tick(70)
+    a.release('Space')
+    assert(!a.m.grounded)
+    a.press('KeyL')
+    a.tick()
+    assert.equal(a.m.flight, 'approach')
+    a.tick(260)
+    assert(a.m.grounded && a.pos().y < 0.025)
+  }
+  assert.equal(a.shift.request('human'), undefined)
+  a.shift.step(1)
+  a.world.step()
+  a.press('Space')
+  a.tick(20)
+  assert.equal(a.animation(), 'jump')
+  a.tick(50)
+  assert(a.m.grounded && a.player.form === 'human')
+})
+test('launch clearance and invalid water landing', (t) => {
+  const a = arena(t, 'eagle')
+  const roof = a.solid(0, 1.3, 0, 2, 0.1, 2)
+  a.press('Space')
+  a.tick(20)
+  assert(a.m.grounded && a.pos().y < 0.025)
+  a.world.removeCollider(roof, true)
+  a.world.step()
+  a.press('Space')
+  a.tick(85)
+  a.release('Space')
+  a.ground.water = () => 1
+  a.press('KeyL')
+  a.tick()
+  assert(!a.m.grounded && a.m.flight === 'flapping')
+  assert.match(a.m.notice, /landing/)
+})
+test('exhaustion glides and safely lands without a forced shift', (t) => {
+  const a = arena(t, 'eagle')
+  a.press('Space')
+  a.tick(90)
+  a.release('Space')
+  a.ground.water = () => 1
+  a.resources.stamina = 0.01
+  a.tick(35)
+  assert.equal(a.m.flight, 'gliding')
+  assert.equal(a.player.form, 'eagle')
+  a.ground.water = () => -Infinity
+  a.tick(520)
+  assert(a.m.grounded && a.resources.stamina > 0)
+})
+test('swept collision at speed, altitude ceiling and world boundary', (t) => {
+  const a = arena(t, 'eagle')
+  a.solid(0, 18, -24, 20, 20, 0.025)
+  a.press('Space')
+  a.press('ShiftLeft')
+  let closest = 0
+  for (let i = 0; i < 530; i++) {
+    a.tick()
+    const p = a.pos()
+    closest = Math.min(closest, p.z)
+    assert(p.z > -23.7 || Math.abs(p.x) > 20)
+    assert(p.y <= flight.ceiling + 0.01)
+    assert(Math.hypot(p.x, p.z) <= flight.border + 0.01)
+  }
+  assert(closest < -22)
+  assert(a.m.grounded || a.m.speed > 1)
+})
+test('boost, brake, descent and right bank respond gradually', (t) => {
+  const a = arena(t, 'eagle')
+  a.press('Space')
+  a.press('ShiftLeft')
+  a.body.setTranslation({ x: 0, y: skin, z: 20 }, true)
+  a.world.step()
+  a.tick(240)
+  assert(Math.abs(a.m.speed - flight.powered) < 0.05)
+  const before = a.pos()
+  a.release('Space')
+  a.release('ShiftLeft')
+  a.press('KeyS')
+  a.press('KeyD')
+  a.press('KeyC')
+  a.tick()
+  assert(a.m.speed > 18)
+  a.tick(83)
+  assert(a.m.speed <= 2.1 && a.pos().x > before.x + 1)
+  assert(a.pos().y < before.y && a.m.vertical < -5)
+  assert.equal(a.animation(), 'bankRight')
+})
+
+test('a rock supports perching and relaunch, a tree canopy refuses landing', (t) => {
+  const a = arena(t, 'eagle')
+  a.press('Space')
+  a.tick(133)
+  a.release('Space')
+  const p = a.pos()
+  const platform = a.solid(p.x, 2, p.z, 5, 2, 5)
+  platform.setCollisionGroups(0x00010005)
+  a.press('KeyL')
+  a.tick()
+  assert.equal(a.m.flight, 'flapping')
+  platform.setCollisionGroups(0xffffffff)
+  a.press('KeyL')
+  a.tick(300)
+  assert.equal(a.animation(), 'perch')
+  assert(a.m.grounded && Math.abs(a.pos().y - 4 - skin) < 0.01)
+  a.press('Space')
+  a.tick(42)
+  assert(a.pos().y > 6 && !a.m.grounded)
+})
+
+test('shoreline clearance rejects a landing that would stall at the water floor', (t) => {
+  const a = arena(t, 'eagle')
+  a.press('Space')
+  a.tick(93)
+  a.release('Space')
+  a.ground.water = () => -0.1
+  a.press('KeyL')
+  a.tick(22)
+  assert.equal(a.m.flight, 'flapping')
+  assert.equal(a.m.canLand, false)
+})

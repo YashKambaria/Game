@@ -4,7 +4,7 @@
 
 This repository is a desktop browser exploration RPG. Phase 1 established camera-relative movement, fixed-step Rapier physics, the articulated human, the chase camera, the HUD and the original valley. Phase 2 adds Emerald Valley's six locations, paths, ecology, water, clock, weather, ambient life, discovery and future ability landmarks.
 
-Phase 4 enables switching among four grounded forms in development. Production begins as Human with progression still gated. Keep the shrine inactive, water limited to wading, and advanced abilities, combat, quests, progression, inventory, AI and networking outside this phase. Discovery records first visits without granting rewards.
+Phase 4 added safe form changes. Phase 5 adds distinct ground movement, flight and exploration abilities. Production begins as Human with progression still gated. Keep the shrine inactive, water limited to wading, and combat, quests, progression, inventory, AI and networking outside this phase. Discovery records first visits without granting rewards.
 
 ## Design
 
@@ -16,7 +16,7 @@ Phase 4 enables switching among four grounded forms in development. Production b
 ## Ownership and conventions
 
 - Use strict TypeScript, React function components, single quotes, no trailing semicolons and readable names. Follow the neighboring files. Keep numerical configuration near the owning system.
-- `src/game/core` owns the canvas, input, simulation scheduling and light rig. `src/game/player` owns the form contract, movement and animation. `src/game/camera` owns orbit and collision. Register new forms in the creature registry and reuse `GroundController` for ground movement.
+- `src/game/core` owns the canvas, input, simulation scheduling and light rig. `src/game/player` owns the form contract, movement and animation. `src/game/camera` owns orbit and collision. Register new forms in the creature registry and reuse `createMovement` for ground movement.
 - `src/game/world/region.ts` owns named locations, environmental masks, paths, river shape and future ability metadata. `terrain.ts` builds the shared height mesh. Keep the collision indices, ground sampling diagonal and rendering identical. World units are metres, +Y is up, north is −Z.
 - `Valley.tsx` assembles the scene. Use `Shapes` for batched geometry. Solid landmarks belong in the static collision mesh. Check player and camera clearance separately. Keep the wading collider out of camera casts.
 - `src/game/environment` drives shader uniforms, ambient effects and weather. `discovery.ts` stores a timestamp per stable location ID. Preserve the browser storage key or migrate its contents.
@@ -31,7 +31,7 @@ Phase 4 enables switching among four grounded forms in development. Production b
 
 ## Phase 3 · Models and animation
 
-Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registry, preview studio and decorative wildlife. The human uses the existing kinematic controller. Keep player identity, discoveries and HUD state independent of the model. Species levels, energy, abilities and mastery are configuration only.
+Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registry, preview studio and decorative wildlife. The human uses the existing kinematic controller. Keep player identity, discoveries and HUD state independent of the model. Mastery and future unlock requirements remain configuration only.
 
 - Read [the asset guide](docs/creatures/README.md) before changing a rig. Commit Blender Python recipes in `tools/creatures` alongside regenerated assets in `public/models`. Preserve the original artwork provenance. This repository grants no separate asset license.
 - Define species in `src/game/creatures/registry.ts`. Use lowercase IDs, PascalCase GLB actions, lowerCamelCase animation keys and a required Idle. Keep forward along −Z and place the origin at the feet. Record stride in metres per cycle. Keep simulation code separate from registry data.
@@ -43,6 +43,16 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Read [the transformation guide](docs/shifting/README.md) before changing the registry, player or camera. One player owns one body, one collider, one motor and one orbit. Preload the local GLBs and keep one independent mixer per player rig. Only the active rig should animate and render.
 - `transformations/engine.ts` owns the 0.9 s sequence and 1 s cooldown. Validate both at request and midpoint. Use `clearance.ts` for the sole-relative sweep and reversible collider installation. Publish form and energy together after rig preparation. A denial or rollback must leave stats and discoveries intact. Preserve the engine when pausing.
-- `ground.ts` maps physical speed to registry gait thresholds and strides. Configure costs, levels, camera, collider and optional gates per species. The level-1 production identity can use Human. Keep the temporary unlock and energy refill behind Vite DEV. Never bypass physical clearance, cooldown or energy for the developer toggle.
+- `poses.ts` maps physical speed to registry gait thresholds and strides. Configure costs, levels, camera, collider and optional gates per species. The level-1 production identity can use Human. Keep the temporary unlock and energy refill behind Vite DEV. Never bypass physical clearance, cooldown or energy for the developer toggle.
 - Keep effect materials private to the player. Respect reduced effects, particle presets and optional audio. Preserve the chase sweep, alternate shoulder check and manual zoom ratio across swaps.
 - Run `npm test`, `npm run verify:creatures`, the dev game and studio, and the production build. Use Escape to unlock all forms in development and Q or 1–4 to switch. Recheck mid-shift pause, locked and low-energy denials, the cramped arch ledge, slopes and movement. Repeat `tests/browser-stress.mjs` as documented for lifecycle changes. Record resource counts, frame times and measurement conditions.
+
+## Phase 5 · Creature movement and flight
+
+- Read [the movement guide](docs/locomotion/README.md) for controls, exploration sites, measurements and limitations. Keep the four current species and the development unlock. Leave combat, progression, survival balancing and new forms to later phases.
+- Use the same fixed-step motor, camera, input listener set, kinematic body and attached collider for every species. The registry selects the ground profile. Put input edges in `GameInput`, motion in `form.ts`, tuning in `tuning.ts` and physical outcome tests in `tests/movement.mjs`. Maintain Rapier support, jump buffering and controlled air steering.
+- `flight.ts` owns aerial states, climb, lift, drag, banking, braking and collision response. Sweep the player's shape each tick, including recovery. Validate landing normals, water height, clearance and tree exclusions. Keep the wading fence active for ground travel only. Check that the camera retracts around pillars and recovers after perching.
+- Keep WASD, Shift and Space common. Rabbit uses Ctrl or C to crouch. Wolf uses E, R and N for tracking, howl and vision. Eagle uses A/D to bank, S to brake, Ctrl or C to descend, W+C to dive, G to glide, L to land and X to stretch. Update the contextual HUD with binding changes.
+- Stamina lives in the player's persistent resources object. Never reset it on a shift. Clear held keys, queued actions, vision and active trails on form activation. Keep cooldowns across changes. Reject airborne swaps before energy debit. Keep the narrow passage physical and check exit clearance before allowing growth in a one-way chamber.
+- Use the player-only clip adaptation in `asset.ts` to avoid adding showcase elevation to physics displacement. Preserve the cached artwork and studio clips. Tune feedback through `poses.ts`, `instruments.ts` and the obstruction-aware chase camera. Night vision affects the canvas only.
+- The Phase 5 verification includes 32 Node tests, 45 clips, individual Chrome movement samples near 60 FPS at 1440 × 900 High and short gameplay recordings. Run `tests/browser-flight.mjs` as documented, then check the den, both scent trails, canopy collision, sky platforms and repeated landings. Record regressions and retain genuine warnings.

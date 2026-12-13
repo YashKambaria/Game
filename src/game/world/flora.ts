@@ -164,7 +164,11 @@ for (let i = 0; i < 1250; i++) {
     hypot(x + 8, z + 13) < 7
   )
     continue
-  if (grove.some((list) => list.some((t) => hypot(x - t.x, z - t.z) < 3.55 - forestWeight(x, z) * 0.8)))
+  if (
+    grove.some((list) =>
+      list.some((t) => hypot(x - t.x, z - t.z) < 3.55 - forestWeight(x, z) * 0.8),
+    )
+  )
     continue
   if (z < -22 && z > -41 && Math.abs(x) < 11 && rand() < 0.82) continue
   const k = rand() < 0.84 - 0.55 * forestWeight(x, z) ? Number(rand() < 0.5) : rand() < 0.76 ? 2 : 3
@@ -263,7 +267,13 @@ function reeds() {
       h = 0.76 + 0.22 * sin(i * 4)
     s.tri([x - 0.042, -0.08, z], [x * 1.55, h, z * 1.55], [x + 0.042, -0.08, z], '#689239')
     if (i % 3 === 1)
-      s.branch([x * 1.5, h - 0.14, z * 1.5], [x * 1.65, h + 0.12, z * 1.65], 0.041, 0.036, '#8b5229')
+      s.branch(
+        [x * 1.5, h - 0.14, z * 1.5],
+        [x * 1.65, h + 0.12, z * 1.65],
+        0.041,
+        0.036,
+        '#8b5229',
+      )
   }
   return s.geometry()
 }
@@ -291,4 +301,16 @@ for (let i = 0; i < 4600; i++) {
   if (ground(x, z) < -0.3 || rand() > 0.081 + 0.87 * forest) continue
   const r = rand()
   place((r < 0.23 ? caps : r < 0.83 ? fronds : branches).items, x, z, 0.73 + rand() * 0.79)
+}
+
+// Prune intrusions after seeded generation so new interiors do not move the forest.
+for (const [k, list] of grove.entries())
+  grove[k] = list.filter(
+    (p) => Math.hypot(p.x + 32, p.z + 0.5) > 5.25 && Math.hypot(p.x + 8, p.z + 24) > 4.6,
+  )
+for (const list of [bushes, ...blooms, ...grassTiles]) {
+  for (let i = list.length - 1; i >= 0; i--) {
+    const p = list[i]
+    if (Math.abs(p.x + 32) < 2.9 && p.z > -4.5 && p.z < 3.8) list.splice(i, 1)
+  }
 }

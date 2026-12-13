@@ -58,7 +58,7 @@ function Compass() {
 }
 
 function Help() {
-  const { guide, set } = useGame()
+  const { guide, set, form } = useGame()
   if (!guide)
     return (
       <button className="help" onClick={() => set({ guide: true })} aria-label="Show controls">
@@ -66,12 +66,40 @@ function Help() {
       </button>
     )
   const actions = [
-    ['Move', 'W', 'A', 'S', 'D'],
+    ...{
+      human: [
+        ['Move', 'W', 'A', 'S', 'D'],
+        ['Sprint', 'Shift'],
+        ['Jump', 'Space'],
+      ],
+      rabbit: [
+        ['Hop', 'WASD'],
+        ['Sprint', 'Shift'],
+        ['High jump', 'Space'],
+        ['Crouch', 'Ctrl / C'],
+      ],
+      wolf: [
+        ['Run', 'WASD'],
+        ['Sprint', 'Shift'],
+        ['Leap', 'Space'],
+        ['Scent', 'E'],
+        ['Howl', 'R'],
+        ['Night vision', 'N'],
+      ],
+      eagle: [
+        ['Move / brake', 'W', 'S'],
+        ['Turn & bank', 'A', 'D'],
+        ['Take off / rise', 'Space'],
+        ['Descend', 'Ctrl / C'],
+        ['Dive', 'W + C'],
+        ['Accelerate', 'Shift'],
+        ['Glide', 'G'],
+        ['Land / perch', 'L'],
+        ['Stretch', 'X'],
+      ],
+    }[form],
     ['Forms', 'Q', '1–4'],
-    ['Sprint', 'Shift'],
-    ['Jump (human)', 'Space'],
-    ['Look around', 'Click + Mouse'],
-    ['Zoom', 'Scroll'],
+    ['Look / zoom', 'Mouse', 'Scroll'],
     ['Pause', 'Esc'],
   ]
   return (
@@ -223,7 +251,7 @@ function Pause() {
   )
 }
 export function Hud() {
-  const { paused, set, level, hp, energy, stamina, xp, fps } = useGame()
+  const { paused, set, level, hp, energy, resources, xp, fps } = useGame()
   return (
     <div className="hud">
       <div className="vitals">
@@ -239,10 +267,15 @@ export function Hud() {
           Primal Ascension
         </h1>
         <Gauge name="Health" symbol="heart" value={hp} />
-        <Gauge name="Stamina" symbol="bolt" value={stamina} />
+        <Gauge name="Stamina" symbol="bolt" value={resources.stamina} />
         <Gauge name="Primal Energy" symbol="fire" value={energy} />
       </div>
       <Compass />
+      <section id="skills" hidden>
+        <strong />
+        <span />
+      </section>
+      <div id="ability-tip" hidden role="status" />
       <Discovery />
       <button
         className="settings"
