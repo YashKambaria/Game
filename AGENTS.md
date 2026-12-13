@@ -28,3 +28,13 @@ Only the human is playable. Keep the shrine inactive, water limited to wading, a
 - Run `npm ci` on fresh checkouts, `npm run dev` for playtesting, then `npm run build` and `npm run preview`. Inspect the console and actual rendered output. Do not mask warnings with size-limit or logging changes.
 - Check walking, jumping, landing, ground drift, boulder and pillar collisions, camera occlusion, water boundaries, the ridge ascent and all six discovery triggers. Repeat a visit after reload. Test daylight, night, fog and rain on different presets. Record viewport, preset and measured sample duration when reporting FPS.
 - Keep generated builds, dependencies, temporary test scripts and browser profiles out of Git. Refresh the README gallery when the world changes materially.
+
+## Phase 3 · Models and animation
+
+Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registry, preview studio and decorative wildlife. The human uses the existing kinematic controller. Keep player identity, discoveries and HUD state independent of the model. Species levels, energy, abilities and mastery are configuration only.
+
+- Read [the asset guide](docs/creatures/README.md) before changing a rig. Commit Blender Python recipes in `tools/creatures` alongside regenerated assets in `public/models`. Preserve the original artwork provenance. This repository grants no separate asset license.
+- Define species in `src/game/creatures/registry.ts`. Use lowercase IDs, PascalCase GLB actions, lowerCamelCase animation keys and a required Idle. Keep forward along −Z and place the origin at the feet. Record stride in metres per cycle. New playable controllers will implement `Form` separately from the registry.
+- Share geometry, materials and clips through `useCreature`. Each instance owns a cloned skeleton and one Animator. Dispose its mixer and skeleton on teardown and leave shared resources in the loader cache. Keep wildlife counts low and cull animation at distance.
+- Run `npm run verify:creatures` and inspect `/creatures` with the dev server. Orbit, zoom, scrub, replay, change speed, inspect colliders and interrupt fades. Check contact, joint continuity and independent playback. Verify human locomotion, jumps, camera, wildlife and frame rate in the valley. Never include the studio in the production game.
+- The Phase 3 baseline is about 60 FPS in short local Chrome samples at 1440 × 900 High. See the asset guide for method and limitations. Inspect sloped ground manually because the flat-floor checks cannot detect all foot sliding.

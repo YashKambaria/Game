@@ -1,6 +1,7 @@
+import { Wildlife } from '../creatures/Wildlife'
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Sparkles } from '@react-three/drei'
+import { Sparkles, useGLTF } from '@react-three/drei'
 import { advance, climate, clockText, uniforms } from '../environment/climate'
 import { arch } from '../world/terrain'
 import { base } from '../world/stone'
@@ -11,6 +12,8 @@ import { Player } from '../player/Player'
 import { human } from '../player/human'
 import { presets, STEP } from '../../config/game'
 import { useGame } from '../../stores/game'
+
+useGLTF.preload(human.asset, false, false)
 
 function Sun() {
   const size = useGame((s) => presets[s.quality].shadows)
@@ -116,6 +119,9 @@ export function Game() {
             color="#ffe7a1"
           />
           <Player form={human} />
+          <Suspense fallback={null}>
+            <Wildlife />
+          </Suspense>
           <Ready />
         </Physics>
       </Suspense>

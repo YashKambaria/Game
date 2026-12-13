@@ -6,7 +6,7 @@ export class GameInput {
   jumpBuffer = 0
   yaw = 0
   pitch = 0.071
-  zoom = 5.72
+  constructor(public zoom: number) {}
   attach(canvas: HTMLCanvasElement) {
     let dragging = false
     const state = useGame.getState

@@ -1,3 +1,4 @@
+import { useCreature } from '../creatures/asset'
 import { visit } from '../world/discovery'
 import { climate } from '../environment/climate'
 import { useEffect, useMemo, useRef } from 'react'
@@ -27,8 +28,8 @@ export function Player({ form }: { form: Form }) {
     collider = useRef<RapierCollider>(null!)
   const feet = useRef<T.Group>(null!)
   const position = useMemo(() => new T.Vector3(), [])
-  const input = useMemo(() => new GameInput(), [])
-  const rig = useMemo(() => form.createModel(), [form])
+  const input = useMemo(() => new GameInput(form.camera.distance), [form])
+  const rig = useCreature(form)
   const orbit = useMemo(() => chaseCamera(physics, input), [physics, input])
   const debug = useMemo(() => ({ position, distance: 0, yaw: 0, pitch: 0 }), [position])
   const motor = useRef<Movement | null>(null)
@@ -54,14 +55,8 @@ export function Player({ form }: { form: Form }) {
       if (import.meta.env.DEV) Reflect.deleteProperty(window, 'primal')
       motor.current = null
       movement.dispose()
-      rig.root.traverse((child) => {
-        if (child instanceof T.Mesh) {
-          child.geometry.dispose()
-          child.material.dispose()
-        }
-      })
     }
-  }, [form, physics.world, rig, debug])
+  }, [form, physics.world, input, debug])
   useBeforePhysicsStep(() => {
     if (body.current && collider.current)
       motor.current?.step(body.current, collider.current, input, orbit.yaw)
@@ -72,10 +67,10 @@ export function Player({ form }: { form: Form }) {
     const m = motor.current.motion
     const diff = m.facing - rig.root.rotation.y
     rig.root.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease(17, dt)
-    rig.animate(m, dt)
+    form.animate(rig.animator, m, dt)
     feet.current.getWorldPosition(position)
     visit(position.x, position.z)
-    const distance = orbit.update(camera, body.current, position, form.focusHeight, dt)
+    const distance = orbit.update(camera, body.current, position, form.camera.offset, dt)
     rig.root.visible = distance > 0.73
     const compass = document.getElementById('bearings')
     if (compass)

@@ -1,7 +1,5 @@
 import * as T from 'three'
-import { Shapes, type Point } from '../world/shapes'
-import { clamp, ease } from '../../utils/math'
-import type { Motion } from './form'
+import { Shapes, type Point } from '../../src/game/world/shapes.ts'
 
 const coat = '#106067',
   trim = '#279394',
@@ -55,6 +53,8 @@ function buildRig() {
     s.ring(0.466, 0.105, 0.212, 0.154, 0.99, red)
     s.ring(0.494, 0.049, 0.202, 0.169, 1, scarlet)
     s.clump([0.152, 0.473, 0.122], [0.093, 0.075, 0.074], red, 1)
+    s.box([0, 0.44, -0.193], [0.065, 0.065, 0.017], gold, [0, 0, Math.PI / 4])
+    s.box([0, 0.44, -0.205], [0.038, 0.038, 0.012], coat, [0, 0, Math.PI / 4])
     // Framed leather pack with a rolled blanket, bindings and brass clasp.
     s.box([0, 0.243, 0.204], [0.342, 0.357, 0.183], boot)
     s.box([0, 0.235, 0.229], [0.323, 0.324, 0.199], strap)
@@ -81,9 +81,19 @@ function buildRig() {
     for (const side of [-1, 1]) {
       s.clump([side * 0.205, 0.164, 0], [0.043, 0.064, 0.04], skin, 1)
       s.clump([side * 0.211, 0.111, 0.009], [0.02, 0.032, 0.021], gold)
-      s.clump([side * 0.088, 0.19, -0.196], [0.025, 0.04, 0.016], dark, 1)
-      s.clump([side * 0.084, 0.204, -0.209], [0.008, 0.012, 0.007], '#fff5d0')
+      s.clump([side * 0.088, 0.19, -0.196], [0.031, 0.04, 0.019], dark, 1)
+      s.clump([side * 0.084, 0.204, -0.215], [0.008, 0.012, 0.007], '#fff5d0')
       s.box([side * 0.089, 0.244, -0.192], [0.081, 0.015, 0.02], dark, [0, side * -0.3, side * 0.12])
+    }
+    // Smiling mouth, cheek freckles and a hammered gold scarf clasp.
+    for (const side of [-1, 1]) {
+      s.branch([0, 0.106, -0.197], [side * 0.044, 0.115, -0.19], 0.006, 0.004, '#732d24')
+      for (let i = 0; i < 3; i++)
+        s.clump(
+          [side * (0.104 + i * 0.014), 0.15 + 0.008 * (i % 2), -0.19 + i * 0.01],
+          [0.005, 0.005, 0.005],
+          '#994529',
+        )
     }
     s.clump([0, 0.273, 0.036], [0.258, 0.224, 0.249], dark, 1)
     for (let i = 0; i < 15; i++) {
@@ -145,58 +155,31 @@ function buildRig() {
     })
     return { arm, elbow, thigh, knee, side }
   })
-  return { root, torso, limbs, head, tails }
+  torso.name = 'Chest'
+  head.name = 'Head'
+  tails.forEach((t, i) => (t.name = 'Ribbon' + i))
+  for (const { arm, elbow, thigh, knee, side } of limbs) {
+    const suffix = side === 1 ? 'R' : 'L'
+    arm.name = 'Arm' + suffix
+    elbow.name = 'Elbow' + suffix
+    thigh.name = 'Thigh' + suffix
+    knee.name = 'Shin' + suffix
+  }
+  return root
 }
 
-export function adventurer() {
-  const { root, torso, head, tails, limbs } = buildRig()
-  let time = 0,
-    phase = 0,
-    stride = 0,
-    run = 0,
-    rise = 0,
-    fall = 0,
-    land = 0
-  function animate(m: Motion, dt: number) {
-    time += dt
-    const blend = ease(13, dt)
-    const speed = m.grounded ? m.speed : 0
-    stride += (clamp(speed / 2.6, 0, 1) - stride) * blend
-    run += (clamp((speed - 3) / 3.7, 0, 1) - run) * blend
-    phase += (speed * dt * Math.PI * 2) / (1.83 + run * 1.25)
-    rise += (Number(!m.grounded && m.vertical > 0) - rise) * blend
-    fall += (Number(!m.grounded && m.vertical <= 0) - fall) * blend
-    land += (m.landing - land) * ease(22, dt)
-    const swing = Math.sin(phase) * stride,
-      air = rise + fall,
-      breath = Math.sin(time * 2.5)
-    const y = 0.003 * breath - (0.093 - 0.104 * run) * swing * swing - 0.12 * land
-    torso.position.y = 0.86 + y
-    torso.rotation.set(-0.037 - 0.21 * run - 0.13 * rise - 0.32 * land, 0.17 * swing, 0.034 * swing)
-    head.rotation.set(
-      0.085 * run + 0.026 * breath,
-      0.092 * Math.sin(time * 1.3) * (1 - stride),
-      -0.036 * swing,
-    )
-    tails.forEach((tail, i) => {
-      tail.rotation.set(
-        0.49 + 0.2 * i - 0.42 * run + 0.13 * Math.sin(time * 5 + i),
-        0.96 - i * 0.33 + 0.15 * Math.cos(time * 4 + i),
-        0.2,
-      )
-    })
-    for (const { side, arm, elbow, thigh, knee } of limbs) {
-      const forward = side * swing
-      const bend = Math.max(0, Math.cos(phase) * side) * stride
-      thigh.position.y = 0.834 + y
-      thigh.rotation.x =
-        forward * (0.53 + 0.24 * run) + 0.61 * bend + air * (0.28 + side * 0.48) + land * 0.69
-      knee.rotation.x = -bend * (0.65 + 0.62 * run) - air * 0.77 - land * 1.17
-      arm.rotation.x = -forward * (0.52 + 0.46 * run) - 0.11 - 0.32 * run - 0.64 * rise * side
-      arm.rotation.z =
-        side * (0.12 + 0.03 * breath + 0.1 * stride + 0.58 * rise + 1.01 * fall + 0.28 * land)
-      elbow.rotation.x = 0.22 + 0.26 * stride + 0.81 * run + 0.37 * rise
-    }
-  }
-  return { root, animate }
-}
+// Preserve the original costume geometry as an offline input to the Blender rig.
+const rig = buildRig()
+rig.updateMatrixWorld()
+const parts: object[] = []
+rig.traverse((m) => {
+  if (!(m instanceof T.Mesh)) return
+  parts.push({
+    bone: m.name,
+    parent: m.parent?.name || 'Body',
+    at: m.getWorldPosition(new T.Vector3()).toArray(),
+    points: Array.from(m.geometry.attributes.position.array),
+    colors: Array.from(m.geometry.attributes.color.array),
+  })
+})
+process.stdout.write(JSON.stringify(parts))

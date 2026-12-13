@@ -1,0 +1,137 @@
+export interface CreatureDefinition {
+  id: string
+  name: string
+  description: string
+  asset: string
+  scale: number
+  category: 'humanoid' | 'hopping' | 'quadruped' | 'flying'
+  clips: Record<string, string>
+  once: readonly string[]
+  protected: readonly string[]
+  stride: Record<string, number>
+  // Joint clearance above a flat floor in model metres.
+  contacts?: { joints: string[]; height: number }
+  speed: number
+  sprint: number
+  jump: { enabled: boolean; velocity: number }
+  collider:
+    | { shape: 'capsule'; args: [number, number] }
+    | { shape: 'box'; args: [number, number, number] }
+    | { shape: 'ball'; args: [number] }
+  centerHeight: number
+  camera: { offset: [number, number, number]; distance: number }
+  level: number
+  energy: { activation: number; perSecond: number }
+  abilities: readonly string[]
+  advantages: readonly string[]
+  limitations: readonly string[]
+  mastery: { ranks: number; pointsPerRank: number }
+  preview: { height: number; distance: number }
+}
+function define(
+  data: Omit<CreatureDefinition, 'asset' | 'scale' | 'clips' | 'mastery'> & { animations: string },
+): CreatureDefinition {
+  const { animations, ...rest } = data
+  return {
+    ...rest,
+    asset: (import.meta.env?.BASE_URL ?? '/') + 'models/' + rest.id + '.glb',
+    scale: 1,
+    clips: Object.fromEntries(
+      animations.split(' ').map((name) => [name[0].toLowerCase() + name.slice(1), name]),
+    ),
+    mastery: { ranks: 5, pointsPerRank: 100 },
+  }
+}
+export const species = {
+  human: define({
+    id: 'human',
+    name: 'Human',
+    description: 'A trail scout carrying a brass-bound pack and the colours of Emerald Valley.',
+    category: 'humanoid',
+    level: 1,
+    speed: 3.15,
+    sprint: 6.8,
+    jump: { enabled: true, velocity: 7.65 },
+    collider: { shape: 'capsule', args: [0.61, 0.32] },
+    centerHeight: 0.93,
+    camera: { offset: [0, 1.72, 0], distance: 5.72 },
+    energy: { activation: 0, perSecond: 0 },
+    abilities: ['interact'],
+    advantages: ['marked trails'],
+    limitations: ['deep water', 'high ledges'],
+    animations: 'Idle Walk Run Sprint Jump Fall Land Turn Crouch Interact',
+    once: ['jump', 'land', 'turn', 'interact'],
+    protected: ['land'],
+    stride: { walk: 1.68, run: 2.56, sprint: (6.8 * 14) / 30 },
+    contacts: { joints: ['BootL', 'BootR'], height: 0.1 },
+    preview: { height: 0.99, distance: 3.88 },
+  }),
+  rabbit: define({
+    id: 'rabbit',
+    name: 'Rabbit',
+    description: 'A cinnamon-coated meadow rabbit with dark ear tips and powerful haunches.',
+    category: 'hopping',
+    level: 2,
+    speed: 2.2,
+    sprint: 5.4,
+    jump: { enabled: true, velocity: 9 },
+    collider: { shape: 'capsule', args: [0.067, 0.167] },
+    centerHeight: 0.234,
+    camera: { offset: [0, 0.53, 0], distance: 3.45 },
+    energy: { activation: 5, perSecond: 0.4 },
+    abilities: ['small-body', 'squeeze', 'high-jump'],
+    advantages: ['burrows', 'thickets'],
+    limitations: ['deep water'],
+    animations: 'Idle EarTwitch LookAround Hop FastHop HighJump Fall Land Crouch Sniff Sit',
+    once: ['earTwitch', 'lookAround', 'highJump', 'land', 'sniff'],
+    protected: ['land'],
+    stride: { hop: 0.9, fastHop: 1.34 },
+    preview: { height: 0.35, distance: 1.53 },
+  }),
+  wolf: define({
+    id: 'wolf',
+    name: 'Wolf',
+    description: 'A silver forest runner with an ink-dark mantle, amber eyes and a white throat.',
+    category: 'quadruped',
+    level: 5,
+    speed: 3,
+    sprint: 9,
+    jump: { enabled: true, velocity: 8.1 },
+    collider: { shape: 'box', args: [0.24, 0.45, 0.65] },
+    centerHeight: 0.45,
+    camera: { offset: [0, 1.13, 0], distance: 5 },
+    energy: { activation: 14, perSecond: 1 },
+    abilities: ['track', 'dash'],
+    advantages: ['forest paths'],
+    limitations: ['narrow burrows'],
+    animations: 'Idle Walk Trot Run Sprint Jump Fall Land Sniff Howl Sit Attack',
+    once: ['jump', 'land', 'sniff', 'howl', 'attack'],
+    protected: ['land', 'attack'],
+    stride: { walk: 1.14, trot: 1.88, run: 2.48, sprint: 3.03 },
+    contacts: { joints: ['PawFrontL', 'PawFrontR', 'PawRearL', 'PawRearR'], height: 0.081 },
+    preview: { height: 0.65, distance: 3.35 },
+  }),
+  eagle: define({
+    id: 'eagle',
+    name: 'Eagle',
+    description: 'A highland raptor with an ivory crown, copper coverts and dark flight feathers.',
+    category: 'flying',
+    level: 10,
+    speed: 1.17,
+    sprint: 16,
+    jump: { enabled: false, velocity: 0 },
+    collider: { shape: 'ball', args: [0.32] },
+    centerHeight: 0.32,
+    camera: { offset: [0, 0.86, 0], distance: 5.4 },
+    energy: { activation: 25, perSecond: 1.8 },
+    abilities: ['flight', 'dive-flight'],
+    advantages: ['ridge platforms'],
+    limitations: ['enclosed spaces'],
+    animations: 'Idle LookAround Walk Stretch Takeoff Flap Glide BankLeft BankRight Dive Land Perch',
+    once: ['lookAround', 'stretch', 'takeoff', 'land'],
+    protected: ['land'],
+    stride: { walk: 0.48 },
+    preview: { height: 0.48, distance: 2.24 },
+  }),
+}
+export type Species = keyof typeof species

@@ -1,15 +1,36 @@
 import { STEP } from '../../config/game'
 import { ease } from '../../utils/math'
-import { adventurer } from './adventurer'
+import { species } from '../creatures/registry'
 import type { Form, Motion } from './form'
 
 export const human: Form = {
-  id: 'human',
-  collider: { shape: 'capsule', args: [0.61, 0.32] },
-  centerHeight: 0.93,
-  focusHeight: 1.72,
-  createModel: adventurer,
+  ...species.human,
+  animate(animator, motion, dt) {
+    const { grounded, speed, vertical, landing } = motion
+    const key = !grounded
+      ? vertical > 0
+        ? 'jump'
+        : 'fall'
+      : landing > 0.42
+        ? 'land'
+        : speed > 5.5
+          ? 'sprint'
+          : speed > 3.6
+            ? 'run'
+            : speed > 0.18
+              ? 'walk'
+              : 'idle'
+    animator.play(key, {
+      fade: key === 'land' ? 0.055 : 0.125,
+      force: true,
+      next: null,
+      sync: !!this.stride[key] && !!this.stride[animator.state],
+    })
+    animator.matchSpeed(speed)
+    animator.update(dt)
+  },
   createMovement(world) {
+    const form = this
     const controller = world.createCharacterController(0.014)
     controller.setMaxSlopeClimbAngle(Math.PI * 0.26)
     controller.setMinSlopeSlideAngle(Math.PI * 0.29)
@@ -26,7 +47,8 @@ export const human: Form = {
         const x = held('KeyD') - held('KeyA'),
           z = held('KeyS') - held('KeyW')
         const speed =
-          (held('ShiftLeft') || held('ShiftRight') ? 6.8 : 3.15) / Math.max(1, Math.hypot(x, z))
+          (held('ShiftLeft') || held('ShiftRight') ? form.sprint : form.speed) /
+          Math.max(1, Math.hypot(x, z))
         const sin = Math.sin(yaw),
           cos = Math.cos(yaw)
         const accel = ease(motion.grounded ? (x || z ? 13 : 19) : 4.5, STEP)
@@ -39,7 +61,7 @@ export const human: Form = {
         if (input.jumpBuffer > 0 && coyote > 0) {
           input.jumpBuffer = coyote = 0
           motion.grounded = false
-          motion.vertical = 7.65
+          motion.vertical = form.jump.velocity
           motion.landing = 0
         }
         input.jumpBuffer = Math.max(0, input.jumpBuffer - STEP)

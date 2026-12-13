@@ -1,8 +1,8 @@
 # Primal Ascension
 
-**Phase 2 · Emerald Valley** is a single-player third-person exploration game for desktop browsers. Start by the campfire, follow the arch trail north, or take the lakeshore path east to the ridge. The adventurer and environment use original procedural geometry and shaders. There are no third-party model downloads.
+**Phase 3 · Characters and creatures** brings four original skeletal models and 45 animation clips to this desktop exploration RPG. Play as the trail scout, look for two rabbits beside the clearing, find the wolf along the forest trail and watch an eagle circle Mountain Ridge. The wildlife is decorative. Only the human is playable.
 
-![Adventurer’s Clearing in the production build](docs/valley.jpg)
+![Adventurer’s Clearing in the production build](docs/creatures/game.jpg)
 
 ## Explore Emerald Valley
 
@@ -29,6 +29,23 @@ npm run dev
 ```
 
 Open the local address printed by Vite, usually [localhost:5173](http://localhost:5173). Click the landscape to capture the pointer. You can move before capturing it.
+
+## Creature studio
+
+Append `/creatures` to the **development** server URL, usually [localhost:5173/creatures](http://localhost:5173/creatures). The studio runs separately from the valley and is excluded from production builds. Select a species, drag to orbit, right-drag to pan and scroll to zoom. Use the model panel to check idle height, scale, triangles, bone count and the [collider wireframe](docs/creatures/WolfCollider.jpg).
+
+Choose a clip to play it. The infinity symbol marks loops. One-shots hold their final pose for inspection. Pause, replay or scrub the timeline, change speed from 0.1× to 2× and set a crossfade up to 0.8 seconds. Switch clips during playback to test interruptions. The studio allows forced transitions and uses a reference collider without physics.
+
+![Eagle gliding in the developer studio](docs/creatures/flight.jpg)
+
+| Model | Planned level | Idle height | Bones | Triangles | Clips | GLB bytes | Local fetch | Node parse |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Human](docs/creatures/Human.jpg) | 1 | 2.03 m | 15 | 4,196 | 10 | 813,696 | 2.3 ms | 8.9 ms |
+| [Rabbit](docs/creatures/Rabbit.jpg) | 2 | 0.69 m | 14 | 5,372 | 11 | 705,528 | 3.0 ms | 2.3 ms |
+| [Wolf](docs/creatures/Wolf.jpg) | 5 | 1.39 m | 24 | 7,452 | 12 | 1,024,892 | 2.1 ms | 3.1 ms |
+| [Eagle](docs/creatures/Eagle.jpg) | 10 | 0.86 m | 13 | 8,472 | 12 | 1,038,516 | 4.0 ms | 2.0 ms |
+
+Heights include hair and ears. Fetch times are individual Chrome Resource Timing samples on localhost, one request per model including the two rabbits. Parse times are separate GLTFLoader samples from in-memory bytes in Node 25.2.1. Neither measurement includes first-frame GPU work. See the [asset workflow, clip list and test notes](docs/creatures/README.md).
 
 ## Controls
 
@@ -70,7 +87,11 @@ The game uses React and TypeScript with Vite, Three.js, React Three Fiber, Drei,
 | `src/game/player/form.ts` | Contract for a form's collider, camera focus, movement and animated model |
 | `src/game/player/Player.tsx` | Connects the active form to the fixed simulation and interpolated render loop |
 | `src/game/player/human.ts` | Rapier kinematic controller, acceleration, gravity, ground snapping and jump buffering |
-| `src/game/player/adventurer.ts` | Articulated human model and blended idle, walk, sprint, jump, fall and landing poses |
+| `src/game/creatures/registry.ts` | Model, clip mapping, movement, collision, camera and future ability parameters |
+| `src/game/creatures/asset.ts` and `animation.ts` | Cached GLBs, independent skeletons, animation transitions and ground contact |
+| `src/game/creatures/Wildlife.tsx` | Decorative animals, timed sequences and distance culling |
+| `src/dev/Studio.tsx` | Development preview and clip inspector |
+| `tools/creatures/` and `public/models/` | Original Blender Python recipes, verification script and exported GLBs |
 | `src/game/camera/` | Damped orbit, pitch limits and sphere sweep against static obstacles |
 | `src/game/world/region.ts` | Location IDs, ability landmarks, trails, river geometry and placement masks |
 | `src/game/world/discovery.ts` | First-entry checks and browser persistence |
@@ -92,6 +113,7 @@ Terrain rendering and collision share the same vertex and index arrays. Rock and
 
 ## Gameplay checks
 
+- Run `npm run verify:creatures` to validate the exported rigs, clip mappings, playback, sampled deformation and walking contact. In the studio, check all four models and switch between gaits, jumps and landings.
 - Walk and sprint down the starting slope. Jump while moving, release the keys, and confirm the landing settles.
 - Walk into the boulder left of the trail. Check that movement follows the edge. Walk against an arch pillar to test a flat surface.
 - Stop halfway up the hill and check for drift. Rotate the camera near a tree and tilt toward the ground to check obstruction recovery.

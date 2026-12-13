@@ -16,12 +16,18 @@ export function chaseCamera({ world, rapier }: RapierContext, input: GameInput) 
     get yaw() {
       return yaw
     },
-    update(camera: T.Camera, body: RapierRigidBody, feet: T.Vector3, height: number, dt: number) {
+    update(
+      camera: T.Camera,
+      body: RapierRigidBody,
+      feet: T.Vector3,
+      offset: [number, number, number],
+      dt: number,
+    ) {
       yaw += (input.yaw - yaw) * ease(24, dt)
       pitch += (input.pitch - pitch) * ease(24, dt)
-      const y = feet.y + height
-      anchor.x = feet.x
-      anchor.z = feet.z
+      const y = feet.y + offset[1]
+      anchor.x = feet.x + offset[0] * Math.cos(yaw) + offset[2] * Math.sin(yaw)
+      anchor.z = feet.z - offset[0] * Math.sin(yaw) + offset[2] * Math.cos(yaw)
       anchor.y = initialized ? T.MathUtils.lerp(anchor.y, y, ease(15, dt)) : y
       initialized = true
       direction.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))

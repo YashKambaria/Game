@@ -1,4 +1,5 @@
-import type { Object3D } from 'three'
+import type { Animator } from '../creatures/animation'
+import type { CreatureDefinition } from '../creatures/registry'
 import type { RapierRigidBody, RapierCollider, RapierContext } from '@react-three/rapier'
 import type { GameInput } from '../core/input'
 
@@ -14,14 +15,7 @@ export interface Movement {
   step: (body: RapierRigidBody, collider: RapierCollider, input: GameInput, yaw: number) => void
   dispose: () => void
 }
-export interface Form {
-  id: string
-  collider:
-    | { shape: 'capsule'; args: [number, number] }
-    | { shape: 'box'; args: [number, number, number] }
-    | { shape: 'ball'; args: [number] }
-  centerHeight: number
-  focusHeight: number
+export interface Form extends CreatureDefinition {
   createMovement: (world: RapierContext['world']) => Movement
-  createModel: () => { root: Object3D; animate: (motion: Motion, dt: number) => void }
+  animate: (animator: Animator, motion: Motion, dt: number) => void
 }
