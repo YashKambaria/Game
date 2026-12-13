@@ -1,0 +1,186 @@
+import { useGame } from '../../stores/game'
+import { presets, type Quality } from '../../config/game'
+import './hud.css'
+
+const symbols = {
+  heart: 'M12 21C9 18 2 14 2 8A5.5 5.5 0 0 1 12 5A5.5 5.5 0 0 1 22 8C22 14 15 18 12 21Z',
+  bolt: 'M14 1 3 14H10L8 23 21 9H14L17 1Z',
+  fire: 'M13 1C14 8 6 8 8 14Q5 13 5 9C-1 17 6 23 12 23C21 23 24 14 18 8Q18 12 16 12Q19 5 13 1M12 13Q18 20 12 21Q7 20 12 13',
+}
+function Gauge({ symbol, value, name }: { symbol: keyof typeof symbols; value: number; name: string }) {
+  return (
+    <div
+      className={'gauge ' + symbol}
+      role="meter"
+      aria-label={name}
+      aria-valuenow={value}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <svg viewBox="0 0 24 24">
+        <path fill="currentColor" fillRule="evenodd" d={symbols[symbol]} />
+      </svg>
+      <div className="track">
+        <div style={{ width: value + '%' }} />
+      </div>
+    </div>
+  )
+}
+function Compass() {
+  return (
+    <div className="compass" aria-hidden="true">
+      <span className="pointer" />
+      <div id="bearings">
+        {Array.from({ length: 113 }, (_, i) => {
+          const tick = i - 56
+          return (
+            <i key={i} style={{ left: tick * 15 }}>
+              {tick % 6 === 0 && ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][(tick / 6 + 16) % 8]}
+            </i>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function Help() {
+  const { guide, set } = useGame()
+  if (!guide)
+    return (
+      <button className="help" onClick={() => set({ guide: true })} aria-label="Show controls">
+        ?
+      </button>
+    )
+  const actions = [
+    ['Move', 'W', 'A', 'S', 'D'],
+    ['Sprint', 'Shift'],
+    ['Jump', 'Space'],
+    ['Look around', 'Click + Mouse'],
+    ['Zoom', 'Scroll'],
+    ['Pause', 'Esc'],
+  ]
+  return (
+    <section className="guide glass">
+      <header>
+        Controls
+        <button aria-label="Dismiss controls" onClick={() => set({ guide: false })}>
+          ×
+        </button>
+      </header>
+      {actions.map(([action, ...keys]) => (
+        <div key={action} className="action">
+          {action}
+          <span>
+            {keys.map((k) => (
+              <kbd key={k}>{k}</kbd>
+            ))}
+          </span>
+        </div>
+      ))}
+    </section>
+  )
+}
+function Pause() {
+  const { sensitivity, set, quality, guide, fps } = useGame()
+  return (
+    <div className="overlay">
+      <section className="menu glass" role="dialog" aria-label="Pause menu">
+        <h2>Game paused</h2>
+        <label>
+          Mouse sensitivity <output>{sensitivity.toFixed(1)}×</output>
+          <input
+            type="range"
+            min=".2"
+            max="2.4"
+            step=".1"
+            value={sensitivity}
+            onChange={(e) => set({ sensitivity: +e.target.value })}
+          />
+        </label>
+        <label>
+          Graphics
+          <select value={quality} onChange={(e) => set({ quality: e.target.value as Quality })}>
+            {Object.keys(presets).map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Controls guide
+          <input type="checkbox" checked={guide} onChange={() => set({ guide: !guide })} />
+        </label>
+        {import.meta.env.DEV && (
+          <label>
+            Show FPS
+            <input type="checkbox" checked={fps} onChange={() => set({ fps: !fps })} />
+          </label>
+        )}
+        <button
+          onClick={() => {
+            set({ paused: false })
+            document
+              .querySelector('canvas')
+              ?.requestPointerLock?.()
+              ?.catch(() => {})
+          }}
+        >
+          Resume
+        </button>
+      </section>
+    </div>
+  )
+}
+export function Hud() {
+  const { paused, set, level, hp, energy, stamina, xp, fps } = useGame()
+  return (
+    <div className="hud">
+      <div className="vitals">
+        <h1>
+          <svg viewBox="0 0 48 54" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M24 2 45 28 24 52 3 28Z M3 28H0M45 28H48 M10 28 24 9 38 28 M13 34 24 18 35 34 24 45Z" />
+            <path
+              fill="currentColor"
+              stroke="none"
+              d="M24 21 34 36 24 30 14 36Z M24 34 27 37 24 41 21 37Z M7 8 11 19 13 17Z M41 8 37 19 35 17Z"
+            />
+          </svg>
+          Primal Ascension
+        </h1>
+        <Gauge name="Health" symbol="heart" value={hp} />
+        <Gauge name="Stamina" symbol="bolt" value={stamina} />
+        <Gauge name="Primal Energy" symbol="fire" value={energy} />
+      </div>
+      <Compass />
+      <button className="settings" onClick={() => set({ paused: true })} aria-label="Settings and pause">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        >
+          <path d="M10 2h4l.7 2.8 2 .9 2.6-1.2 2.2 3.7-2.3 2.1v3.4l2.3 2.1-2.2 3.7-2.6-1.2-2 .9L14 22h-4l-.7-2.8-2-.9-2.6 1.2-2.2-3.7 2.3-2.1v-3.4L2.5 8.2l2.2-3.7 2.6 1.2 2-.9Z" />
+          <circle cx="12" cy="12" r="3.4" />
+        </svg>
+      </button>
+      {fps && <output id="fps" />}
+      <div className="level">
+        <div className="badge">
+          <b>{level}</b>
+        </div>
+        <div className="progress">
+          <strong>Level {level}</strong>
+          <span>{xp} / 100 XP</span>
+          <div className="track">
+            <div style={{ width: xp + '%' }} />
+          </div>
+        </div>
+      </div>
+      <Help />
+      {paused && <Pause />}
+    </div>
+  )
+}

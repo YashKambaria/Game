@@ -1,0 +1,104 @@
+import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { Sparkles } from '@react-three/drei'
+import { arch } from '../world/terrain'
+import { base } from '../world/stone'
+import { Physics } from '@react-three/rapier'
+import * as T from 'three'
+import { Valley } from '../world/Valley'
+import { Player } from '../player/Player'
+import { human } from '../player/human'
+import { presets, STEP } from '../../config/game'
+import { useGame } from '../../stores/game'
+
+function Sun() {
+  const size = useGame((s) => presets[s.quality].shadows)
+  const light = useRef<T.DirectionalLight>(null!)
+  const target = useMemo(() => new T.Object3D(), [])
+  useFrame(({ camera }) => {
+    const snap = 44 / size
+    target.position.set(
+      Math.round(camera.position.x / snap) * snap,
+      1,
+      Math.round(camera.position.z / snap) * snap,
+    )
+    light.current.position.copy(target.position).add(offset)
+  })
+  return (
+    <>
+      <hemisphereLight args={['#c6e4ff', '#ffded4', 1.73]} />
+      <primitive object={target} />
+      <directionalLight
+        key={size}
+        ref={light}
+        target={target}
+        color="#ffedcc"
+        intensity={2.12}
+        castShadow
+        shadow-mapSize={[size, size]}
+        shadow-camera-left={-22}
+        shadow-camera-right={22}
+        shadow-camera-top={22}
+        shadow-camera-bottom={-22}
+        shadow-camera-near={0.1}
+        shadow-camera-far={99}
+        shadow-bias={-0.00028}
+        shadow-normalBias={0.034}
+        shadow-radius={2}
+      />
+    </>
+  )
+}
+const offset = new T.Vector3(26, 33, 12)
+function Counter() {
+  const values = useRef({ frames: 0, t: 0 })
+  useFrame((_, dt) => {
+    const v = values.current
+    v.frames++
+    v.t += dt
+    if (v.t > 0.5) {
+      const el = document.getElementById('fps')
+      if (el) el.textContent = Math.round(v.frames / v.t) + ' FPS'
+      v.t = v.frames = 0
+    }
+  })
+  return null
+}
+function Ready() {
+  useLayoutEffect(() => {
+    document.body.classList.add('ready')
+  }, [])
+  return null
+}
+export function Game() {
+  const paused = useGame((s) => s.paused),
+    dpr = useGame((s) => presets[s.quality].dpr)
+  return (
+    <Canvas
+      shadows={{ type: T.PCFSoftShadowMap }}
+      dpr={[1, dpr]}
+      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: T.LinearToneMapping }}
+      camera={{ fov: 52, near: 0.055, far: 340, position: [0, 4, 19] }}
+    >
+      <color attach="background" args={['#bee7fa']} />
+      <fogExp2 attach="fog" args={['#b5dded', 0.012]} />
+      <Sun />
+      {import.meta.env.DEV && <Counter />}
+      <Suspense fallback={null}>
+        <Physics paused={paused} timeStep={STEP} interpolate updatePriority={-50}>
+          <Valley />
+          <Sparkles
+            position={[arch.x, base + 2, arch.z]}
+            scale={[4.1, 4.5, 3]}
+            count={53}
+            speed={0.32}
+            size={4}
+            color="#ffe7a1"
+          />
+          <Player form={human} />
+          <Ready />
+        </Physics>
+      </Suspense>
+    </Canvas>
+  )
+}
