@@ -1,3 +1,4 @@
+import { reserved } from './region'
 import * as T from 'three'
 import { randomStream } from '../../utils/math'
 import { arch, ground, pathDistance } from './terrain'
@@ -35,6 +36,7 @@ export function rocks() {
       z = rand() * 110 - 55
     const size = 0.36 + rand() ** 3 * 2.4
     if (
+      reserved(x, z) ||
       ground(x, z) < -0.85 ||
       hypot(x, z - 11) < 11 ||
       pathDistance(x, z) < size + 1.7 ||
@@ -42,7 +44,7 @@ export function rocks() {
     )
       continue
     rock(x, z, size)
-    rock(x + size, z - 0.4, size * 0.52)
+    if (pathDistance(x + size, z - 0.4) > 1.65 + size * 0.7) rock(x + size, z - 0.4, size * 0.52)
   }
   return s.geometry()
 }

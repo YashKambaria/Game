@@ -1,12 +1,26 @@
+import { Grove } from './Grove'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { RigidBody, TrimeshCollider } from '@react-three/rapier'
 import * as T from 'three'
 import { groundGeometry, triangles, vertices } from './terrain'
-import { blooms, bushes, flowers, grove, shrub, tree, tuft, grassTiles, type Instance } from './flora'
+import {
+  undergrowth,
+  blooms,
+  bushes,
+  flowers,
+  grove,
+  shrub,
+  tuft,
+  grassTiles,
+  type Instance,
+} from './flora'
 import { pebbles, rocks, ruins } from './stone'
 import { Shapes } from './shapes'
-import { Horizon, Water } from './Horizon'
+import { landmarks } from './landmarks'
+import { Water } from './Water'
+import { Effects } from '../environment/Effects'
+import { Horizon } from './Horizon'
 import { useGame } from '../../stores/game'
 import { presets } from '../../config/game'
 
@@ -24,11 +38,22 @@ function Scatter({
   material: T.Material
 }) {
   const ref = useRef<T.InstancedMesh>(null!)
+  const range = useGame((s) => presets[s.quality].range)
+  const tile = items.length > 0 && grassTiles.includes(items)
+  useFrame(({ camera }) => {
+    const mesh = ref.current
+    if (!tile || !mesh.boundingSphere) return
+    const d = camera.position.distanceTo(mesh.boundingSphere.center)
+    // Progressive instance thinning outside the player's immediate tile.
+    const amount = T.MathUtils.smoothstep(d, range * 0.41, range + 9)
+    mesh.count = Math.floor(items.length * density * (1 - amount))
+    mesh.visible = mesh.count > 0
+  })
   useLayoutEffect(() => {
     const m = new T.Matrix4(),
       scale = new T.Vector3()
     const mesh = ref.current
-    mesh.count = Math.floor(items.length * density)
+    mesh.count = items.length
     for (let i = 0; i < mesh.count; i++) {
       const { x, y, z, size, angle } = items[i]
       m.makeRotationY(angle).scale(scale.setScalar(size)).setPosition(x, y, z)
@@ -48,7 +73,7 @@ function Scatter({
 }
 
 // Bake stationary obstacles into a single fixed collider. Leaves use simplified volumes.
-function obstacleMesh(stones: T.BufferGeometry, temple: T.BufferGeometry) {
+function obstacleMesh(stones: T.BufferGeometry, temple: T.BufferGeometry, sites: T.BufferGeometry) {
   const s = new Shapes()
   grove.forEach((list, k) =>
     list.forEach(({ x, y, z, size: r }) => {
@@ -79,7 +104,9 @@ function obstacleMesh(stones: T.BufferGeometry, temple: T.BufferGeometry) {
   const pos = s.geometry().getAttribute('position').array
   const a = stones.getAttribute('position').array,
     b = temple.getAttribute('position').array
-  const points = new Float32Array(a.length + b.length + pos.length)
+  const extra = sites.getAttribute('position').array
+  const points = new Float32Array(a.length + b.length + pos.length + extra.length)
+  points.set(extra, a.length + b.length + pos.length)
   points.set(a)
   points.set(b, a.length)
   points.set(pos, a.length + b.length)
@@ -96,7 +123,23 @@ export function Valley() {
       temple = ruins()
     const solid = new T.MeshLambertMaterial({ vertexColors: true })
     const grassMaterial = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+    const sites = landmarks(),
+      details = undergrowth.map((t) => t.build())
+    const canopy = new T.MeshLambertMaterial({ vertexColors: true })
+    const canvas = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
     const wind = { value: 0 }
+    canopy.onBeforeCompile = (shader) => {
+      shader.uniforms.wind = wind
+      shader.vertexShader =
+        'uniform float wind;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `
+       #include <begin_vertex>
+       transformed.x+=smoothstep(1.,7.,position.y)*.096*sin(wind+instanceMatrix[3].x*.63+position.z*.51);
+      `,
+        )
+    }
     grassMaterial.onBeforeCompile = (shader) => {
       shader.uniforms.wind = wind
       shader.vertexShader =
@@ -112,14 +155,18 @@ export function Valley() {
     }
     return {
       wind,
+      sites,
+      details,
+      canopy,
+      canvas,
       solid,
       grassMaterial,
       stones,
       temple,
-      obstacles: obstacleMesh(stones, temple),
+      obstacles: obstacleMesh(stones, temple, sites),
       soil: groundGeometry(),
       gravel: pebbles(),
-      trees: grove.map((_, i) => tree(i)),
+
       bush: shrub(),
       grass: tuft(),
       flowers: ['#fff5d7', '#ffb72c', '#a282ff'].map(flowers),
@@ -130,14 +177,17 @@ export function Valley() {
   })
   useEffect(
     () => () => {
-      const { soil, stones, temple, gravel, trees, bush, grass, flowers, solid, grassMaterial } =
-        landscape
+      const { soil, stones, temple, gravel, bush, grass, flowers, solid, grassMaterial } = landscape
       for (const resource of [
+        landscape.sites,
+        landscape.canvas,
+        landscape.canopy,
+        ...landscape.details,
         soil,
         stones,
         temple,
         gravel,
-        ...trees,
+
         bush,
         grass,
         ...flowers,
@@ -165,7 +215,7 @@ export function Valley() {
         />
       ))}
       {grove.map((items, i) => (
-        <Scatter key={i} geometry={landscape.trees[i]} items={items} material={landscape.solid} shadow />
+        <Grove key={i} species={i} items={items} material={landscape.canopy} />
       ))}
       <Scatter geometry={landscape.bush} items={bushes} material={landscape.solid} shadow />
       {grassTiles.map((items, i) => (
@@ -185,6 +235,16 @@ export function Valley() {
           material={landscape.grassMaterial}
         />
       ))}
+      <mesh geometry={landscape.sites} material={landscape.canvas} castShadow receiveShadow />
+      {undergrowth.map(({ items }, i) => (
+        <Scatter
+          key={i}
+          geometry={landscape.details[i]}
+          items={items}
+          material={landscape.grassMaterial}
+        />
+      ))}
+      <Effects />
       <Water />
     </>
   )

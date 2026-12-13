@@ -37,7 +37,7 @@ export function chaseCamera({ world, rapier }: RapierContext, input: GameInput) 
         reach,
         true,
         undefined,
-        undefined,
+        0x00010001,
         undefined,
         body,
       )

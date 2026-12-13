@@ -3,8 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
 import { Shapes, type Point } from './shapes'
 import { randomStream } from '../../utils/math'
-import { lake } from './terrain'
-import { useGame } from '../../stores/game'
+import { climate, linkClimate } from '../environment/climate'
+import { useRef } from 'react'
 
 function mountains() {
   const s = new Shapes(),
@@ -55,17 +55,31 @@ function clouds() {
 
 const skyFragment = `
   varying vec3 direction;
-  void main() {
+  uniform vec3 uSky,uHorizon,uSun;
+  uniform float uDay,uCloud;
+  void main(){
     vec3 d=normalize(direction);
-    float up=smoothstep(-0.04,0.51,d.y);
-    vec3 c=mix(vec3(.8,.941,1.),vec3(.036,.34,.76),pow(up,.48));
-    float sun=max(0.,dot(d,normalize(vec3(.63,.42,-1.))));
-    c+=vec3(1.,.86,.53)*(.48*pow(sun,15.)+.7*pow(sun,300.)+smoothstep(.9993,.9995,sun));
+    float up=smoothstep(-.04,.54,d.y);
+    vec3 c=mix(uHorizon,uSky,pow(up,.52));
+    float sun=max(0.,dot(d,uSun));
+    float moon=max(0.,dot(d,-uSun));
+    vec3 cell=floor(d*410.);
+    float stars=step(.998,fract(sin(dot(cell,vec3(13.73,45.21,83.41)))*1737.725));
+    c+=(1.-uCloud)*(
+       vec3(1.,.79,.42)*(.42*pow(sun,22.)+1.45*smoothstep(.9991,.9993,sun))+
+       vec3(.72,.87,1.)*(.15*pow(moon,70.)+.93*smoothstep(.9988,.999,moon)+stars*up*(1.-uDay)));
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
   }`
 
 export function Horizon() {
+  const cloudsRef = useRef<T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>>(null!)
+  useFrame(() => {
+    const m = cloudsRef.current
+    m.rotation.y = climate.elapsed * 0.0014
+    m.material.emissive.copy(climate.zenith).multiplyScalar(0.4)
+    m.material.color.setScalar((0.09 + 0.91 * climate.day) * (1 - 0.55 * climate.cloud))
+  })
   const peaks = useMemo(mountains, []),
     vapor = useMemo(clouds, [])
   useEffect(
@@ -80,61 +94,19 @@ export function Horizon() {
       <mesh frustumCulled={false} renderOrder={-10}>
         <sphereGeometry args={[248, 32, 24]} />
         <shaderMaterial
+          ref={linkClimate}
           side={T.BackSide}
           depthWrite={false}
           vertexShader="varying vec3 direction; void main(){direction=position-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}"
           fragmentShader={skyFragment}
         />
       </mesh>
-      <mesh geometry={vapor}>
+      <mesh ref={cloudsRef} geometry={vapor}>
         <meshLambertMaterial fog={false} vertexColors emissive="#7991aa" />
       </mesh>
       <mesh geometry={peaks}>
         <meshLambertMaterial vertexColors side={T.DoubleSide} />
       </mesh>
     </>
-  )
-}
-
-export function Water() {
-  const clock = useMemo(() => ({ value: 0 }), [])
-  useFrame((_, dt) => {
-    if (!useGame.getState().paused) clock.value += dt
-  })
-  return (
-    <mesh rotation-x={-Math.PI / 2} position={[lake.x, lake.y, lake.z]} receiveShadow>
-      <planeGeometry args={[34, 40, 82, 96]} />
-      <meshLambertMaterial
-        flatShading
-        color="#39c3cc"
-        emissive="#075868"
-        onBeforeCompile={(shader) => {
-          shader.uniforms.waveTime = clock
-          shader.vertexShader =
-            'uniform float waveTime; varying vec2 pond;\n' +
-            shader.vertexShader.replace(
-              '#include <begin_vertex>',
-              `
-          #include <begin_vertex>
-          pond = position.xy;
-          transformed.z+=.038*sin(position.x*1.7+position.y*3.+waveTime*1.5)+.02*cos(position.y*4.-waveTime);
-        `,
-            )
-          shader.fragmentShader =
-            'varying vec2 pond; uniform float waveTime;\n' +
-            shader.fragmentShader.replace(
-              '#include <opaque_fragment>',
-              `
-          float depth=length(pond/vec2(15.,18.));
-          outgoingLight*=mix(vec3(.18,.46,.76),vec3(1.12,1.16,1.),smoothstep(.23,.98,depth));
-          float spark=sin(pond.y*14.+sin(pond.x*2.+waveTime)+waveTime)*cos(pond.x*1.6+pond.y*8.-waveTime*.7+cos(pond.y*1.3+pond.x));
-          outgoingLight+=.043*sin(pond.y*4.+sin(pond.x*2.+waveTime)+waveTime);
-          outgoingLight+=vec3(.75,.94,1.)*smoothstep(.90,.995,spark);
-          #include <opaque_fragment>
-        `,
-            )
-        }}
-      />
-    </mesh>
   )
 }

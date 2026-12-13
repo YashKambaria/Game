@@ -1,3 +1,5 @@
+import { visit } from '../world/discovery'
+import { climate } from '../environment/climate'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import {
@@ -35,7 +37,19 @@ export function Player({ form }: { form: Form }) {
     const movement = form.createMovement(physics.world)
     motor.current = movement
     if (import.meta.env.DEV)
-      Object.assign(window, { primal: Object.assign(debug, { motion: movement.motion }) })
+      Object.assign(window, {
+        primal: Object.assign(debug, {
+          motion: movement.motion,
+          climate,
+          input,
+          relocate(x: number, z: number, yaw = 0, pitch = 0.12) {
+            body.current.setTranslation({ x, y: ground(x, z) + form.centerHeight + 0.04, z }, true)
+            input.yaw = yaw
+            input.pitch = pitch
+            movement.motion.facing = yaw
+          },
+        }),
+      })
     return () => {
       if (import.meta.env.DEV) Reflect.deleteProperty(window, 'primal')
       motor.current = null
@@ -60,6 +74,7 @@ export function Player({ form }: { form: Form }) {
     rig.root.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease(17, dt)
     rig.animate(m, dt)
     feet.current.getWorldPosition(position)
+    visit(position.x, position.z)
     const distance = orbit.update(camera, body.current, position, form.focusHeight, dt)
     rig.root.visible = distance > 0.73
     const compass = document.getElementById('bearings')

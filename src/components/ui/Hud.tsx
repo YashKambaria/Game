@@ -1,3 +1,7 @@
+import { useState } from 'react'
+import { climate, forecasts, type Weather } from '../../game/environment/climate'
+import { useDiscovery } from '../../game/world/discovery'
+import { region, locations } from '../../game/world/region'
 import { useGame } from '../../stores/game'
 import { presets, type Quality } from '../../config/game'
 import './hud.css'
@@ -81,16 +85,89 @@ function Help() {
     </section>
   )
 }
+function EnvironmentSettings() {
+  const [hour, setHour] = useState(climate.hour)
+  return (
+    <details className="climate">
+      <summary>Environment controls</summary>
+      <label>
+        Time of day <span>{hour.toFixed(1)} h</span>
+        <input
+          type="range"
+          aria-label="Time of day"
+          min={0}
+          max={23.9}
+          step={0.1}
+          value={hour}
+          onChange={(e) => {
+            climate.hour = +e.target.value
+            setHour(climate.hour)
+          }}
+        />
+      </label>
+      <label>
+        Freeze clock
+        <input
+          type="checkbox"
+          defaultChecked={climate.frozen}
+          onChange={(e) => (climate.frozen = e.target.checked)}
+        />
+      </label>
+      <label>
+        Weather
+        <select
+          defaultValue={climate.manual ?? 'auto'}
+          onChange={(e) =>
+            (climate.manual = e.target.value === 'auto' ? null : (e.target.value as Weather))
+          }
+        >
+          <option value="auto">Automatic</option>
+          {forecasts.map((w) => (
+            <option key={w}>{w}</option>
+          ))}
+        </select>
+      </label>
+    </details>
+  )
+}
+function Discovery() {
+  const { latest } = useDiscovery()
+  return (
+    <>
+      <div className="region">
+        {region}
+        <small id="world-time" />
+      </div>
+      {latest && (
+        <div role="status" className="discovered" key={latest.id}>
+          <small>Location discovered</small>
+          {latest.name}
+          <i>◆</i>
+        </div>
+      )}
+    </>
+  )
+}
 function Pause() {
+  const seen = useDiscovery((s) => s.seen)
   const { sensitivity, set, quality, guide, fps } = useGame()
   return (
     <div className="overlay">
       <section className="menu glass" role="dialog" aria-label="Pause menu">
         <h2>Game paused</h2>
+        <details className="climate">
+          <summary>
+            {region} · {Object.keys(seen).length} / {locations.length}
+          </summary>
+          {locations.map((site) => (
+            <p key={site.id}>{seen[site.id] ? '◆ ' + site.name : '◇ Undiscovered'}</p>
+          ))}
+        </details>
         <label>
-          Mouse sensitivity <output>{sensitivity.toFixed(1)}×</output>
+          Mouse sensitivity <span>{sensitivity.toFixed(1)}×</span>
           <input
             type="range"
+            aria-label="Mouse sensitivity"
             min=".2"
             max="2.4"
             step=".1"
@@ -118,6 +195,7 @@ function Pause() {
             <input type="checkbox" checked={fps} onChange={() => set({ fps: !fps })} />
           </label>
         )}
+        {import.meta.env.DEV && <EnvironmentSettings />}
         <button
           onClick={() => {
             set({ paused: false })
@@ -154,6 +232,7 @@ export function Hud() {
         <Gauge name="Primal Energy" symbol="fire" value={energy} />
       </div>
       <Compass />
+      <Discovery />
       <button className="settings" onClick={() => set({ paused: true })} aria-label="Settings and pause">
         <svg
           viewBox="0 0 24 24"

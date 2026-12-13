@@ -1,6 +1,7 @@
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Sparkles } from '@react-three/drei'
+import { advance, climate, clockText, uniforms } from '../environment/climate'
 import { arch } from '../world/terrain'
 import { base } from '../world/stone'
 import { Physics } from '@react-three/rapier'
@@ -15,7 +16,25 @@ function Sun() {
   const size = useGame((s) => presets[s.quality].shadows)
   const light = useRef<T.DirectionalLight>(null!)
   const target = useMemo(() => new T.Object3D(), [])
-  useFrame(({ camera }) => {
+  const ambient = useRef<T.HemisphereLight>(null!)
+  useFrame(({ camera, scene }, dt) => {
+    advance(Math.min(dt, 0.12))
+    const c = climate
+    const fog = scene.fog as T.FogExp2
+    fog.color.copy(c.fog)
+    fog.density = uniforms.uDensity.value
+    const el = document.getElementById('world-time')
+    const label = clockText() + '  ·  ' + c.forecast
+    if (el && el.textContent !== label) el.textContent = label
+    ambient.current.color.copy(c.ambient)
+    ambient.current.intensity = 0.84 + 0.86 * c.day + 0.18 * c.cloud
+    ambient.current.groundColor.set('#786998').lerp(dayGround, c.day)
+    light.current.color.copy(c.light)
+    light.current.intensity = (0.53 + 1.68 * c.day) * (1 - 0.74 * c.cloud)
+    offset.copy(c.sun)
+    offset.y = Math.max(0.22, Math.abs(offset.y))
+    offset.normalize().multiplyScalar(44)
+
     const snap = 44 / size
     target.position.set(
       Math.round(camera.position.x / snap) * snap,
@@ -26,7 +45,7 @@ function Sun() {
   })
   return (
     <>
-      <hemisphereLight args={['#c6e4ff', '#ffded4', 1.73]} />
+      <hemisphereLight ref={ambient} args={['#c6e4ff', '#ffded4', 1.73]} />
       <primitive object={target} />
       <directionalLight
         key={size}
@@ -49,6 +68,7 @@ function Sun() {
     </>
   )
 }
+const dayGround = new T.Color('#ffded4')
 const offset = new T.Vector3(26, 33, 12)
 function Counter() {
   const values = useRef({ frames: 0, t: 0 })
