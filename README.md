@@ -7,7 +7,7 @@ Explore Emerald Valley as a human adventurer, a rabbit, a wolf or an eagle. Foll
 | [![Human](docs/creatures/Human.jpg)](docs/creatures/Human.jpg)<br>**Human** | [![Rabbit](docs/creatures/Rabbit.jpg)](docs/creatures/Rabbit.jpg)<br>**Rabbit** |
 | [![Wolf](docs/creatures/Wolf.jpg)](docs/creatures/Wolf.jpg)<br>**Wolf** | [![Eagle](docs/creatures/Eagle.jpg)](docs/creatures/Eagle.jpg)<br>**Eagle** |
 
-[All screenshots from Phases 1–5](#screenshot-gallery) · [Run locally](#run-locally) · [Controls](#controls)
+[Highlights from Phases 1–5](#screenshot-gallery) · [Run locally](#run-locally) · [Controls](#controls)
 
 [Movement guide and verification](docs/locomotion/README.md) · [Rabbit jump](docs/locomotion/rabbit.webm) · [Wolf leap](docs/locomotion/wolf.webm) · [Eagle flight](docs/locomotion/eagle.webm)
 
@@ -162,56 +162,24 @@ See [AGENTS.md](AGENTS.md) for development conventions and verification guidance
 
 ## Screenshot gallery
 
-Select any image to view it at full size. The four [character portraits](#primal-ascension) above show the original studio models.
+### The valley in Phases 1 and 2
 
-### Phase 1 · The original valley
-
-![The adventurer in the original valley](docs/valley.jpg)
-
-### Phase 2 · Emerald Valley
-
-![Adventurer’s Clearing](docs/emerald/clearing.jpg)
-
-| | |
+| Original valley | Emerald Valley |
 | --- | --- |
-| [![Campfire at night](docs/emerald/camp.jpg)](docs/emerald/camp.jpg)<br>**Campfire at night** | [![Ancient Forest](docs/emerald/forest.jpg)](docs/emerald/forest.jpg)<br>**Ancient Forest** |
-| [![Crystal Lake](docs/emerald/lake.jpg)](docs/emerald/lake.jpg)<br>**Crystal Lake** | [![Whispering Waterfall](docs/emerald/falls.jpg)](docs/emerald/falls.jpg)<br>**Whispering Waterfall** |
-| [![Ancient Ruins](docs/emerald/ruins.jpg)](docs/emerald/ruins.jpg)<br>**Ancient Ruins** | [![Mountain Ridge](docs/emerald/ridge.jpg)](docs/emerald/ridge.jpg)<br>**Mountain Ridge** |
+| [![Original valley](docs/valley.jpg)](docs/valley.jpg) | [![Emerald Valley](docs/emerald/clearing.jpg)](docs/emerald/clearing.jpg) |
 
-### Phase 3 · Characters, animation and wildlife
+### Phase 3 · Character models
 
-| | |
-| --- | --- |
-| [![Human adventurer in the valley](docs/creatures/game.jpg)](docs/creatures/game.jpg)<br>**Human adventurer in the valley** | [![Human jump](docs/creatures/leap.jpg)](docs/creatures/leap.jpg)<br>**Human jump** |
-| [![Starting clearing](docs/creatures/clearing.jpg)](docs/creatures/clearing.jpg)<br>**Starting clearing** | [![Wolf in the forest](docs/creatures/forest.jpg)](docs/creatures/forest.jpg)<br>**Wolf in the forest** |
-| [![Ridge overlook](docs/creatures/ridge.jpg)](docs/creatures/ridge.jpg)<br>**Ridge overlook** | [![Eagle gliding in the studio](docs/creatures/flight.jpg)](docs/creatures/flight.jpg)<br>**Eagle gliding in the studio** |
+See the [four Creature Studio portraits](#primal-ascension) at the top of this page.
 
-![Wolf collider in Creature Studio](docs/creatures/WolfCollider.jpg)
+### Phase 4 · Human to rabbit
 
-### Phase 4 · Shapeshifting
+| Before · Human | Mid-shift · Dissolve | After · Rabbit |
+| --- | --- | --- |
+| [![Before · Human](docs/creatures/game.jpg)](docs/creatures/game.jpg) | [![Mid-shift · Dissolve](docs/shifting/dissolve.jpg)](docs/shifting/dissolve.jpg) | [![After · Rabbit](docs/shifting/recovery.jpg)](docs/shifting/recovery.jpg) |
 
-![Choosing a form](docs/shifting/choices.jpg)
+### Phase 5 · Creature abilities
 
-| | |
-| --- | --- |
-| [![Energy gathers around the adventurer](docs/shifting/awakening.jpg)](docs/shifting/awakening.jpg)<br>**Energy gathers around the adventurer** | [![Human silhouette dissolves](docs/shifting/dissolve.jpg)](docs/shifting/dissolve.jpg)<br>**Human silhouette dissolves** |
-| [![Rabbit emerges](docs/shifting/materialization.jpg)](docs/shifting/materialization.jpg)<br>**Rabbit emerges** | [![Rabbit returns to the ground](docs/shifting/recovery.jpg)](docs/shifting/recovery.jpg)<br>**Rabbit returns to the ground** |
-| [![Wolf dissolves](docs/shifting/wolf.jpg)](docs/shifting/wolf.jpg)<br>**Wolf dissolves** | [![Eagle appears](docs/shifting/eagle.jpg)](docs/shifting/eagle.jpg)<br>**Eagle appears** |
-| [![Rabbit beside a tree](docs/shifting/tree.jpg)](docs/shifting/tree.jpg)<br>**Rabbit beside a tree** | [![Wolf sprint](docs/shifting/sprint3.jpg)](docs/shifting/sprint3.jpg)<br>**Wolf sprint** |
-| [![Eagle at rest](docs/shifting/perched.jpg)](docs/shifting/perched.jpg)<br>**Eagle at rest** | [![Eagle beside a boulder](docs/shifting/rock.jpg)](docs/shifting/rock.jpg)<br>**Eagle beside a boulder** |
-| [![Blocked transformation at the arch](docs/shifting/blocked.jpg)](docs/shifting/blocked.jpg)<br>**Blocked transformation at the arch** | [![Wolf collider inspection](docs/shifting/studio.jpg)](docs/shifting/studio.jpg)<br>**Wolf collider inspection** |
-| [![Night rain](docs/shifting/rain.jpg)](docs/shifting/rain.jpg)<br>**Night rain** | [![Reduced effects](docs/shifting/reduced.jpg)](docs/shifting/reduced.jpg)<br>**Reduced effects** |
-
-### Phase 5 · Creature movement and flight
-
-![Eagle gliding beside Sunspire](docs/locomotion/soar.jpg)
-
-| | |
-| --- | --- |
-| [![Rabbit high jump](docs/locomotion/bound.jpg)](docs/locomotion/bound.jpg)<br>**Rabbit high jump** | [![Narrow passage under the roots](docs/locomotion/small.jpg)](docs/locomotion/small.jpg)<br>**Narrow passage under the roots** |
-| [![Amber trail to the burrow](docs/locomotion/glow.jpg)](docs/locomotion/glow.jpg)<br>**Amber trail to the burrow** | [![Mooncap Hollow](docs/locomotion/den.jpg)](docs/locomotion/den.jpg)<br>**Mooncap Hollow** |
-| [![Wolf leaping over a boulder](docs/locomotion/leap.jpg)](docs/locomotion/leap.jpg)<br>**Wolf leaping over a boulder** | [![Wolf scent trails](docs/locomotion/scentfinal.jpg)](docs/locomotion/scentfinal.jpg)<br>**Wolf scent trails** |
-| [![Normal night view](docs/locomotion/wolfsight.jpg)](docs/locomotion/wolfsight.jpg)<br>**Normal night view** | [![Wolf night vision](docs/locomotion/wolfnight.jpg)](docs/locomotion/wolfnight.jpg)<br>**Wolf night vision** |
-| [![Eagle takeoff](docs/locomotion/liftoff.jpg)](docs/locomotion/liftoff.jpg)<br>**Eagle takeoff** | [![Banking above Sunspire](docs/locomotion/bank.jpg)](docs/locomotion/bank.jpg)<br>**Banking above Sunspire** |
-| [![Diving over the forest](docs/locomotion/stoop.jpg)](docs/locomotion/stoop.jpg)<br>**Diving over the forest** | [![Landing approach](docs/locomotion/approach.jpg)](docs/locomotion/approach.jpg)<br>**Landing approach** |
-| [![Sunspire platform](docs/locomotion/spire.jpg)](docs/locomotion/spire.jpg)<br>**Sunspire platform** | [![Hidden nest on the ridge](docs/locomotion/eggs.jpg)](docs/locomotion/eggs.jpg)<br>**Hidden nest on the ridge** |
+| Rabbit high jump | Wolf scent tracking | Eagle flight |
+| --- | --- | --- |
+| [![Rabbit high jump](docs/locomotion/bound.jpg)](docs/locomotion/bound.jpg) | [![Wolf scent tracking](docs/locomotion/glow.jpg)](docs/locomotion/glow.jpg) | [![Eagle flight](docs/locomotion/soar.jpg)](docs/locomotion/soar.jpg) |
