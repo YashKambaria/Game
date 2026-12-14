@@ -168,12 +168,12 @@ function EnvironmentSettings() {
     </details>
   )
 }
-function Discovery() {
+function Discovery({ title }: { title: string }) {
   const { latest } = useDiscovery()
   return (
     <>
       <div className="region">
-        {region}
+        {title}
         <small id="world-time" />
       </div>
       {latest && (
@@ -250,7 +250,7 @@ function Pause() {
     </div>
   )
 }
-export function Hud() {
+export function Hud({ title = region }: { title?: string }) {
   const { paused, set, level, hp, energy, resources, xp, fps } = useGame()
   return (
     <div className="hud">
@@ -276,7 +276,7 @@ export function Hud() {
         <span />
       </section>
       <div id="ability-tip" hidden role="status" />
-      <Discovery />
+      <Discovery title={title} />
       <button
         className="settings"
         onClick={() => set({ paused: true })}

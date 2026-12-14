@@ -50,9 +50,11 @@ npm run dev
 
 Open the local address printed by Vite, usually [localhost:5173](http://localhost:5173). Click the landscape to capture the pointer. You can move before capturing it.
 
-## World planning · Phase 5.5A
+## World planning and streaming · Phases 5.5A–B
 
-Open `/world` on the development server to inspect the [world atlas](docs/world/atlas.png), regional connections and [Emerald Valley survey](docs/world/valley.png). The [architecture guide](docs/world/README.md) covers the geography registry, measurements and Phase 5.5B streaming plan. The playable terrain remains 136 × 136 m. The 2 km expansion, 8 km land groups, 30 km world and 128 m chunks are planning targets only.
+On the development server, open `/world` for the [atlas](docs/world/atlas.png) and [valley survey](docs/world/valley.png). Open `/stream` to try all four forms in a separate 2 × 2 km terrain test. Press **B** to toggle the 128 m grid. Use **Escape → Unlock all forms (dev)** and **1–4** to switch. Try `/stream?half=1000&ceiling=125` to adjust the test bounds and absolute flight ceiling in metres.
+
+The production game keeps Emerald Valley's 136 × 136 m terrain, landmarks and discoveries. See the [streaming architecture and measurements](docs/world/README.md#streaming-range) and [flight screenshot](docs/world/flight-grid.jpg).
 
 ## Creature studio
 
@@ -129,6 +131,7 @@ The game uses React and TypeScript with Vite, Three.js, React Three Fiber, Drei,
 | `tools/creatures/` and `public/models/` | Original Blender Python recipes, verification script and exported GLBs |
 | `src/game/camera/` | Damped orbit, pitch limits and sphere sweep against static obstacles |
 | `src/game/world/region.ts` | Location IDs, ability landmarks, trails, river geometry and placement masks |
+| `src/game/world/plan/` and `src/game/world/stream/` | Geography, signed addresses, generation worker, streaming window and chunk resources |
 | `src/game/world/discovery.ts` | First-entry checks and browser persistence |
 | `src/game/world/` | Terrain, static collision, forest batches, water, landmarks and sky |
 | `src/game/environment/` | Daylight, weather blending, shared uniforms and GPU particles |
@@ -148,7 +151,7 @@ Terrain rendering and collision share the same vertex and index arrays. Rock and
 
 ## Gameplay checks
 
-- Run `npm test` for transformation and Rapier integration checks. Follow the [browser test guide](docs/shifting/README.md#repeat-verification) to repeat the 108-shift run. Try a rabbit beside the arch pillar and check that a [blocked shift](docs/shifting/blocked.jpg) leaves energy unchanged.
+- Run `npm test` for movement, transformations, Rapier, geography and streaming checks. Follow the [browser test guide](docs/shifting/README.md#repeat-verification) to repeat the 108-shift run. Try a rabbit beside the arch pillar and check that a [blocked shift](docs/shifting/blocked.jpg) leaves energy unchanged.
 
 - Run `npm run verify:creatures` to validate the exported rigs, clip mappings, playback, sampled deformation and walking contact. In the studio, check all four models and switch between gaits, jumps and landings.
 - Walk and sprint down the starting slope. Jump while moving, release the keys, and confirm the landing settles.

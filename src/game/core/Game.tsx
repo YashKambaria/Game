@@ -1,13 +1,11 @@
-import { Wildlife } from '../creatures/Wildlife'
+import type { ReactNode } from 'react'
+import type { PlaySurface } from '../player/form'
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Sparkles, useGLTF } from '@react-three/drei'
+import { useGLTF } from '@react-three/drei'
 import { advance, climate, clockText, uniforms } from '../environment/climate'
-import { arch } from '../world/terrain'
-import { base } from '../world/stone'
 import { Physics } from '@react-three/rapier'
 import * as T from 'three'
-import { Valley } from '../world/Valley'
 import { Player } from '../player/Player'
 import { species } from '../creatures/registry'
 import { presets, STEP } from '../../config/game'
@@ -15,7 +13,7 @@ import { useGame } from '../../stores/game'
 
 for (const form of Object.values(species)) useGLTF.preload(form.asset, false, false)
 
-function Sun() {
+function Sun({ streamed }: { streamed: boolean }) {
   const size = useGame((s) => presets[s.quality].shadows)
   const light = useRef<T.DirectionalLight>(null!)
   const target = useMemo(() => new T.Object3D(), [])
@@ -25,7 +23,7 @@ function Sun() {
     const c = climate
     const fog = scene.fog as T.FogExp2
     fog.color.copy(c.fog)
-    fog.density = uniforms.uDensity.value
+    fog.density = uniforms.uDensity.value * (streamed ? 0.48 : 1)
     const el = document.getElementById('world-time')
     const label = clockText() + '  ·  ' + c.forecast
     if (el && el.textContent !== label) el.textContent = label
@@ -41,7 +39,7 @@ function Sun() {
     const snap = 44 / size
     target.position.set(
       Math.round(camera.position.x / snap) * snap,
-      1,
+      streamed ? camera.position.y - 3 : 1,
       Math.round(camera.position.z / snap) * snap,
     )
     light.current.position.copy(target.position).add(offset)
@@ -93,7 +91,15 @@ function Ready() {
   }, [])
   return null
 }
-export function Game() {
+export function Game({
+  surface,
+  children,
+  wildlife,
+}: {
+  surface: PlaySurface
+  children: ReactNode
+  wildlife?: ReactNode
+}) {
   const paused = useGame((s) => s.paused),
     dpr = useGame((s) => presets[s.quality].dpr)
   return (
@@ -109,23 +115,13 @@ export function Game() {
     >
       <color attach="background" args={['#bee7fa']} />
       <fogExp2 attach="fog" args={['#b5dded', 0.012]} />
-      <Sun />
+      <Sun streamed={!!surface.canStep} />
       {import.meta.env.DEV && <Counter />}
       <Suspense fallback={null}>
         <Physics paused={paused} timeStep={STEP} interpolate updatePriority={-50}>
-          <Valley />
-          <Sparkles
-            position={[arch.x, base + 2, arch.z]}
-            scale={[4.1, 4.5, 3]}
-            count={53}
-            speed={0.32}
-            size={4}
-            color="#ffe7a1"
-          />
-          <Player />
-          <Suspense fallback={null}>
-            <Wildlife />
-          </Suspense>
+          {children}
+          <Player surface={surface} />
+          {wildlife}
           <Ready />
         </Physics>
       </Suspense>

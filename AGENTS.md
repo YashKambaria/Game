@@ -60,5 +60,12 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 ## Phase 5.5A · World masterplan
 
 - Read the [world architecture guide](docs/world/README.md). Preserve the existing Emerald Valley mesh, placement streams, six discovery IDs and save key. Keep anchors in `region.ts`. The playable valley is the `emerald` subregion of `aetheria/heartlands`.
-- Add planned geography under `src/game/world/plan/`. Keep stable IDs, reversed shared polygon edges and explicit travel links. Use global metre coordinates and separate signed chunk addresses. The 128 m grid and expansion envelopes are planning data. Streaming and new terrain belong to later work.
+- Add planned geography under `src/game/world/plan/`. Keep stable IDs, reversed shared polygon edges and explicit travel links. Use global metre coordinates and separate signed chunk addresses. The 128 m grid also addresses streamed terrain. Expansion envelopes remain design targets.
 - Keep `/world` behind Vite DEV and derive the atlas from the registry. Run `npm test`, the [atlas browser checks](docs/world/README.md#verification) and a production build. Verify a registry-only change leaves gameplay and discoveries intact.
+
+## Phase 5.5B · Streaming range
+
+- Keep `/stream` and diagnostics behind Vite DEV. Inject a `PlaySurface` into the shared game. Keep Emerald Valley resident through `Emerald.tsx` and keep the test field independent of valley discoveries, water and travel limits.
+- In `src/game/world/stream/`, sample global heights with a halo. Keep every perimeter vertex at each LOD, the fine collision diagonal and one owner per plant. Transfer worker buffers and update scene resources outside React. Bound live tiles, pending work and telemetry.
+- Protect the full player footprint until Rapier has stepped with all required tiles. Accept cross-tile landing probes only for registered ground. Release collider handles, instances and geometry on eviction. Dispose shared assets on range teardown.
+- Follow the [browser checks](docs/world/README.md#verification). Repeat edge crossings, delayed loading, flight, signed world limits and cold returns. Compare resource counts at the same location and include sample durations and percentiles.

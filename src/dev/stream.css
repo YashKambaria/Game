@@ -1,0 +1,40 @@
+#stream-stats {
+  position: fixed;
+  left: var(--edge, 24px);
+  top: 162px;
+  width: 307px;
+  background: linear-gradient(110deg, #0b242aee, #0e242ae3);
+  border: 1px solid #eed79863;
+  box-shadow: 0 6px 24px #081c252e;
+  pointer-events: none;
+  border-radius: 10px;
+  padding: 15px 17px;
+  font:
+    12px/1.72 ui-monospace,
+    monospace;
+  color: #c8dcd7;
+  font-variant-numeric: tabular-nums;
+}
+#stream-stats strong {
+  font: 19px Georgia;
+  color: #f3da9c;
+  display: block;
+  margin-bottom: 7px;
+}
+#stream-stats div:nth-child(5) {
+  border-top: 1px solid #adcac74d;
+  margin-top: 10px;
+  padding-top: 9px;
+}
+#stream-stats small {
+  display: block;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #f3da9c;
+  margin-top: 9px;
+}
+#stream-map {
+  position: absolute;
+  top: 17px;
+  right: 16px;
+}

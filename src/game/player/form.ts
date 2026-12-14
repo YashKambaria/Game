@@ -1,5 +1,5 @@
 import type { RapierContext, RapierCollider, RapierRigidBody } from '@react-three/rapier'
-import type { CreatureDefinition } from '../creatures/registry'
+import type { CreatureDefinition, Species } from '../creatures/registry'
 
 export type Physics = Pick<RapierContext, 'world' | 'rapier'>
 export interface MovementInput {
@@ -8,7 +8,17 @@ export interface MovementInput {
   jumpBuffer: number
   yaw: number
 }
+export interface PlaySurface extends Surface {
+  visit?(x: number, z: number): void
+  restrict?(
+    pos: { x: number; y: number; z: number },
+    id: Species,
+  ): 'burrow' | 'environment' | undefined
+  canStep?(x: number, z: number): boolean
+}
 export interface Surface {
+  continuousGround?(a: number, b: number): boolean
+  flight?: { border: number; ceiling: number; probe: number }
   ground(x: number, z: number): number
   water(x: number, z: number): number
 }

@@ -3,8 +3,7 @@ import { useMemo, useRef, type RefObject } from 'react'
 import * as T from 'three'
 import { useGame } from '../../stores/game'
 import { presets } from '../../config/game'
-import { ground } from './terrain'
-import type { Movement } from '../player/form'
+import type { Surface, Movement } from '../player/form'
 import { randomStream } from '../../utils/math'
 
 export const scents = [
@@ -39,7 +38,7 @@ export const scents = [
     ],
   },
 ]
-function makeTrails() {
+function makeTrails(ground: Surface['ground']) {
   const points: number[] = [],
     colors: number[] = [],
     seeds: number[] = []
@@ -71,9 +70,15 @@ function makeTrails() {
   }
   return geometry
 }
-export function ScentTrails({ motor }: { motor: RefObject<Movement | null> }) {
+export function ScentTrails({
+  motor,
+  ground,
+}: {
+  ground: Surface['ground']
+  motor: RefObject<Movement | null>
+}) {
   const ref = useRef<T.Points<T.BufferGeometry, T.ShaderMaterial>>(null!)
-  const g = useMemo(makeTrails, [])
+  const g = useMemo(() => makeTrails(ground), [ground])
   const uniforms = useMemo(() => ({ clock: { value: 0 }, fade: { value: 0 } }), [])
   useFrame((_, dt) => {
     const m = motor.current?.motion,

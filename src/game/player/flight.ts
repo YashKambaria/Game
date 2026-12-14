@@ -21,6 +21,7 @@ export function createFlight(
   m: Motion,
   resources: { stamina: number },
 ) {
+  const { border, ceiling } = surface.flight ?? cfg
   let speed = 0,
     turn = 0,
     glide = false,
@@ -35,7 +36,15 @@ export function createFlight(
   function landingSite(body: RapierRigidBody, c: RapierCollider) {
     const p = c.translation()
     ray.origin = p
-    const hit = world.castRayAndGetNormal(ray, 50, true, undefined, solid, undefined, body)
+    const hit = world.castRayAndGetNormal(
+      ray,
+      surface.flight?.probe ?? 50,
+      true,
+      undefined,
+      solid,
+      undefined,
+      body,
+    )
     if (!hit || hit.normal.y < cfg.landingSlope || hit.collider.collisionGroups() === 0x00010005)
       return
     const y = p.y - hit.timeOfImpact
@@ -57,7 +66,9 @@ export function createFlight(
     if (
       !contact ||
       contact.normal1.y < cfg.landingSlope ||
-      contact.collider.handle !== hit.collider.handle
+      // A foot sweep and its centre ray can straddle two tiles of the same surface.
+      (contact.collider.handle !== hit.collider.handle &&
+        !surface.continuousGround?.(contact.collider.handle, hit.collider.handle))
     )
       return
     return { clearance: contact.time_of_impact, y }
@@ -72,7 +83,7 @@ export function createFlight(
       return false
     }
     if (
-      p.y > cfg.ceiling - 1 ||
+      p.y > ceiling - 1 ||
       world.castShape(p, upright, up, c.shape, 0, 2.35, true, undefined, solid, undefined, body) ||
       world.intersectionWithShape(
         { ...p, y: p.y + 0.93 },
@@ -138,7 +149,7 @@ export function createFlight(
     const radial = Math.hypot(pos.x, pos.z)
     const outward = -(Math.sin(m.facing) * pos.x + Math.cos(m.facing) * pos.z)
     let steer = Number(keys.has('KeyA')) - Number(keys.has('KeyD'))
-    if (radial > cfg.border - 10 && outward > 0 && !landing) {
+    if (radial > border - 10 && outward > 0 && !landing) {
       const inward = Math.atan2(pos.x, pos.z) - m.facing
       steer = Math.sign(Math.sin(inward)) || 1
     }
@@ -179,7 +190,7 @@ export function createFlight(
     const verticalLimit = diving ? cfg.verticalAcceleration + cfg.gravity : cfg.verticalAcceleration
     m.vertical = approach(m.vertical, wanted, verticalLimit)
     if (landing) m.vertical = Math.max(m.vertical, -Math.max(1, site!.clearance * 3))
-    m.vertical = Math.min(m.vertical, Math.max(0, cfg.ceiling - pos.y) * 3)
+    m.vertical = Math.min(m.vertical, Math.max(0, ceiling - pos.y) * 3)
     const norm = Math.max(1, Math.hypot(speed, m.vertical) / cfg.dive)
     delta.x = (-Math.sin(m.facing) * speed * dt) / norm
     delta.z = (-Math.cos(m.facing) * speed * dt) / norm
@@ -201,9 +212,9 @@ export function createFlight(
       delta.y = Math.min(dt * 3, water + cfg.waterClearance - pos.y)
     }
     const boundary = Math.hypot(nx, nz)
-    if (boundary > cfg.border && boundary > radial) {
+    if (boundary > border && boundary > radial) {
       // Only remove the outward component, retaining tangential motion and steering.
-      const scale = Math.max(cfg.border, radial) / boundary
+      const scale = Math.max(border, radial) / boundary
       delta.x = nx * scale - pos.x
       delta.z = nz * scale - pos.z
     }

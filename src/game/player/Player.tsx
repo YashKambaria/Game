@@ -1,7 +1,6 @@
+import type { PlaySurface } from './form'
 import { useCreature } from '../creatures/asset'
 import { species, type Species } from '../creatures/registry'
-import { inDen } from '../world/secrets'
-import { visit } from '../world/discovery'
 import { climate } from '../environment/climate'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -18,8 +17,6 @@ import { GameInput } from '../core/input'
 import { chaseCamera } from '../camera/chase'
 import { useGame } from '../../stores/game'
 import { ease, smooth } from '../../utils/math'
-import { pondRadius, riverX, riverY, riverWidth } from '../world/region'
-import { ground, lake } from '../world/terrain'
 import { createMovement, profiles } from './ground'
 import { animate } from './poses'
 import { airborne } from './flight'
@@ -49,7 +46,8 @@ function PlayerRig({ id, rigs, aura }: { id: Species; rigs: Rigs; aura: Aura }) 
   return <primitive object={rig.root} />
 }
 
-export function Player() {
+export function Player({ surface }: { surface: PlaySurface }) {
+  const { ground } = surface
   // RapierContext changes on pause. Only a new world should recreate the transaction or orbit.
   const { world, rapier } = useRapier()
   const physics = useMemo(() => ({ world, rapier }), [world, rapier])
@@ -70,17 +68,7 @@ export function Player() {
   useEffect(() => input.attach(gl.domElement), [gl, input])
   useEffect(() => () => aura.dispose(), [aura])
   useEffect(() => {
-    const movement = createMovement(
-      physics,
-      {
-        ground,
-        water(x, z) {
-          if (z < -27 && Math.abs(x - riverX(z)) < riverWidth(z)) return riverY(z)
-          return pondRadius(x, z) < 1.08 ? lake.y : -Infinity
-        },
-      },
-      useGame.getState().resources,
-    )
+    const movement = createMovement(physics, surface, useGame.getState().resources)
     motor.current = movement
     const audio = chimes()
     const stopListening = useGame.subscribe((next, prev) => {
@@ -99,11 +87,7 @@ export function Player() {
       restriction(id) {
         if (!rigs.has(id) || !body.current.isValid() || !collider.current.isValid())
           return 'invalid'
-        const pos = body.current.translation()
-        // A larger form could fit in the chamber but cannot get back through its only exit.
-        if (pos.y < 4.1 && pos.z < 0.47 && inDen(pos.x, pos.z) && id !== 'rabbit') return 'burrow'
-        if (pondRadius(pos.x, pos.z) < 1.15 && pos.y < lake.y - species[id].centerHeight)
-          return 'environment'
+        return surface.restrict?.(body.current.translation(), id)
       },
       fits(id) {
         plan = placement(physics, body.current, species[id])
@@ -185,10 +169,17 @@ export function Player() {
       stopListening()
       audio.dispose()
     }
-  }, [physics, input, debug, rigs, gl])
+  }, [physics, input, debug, rigs, gl, surface, ground])
   useBeforePhysicsStep(() => {
     const shifts = engine.current
     if (!shifts || !motor.current || !body.current || !collider.current) return
+    if (surface.canStep) {
+      const pos = body.current.translation()
+      if (!surface.canStep(pos.x, pos.z)) {
+        body.current.setNextKinematicTranslation(pos)
+        return
+      }
+    }
     if (shifts.phase !== 'stable') {
       input.clear()
       body.current.setNextKinematicTranslation(body.current.translation())
@@ -230,7 +221,7 @@ export function Player() {
         facing.current.rotation.x) *
       ease(7, dt)
     feet.current.getWorldPosition(position)
-    if (!flying) visit(position.x, position.z)
+    if (!flying) surface.visit?.(position.x, position.z)
     const shifting = shifts.phase !== 'stable'
     const from = shifting ? shifts.origin : id
     const to = shifting && shifts.phase !== 'failed' ? shifts.target : id
@@ -288,7 +279,7 @@ export function Player() {
   const initial = species.human
   return (
     <>
-      <ScentTrails motor={motor} />
+      <ScentTrails ground={ground} motor={motor} />
       <RigidBody
         ref={body}
         type="kinematicPosition"

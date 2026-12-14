@@ -76,14 +76,15 @@ export interface World {
   features: Feature[]
 }
 
-// Integration contracts only. Geography can span cells and a cell can straddle biomes.
+// Geography can span cells and a cell can straddle biomes.
 export interface TerrainSource {
   heightAt(point: Point): number
   blendAt(point: Point): readonly { biome: Biome; weight: number }[]
 }
-export interface ChunkSource<T> {
-  load(cell: Point, signal: AbortSignal): Promise<T>
-  release(cell: Point, resource: T): void
+// Worker dispatch and main-thread attachment are separate lifecycle events.
+export interface ChunkSource<Request, Data, Resource extends { dispose(): void }> {
+  send(job: Request): void
+  attach(cell: Point, data: Data): Resource
 }
 export interface WorldEdit<T> {
   id: string

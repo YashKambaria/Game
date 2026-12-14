@@ -72,41 +72,45 @@ const skyFragment = `
     #include <colorspace_fragment>
   }`
 
-export function Horizon() {
+export function Horizon({ follow = false }: { follow?: boolean } = {}) {
   const cloudsRef = useRef<T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>>(null!)
-  useFrame(() => {
+  const sky = useRef<T.Group>(null!)
+  useFrame(({ camera }) => {
+    if (follow) sky.current.position.copy(camera.position)
     const m = cloudsRef.current
     m.rotation.y = climate.elapsed * 0.0014
     m.material.emissive.copy(climate.zenith).multiplyScalar(0.4)
     m.material.color.setScalar((0.09 + 0.91 * climate.day) * (1 - 0.55 * climate.cloud))
-  })
-  const peaks = useMemo(mountains, []),
+  }, 0)
+  const peaks = useMemo(() => (follow ? null : mountains()), [follow]),
     vapor = useMemo(clouds, [])
   useEffect(
     () => () => {
-      peaks.dispose()
+      peaks?.dispose()
       vapor.dispose()
     },
     [peaks, vapor],
   )
   return (
-    <>
+    <group ref={sky}>
       <mesh frustumCulled={false} renderOrder={-10}>
         <sphereGeometry args={[248, 32, 24]} />
         <shaderMaterial
           ref={linkClimate}
           side={T.BackSide}
           depthWrite={false}
-          vertexShader="varying vec3 direction; void main(){direction=position-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}"
+          vertexShader="varying vec3 direction; void main(){direction=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}"
           fragmentShader={skyFragment}
         />
       </mesh>
       <mesh ref={cloudsRef} geometry={vapor}>
         <meshLambertMaterial fog={false} vertexColors emissive="#7991aa" />
       </mesh>
-      <mesh geometry={peaks}>
-        <meshLambertMaterial vertexColors side={T.DoubleSide} />
-      </mesh>
-    </>
+      {peaks && (
+        <mesh geometry={peaks}>
+          <meshLambertMaterial vertexColors side={T.DoubleSide} />
+        </mesh>
+      )}
+    </group>
   )
 }
