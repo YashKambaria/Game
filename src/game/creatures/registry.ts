@@ -1,3 +1,10 @@
+export interface Adaptation {
+  heatResistance: number
+  coldResistance: number
+  metabolicEfficiency: number
+  hydrationEfficiency: number
+  diet: 'omnivore' | 'herbivore' | 'carnivore' | 'specialist'
+}
 export interface CreatureDefinition {
   id: string
   name: string
@@ -23,6 +30,7 @@ export interface CreatureDefinition {
   camera: { offset: [number, number, number]; distance: number }
   level: number
   requires?: { discovery?: boolean; trial?: boolean }
+  adaptation: Adaptation
   energy: { activation: number; perSecond: number }
   abilities: readonly string[]
   advantages: readonly string[]
@@ -47,6 +55,13 @@ function define(
 export const species = {
   human: define({
     id: 'human',
+    adaptation: {
+      heatResistance: 0.2,
+      coldResistance: 0.2,
+      metabolicEfficiency: 1,
+      hydrationEfficiency: 1,
+      diet: 'omnivore',
+    },
     name: 'Human',
     description: 'A trail scout carrying a brass-bound pack and the colours of Emerald Valley.',
     category: 'humanoid',
@@ -79,6 +94,13 @@ export const species = {
   }),
   rabbit: define({
     id: 'rabbit',
+    adaptation: {
+      heatResistance: 0.1,
+      coldResistance: 0.35,
+      metabolicEfficiency: 0.87,
+      hydrationEfficiency: 0.95,
+      diet: 'herbivore',
+    },
     name: 'Rabbit',
     description: 'A cinnamon-coated meadow rabbit with dark ear tips and powerful haunches.',
     category: 'hopping',
@@ -110,6 +132,13 @@ export const species = {
   }),
   wolf: define({
     id: 'wolf',
+    adaptation: {
+      heatResistance: 0.15,
+      coldResistance: 0.65,
+      metabolicEfficiency: 0.91,
+      hydrationEfficiency: 0.9,
+      diet: 'carnivore',
+    },
     name: 'Wolf',
     description: 'A silver forest runner with an ink-dark mantle, amber eyes and a white throat.',
     category: 'quadruped',
@@ -144,6 +173,13 @@ export const species = {
   }),
   eagle: define({
     id: 'eagle',
+    adaptation: {
+      heatResistance: 0.4,
+      coldResistance: 0.5,
+      metabolicEfficiency: 1.05,
+      hydrationEfficiency: 1.15,
+      diet: 'carnivore',
+    },
     name: 'Eagle',
     description: 'A highland raptor with an ivory crown, copper coverts and dark flight feathers.',
     category: 'flying',

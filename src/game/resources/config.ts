@@ -1,5 +1,3 @@
-import type { Species } from '../creatures/registry'
-
 export const maximum = { hp: 100, stamina: 100, energy: 100, satiety: 100, hydration: 100 }
 // Continuous costs in points per second. Scent, howl and launch are one-time charges.
 export const costs = {
@@ -35,15 +33,3 @@ export const survival = {
   restRadius: 4,
   checkpoint: { x: 0, z: 14 },
 }
-type Metabolism = {
-  rate: number
-  diet: 'omnivore' | 'herbivore' | 'carnivore'
-  resistance: { heat: number; cold: number }
-}
-export const metabolism: Record<Species, Metabolism> = {
-  human: { rate: 1, diet: 'omnivore', resistance: { heat: 0, cold: 0 } },
-  rabbit: { rate: 1.15, diet: 'herbivore', resistance: { heat: 0, cold: 0 } },
-  wolf: { rate: 1.1, diet: 'carnivore', resistance: { heat: 0, cold: 0 } },
-  eagle: { rate: 0.95, diet: 'carnivore', resistance: { heat: 0, cold: 0 } },
-}
-export const environment = { satiety: 1, hydration: 1 }

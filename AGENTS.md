@@ -110,3 +110,8 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Keep rates in `game/resources/config.ts`, calculations in `model.ts` and versioned persistence in `save.ts`. Mutate the shared vitals in place. Preserve atomic energy debits, exhaustion across shifts and safe glide at zero stamina.
 - Keep borrowed trial resources out of storage. Reuse the existing body and resident checkpoint on defeat. Run the [resource checks](docs/resources/README.md#checks) and fresh-save trial route after tuning movement costs.
+
+## Phase 9B · Environmental adaptation
+
+- Keep resistance, efficiency and diet on registry definitions. Sample existing regional climate and canopy masks in `resources/exposure.ts`. Keep stress on persistent player vitals and simulation overrides behind Vite DEV.
+- Follow the [climate checks](docs/resources/README.md#checks) after changing thermal tuning. Preserve the comfortable starting valley, trial isolation and free gliding.

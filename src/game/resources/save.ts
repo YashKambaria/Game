@@ -14,6 +14,8 @@ export function restoreResources(raw: string | null) {
       Number.isFinite(data[name]) ? Math.max(0, Math.min(max, data[name])) : fallback
     for (const key of ['hp', 'stamina', 'satiety', 'hydration'] as const)
       resources[key] = read(key, maximum[key])
+    resources.heat = read('heat', 1, 0)
+    resources.cold = read('cold', 1, 0)
     resources.exhausted =
       resources.stamina === 0 ||
       (data.exhausted === true && resources.stamina < maximum.stamina * costs.resumeFraction)

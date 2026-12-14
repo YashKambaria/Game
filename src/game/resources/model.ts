@@ -1,9 +1,10 @@
-import type { Species } from '../creatures/registry'
-import { costs, maximum, metabolism, environment, survival as cfg } from './config.ts'
+import { thermal } from './exposure.ts'
+import { species, type Species } from '../creatures/registry.ts'
+import { costs, maximum, survival as cfg } from './config.ts'
 
 export function fullVitals() {
   const { hp, stamina, satiety, hydration } = maximum
-  return { hp, stamina, satiety, hydration, delay: 0, exhausted: false }
+  return { hp, stamina, satiety, hydration, delay: 0, exhausted: false, heat: 0, cold: 0 }
 }
 export type Vitals = ReturnType<typeof fullVitals>
 function shortage(v: Vitals) {
@@ -13,7 +14,9 @@ function shortage(v: Vitals) {
   )
 }
 export function price(v: Vitals, base: number) {
-  return base * (1 + cfg.extraEffort * shortage(v))
+  return (
+    base * (1 + cfg.extraEffort * shortage(v)) * (1 + thermal.effort * Math.max(v.heat, v.cold))
+  )
 }
 export function exert(v: Vitals, base: number, delay = costs.delay) {
   if (base <= 0) return
@@ -21,14 +24,17 @@ export function exert(v: Vitals, base: number, delay = costs.delay) {
   if (!v.stamina) v.exhausted = true
   v.delay = Math.max(v.delay, v.exhausted ? costs.exhaustionDelay : delay)
 }
+export function recoveryRate(v: Vitals) {
+  return (
+    costs.recover *
+    (1 - cfg.recoveryPenalty * shortage(v)) *
+    (1 - thermal.recovery * Math.max(v.heat, v.cold))
+  )
+}
 export function recover(v: Vitals, dt: number) {
   const time = Math.max(0, dt - v.delay)
   v.delay = Math.max(0, v.delay - dt)
-  if (!v.delay)
-    v.stamina = Math.min(
-      maximum.stamina,
-      v.stamina + costs.recover * (1 - cfg.recoveryPenalty * shortage(v)) * time,
-    )
+  if (!v.delay) v.stamina = Math.min(maximum.stamina, v.stamina + recoveryRate(v) * time)
   if (v.stamina >= costs.resumeFraction * maximum.stamina) v.exhausted = false
 }
 export function impact(v: Vitals, downSpeed: number) {
@@ -36,17 +42,22 @@ export function impact(v: Vitals, downSpeed: number) {
   v.hp = Math.max(0, v.hp - damage)
   return damage
 }
-export function consume(
-  v: Vitals,
-  form: Species,
-  speed: number,
-  burning: boolean,
-  dt: number,
-  scale = environment,
-) {
-  const activity = metabolism[form].rate * (1 + Math.min(1.5, speed / 8))
-  v.satiety = Math.max(0, v.satiety - dt * cfg.satiety * activity * scale.satiety)
-  v.hydration = Math.max(0, v.hydration - dt * cfg.hydration * activity * scale.hydration)
+export function rates(v: Vitals, form: Species, speed: number) {
+  const profile = species[form].adaptation
+  const activity = 1 + Math.min(1.5, speed / 8)
+  const food = 1 + thermal.food * v.cold,
+    water = 1 + thermal.water * v.heat
+  return {
+    food,
+    water,
+    satiety: (cfg.satiety * activity * food) / profile.metabolicEfficiency,
+    hydration: (cfg.hydration * activity * water) / profile.hydrationEfficiency,
+  }
+}
+export function consume(v: Vitals, form: Species, speed: number, burning: boolean, dt: number) {
+  const rate = rates(v, form, speed)
+  v.satiety = Math.max(0, v.satiety - dt * rate.satiety)
+  v.hydration = Math.max(0, v.hydration - dt * rate.hydration)
   const damage =
     (v.satiety ? 0 : cfg.starvation) +
     (v.hydration ? 0 : cfg.dehydration) +

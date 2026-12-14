@@ -1,3 +1,4 @@
+import { profiles, simulation, type Simulation } from '../../game/resources/exposure'
 import { maximum } from '../../game/resources/config'
 import { ObserveHint } from './FieldNotes'
 import { QuestJournal } from './QuestJournal'
@@ -174,6 +175,32 @@ function EnvironmentSettings() {
           ))}
         </select>
       </label>
+      <label>
+        Climate profile
+        <select
+          defaultValue={simulation.profile}
+          onChange={(e) => {
+            simulation.profile = e.target.value as Simulation
+          }}
+        >
+          <option value="local">Local biome</option>
+          {Object.keys(profiles).map((name) => (
+            <option key={name} value={name}>
+              {name[0].toUpperCase() + name.slice(1)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Climate diagnostics
+        <input
+          type="checkbox"
+          defaultChecked={simulation.diagnostics}
+          onChange={(e) => {
+            simulation.diagnostics = e.target.checked
+          }}
+        />
+      </label>
     </details>
   )
 }
@@ -336,6 +363,8 @@ export function Hud({
         <span id="needs-status" role="status" />
       </div>
       <Compass />
+      {navigation && <div id="thermal-warning" className="glass" />}
+      {navigation && import.meta.env.DEV && <output className="glass" id="climate-stats" hidden />}
       <section id="skills" hidden>
         <strong />
         <span />

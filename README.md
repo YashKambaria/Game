@@ -24,11 +24,13 @@ Start with 100 energy. Shifts take 0.9 seconds, require stable ground and suffic
 
 [Form selection](docs/shifting/choices.jpg) · [Shift stages, architecture and test results](docs/shifting/README.md) · [Creature assets](docs/creatures/README.md)
 
-## Phase 9A · Player resources
+## Phase 9B · Player resources and climate
 
 Health, stamina, Primal Energy, satiety and hydration persist between forms and reloads. **Stand still near the starting campfire and press K** to refill them. Avoid the flames and long falls. Hunger and thirst weaken stamina recovery and endurance. Empty food or water gauges gradually drain health. Defeat returns you to camp with your progression intact.
 
-[Rates, recovery and saving](docs/resources/README.md) · [Resource warnings](docs/resources/needs.jpg)
+Heat increases water use. Cold increases food use. Both make exertion more costly. Shade and rest help in heat, while movement helps in cold. Wolf has the strongest cold resistance and Eagle the strongest heat resistance. In development use **Esc → Environment controls → Climate profile** to simulate extreme conditions.
+
+[Climate profiles and resistance](docs/resources/README.md#environmental-adaptation) · [Rates, recovery and saving](docs/resources/README.md) · [Resource warnings](docs/resources/needs.jpg)
 
 ## Explore Emerald Valley
 

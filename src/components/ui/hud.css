@@ -858,3 +858,28 @@ select {
   font: bold 13px Georgia, serif;
   text-shadow: 0 1px 4px #00140f, 0 0 3px #00140f;
 }
+#thermal-warning,
+#climate-stats {
+  position: absolute;
+  pointer-events: none;
+  color: #ffe1a0;
+  font: 14px/1.55 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+  padding: 7px 13px;
+}
+#thermal-warning {
+  top: 136px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+#thermal-warning:empty {
+  display: none;
+}
+#climate-stats {
+  bottom: calc(var(--edge) + 84px);
+  left: var(--edge);
+  white-space: pre-line;
+  color: #fff4d6;
+}
