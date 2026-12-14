@@ -1,3 +1,4 @@
+import { tracked, useQuests } from '../../stores/quests'
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../../stores/game'
 import { locations, useDiscovery } from '../../game/world/discovery'
@@ -13,6 +14,7 @@ function paint(
   chart: ReturnType<typeof createChart>,
   view: View,
   pin: Point | null,
+  goal: Point | null,
   mini = false,
 ) {
   const w = canvas.clientWidth,
@@ -24,14 +26,15 @@ function paint(
   }
   const ctx = canvas.getContext('2d')!
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  chart.draw(ctx, view, w, h, pin, mini)
+  chart.draw(ctx, view, w, h, pin, mini, goal)
 }
 type Props = {
   chart: ReturnType<typeof createChart>
   pin: Point | null
+  goal: Point | null
   setPin: (p: Point | null) => void
 }
-function WorldMap({ chart, pin, setPin, revision }: Props & { revision: number }) {
+function WorldMap({ chart, pin, goal, setPin, revision }: Props & { revision: number }) {
   const ref = useRef<HTMLCanvasElement>(null!)
   const bar = useRef<HTMLSpanElement>(null!)
   const seen = useDiscovery((s) => s.seen)
@@ -54,7 +57,7 @@ function WorldMap({ chart, pin, setPin, revision }: Props & { revision: number }
     const canvas = ref.current
     const draw = () => {
       const v = view ?? full()
-      paint(canvas, chart, v, pin)
+      paint(canvas, chart, v, pin, goal)
       const unit = [1000, 500, 250, 100, 50, 25, 10, 5].find((n) => n * v.scale < 135) ?? 5
       bar.current.style.width = unit * v.scale + 'px'
       bar.current.textContent = unit + ' m'
@@ -63,7 +66,7 @@ function WorldMap({ chart, pin, setPin, revision }: Props & { revision: number }
     const resize = new ResizeObserver(draw)
     resize.observe(canvas)
     return () => resize.disconnect()
-  }, [view, pin, chart, revision])
+  }, [view, pin, goal, chart, revision])
   const distance = pin ? Math.round(bearing(pose.x, pose.z, pose.yaw, pin).distance) : 0
   return (
     <div role="dialog" aria-label="World map" aria-modal="true" className="world-map">
@@ -176,6 +179,14 @@ function WorldMap({ chart, pin, setPin, revision }: Props & { revision: number }
           ◎ &nbsp; Center on me
         </button>
         <button onClick={() => setView(undefined)}>Show whole map</button>
+        {goal && (
+          <button
+            className="focus-goal"
+            onClick={() => update({ x: goal[0], z: goal[1], scale: 3 })}
+          >
+            ✦ Quest objective · {Math.round(bearing(pose.x, pose.z, 0, goal).distance)} m
+          </button>
+        )}
         <div className="map-pin">
           <small>◇ &nbsp; Waypoint</small>
           {pin ? (
@@ -209,6 +220,9 @@ export function Navigation() {
   const [pin, setPin] = useState<Point | null>(null)
   const [chart, setChart] = useState<ReturnType<typeof createChart>>()
   const canvas = useRef<HTMLCanvasElement>(null)
+  const objective = tracked(useQuests((s) => s.log))?.objective
+  const goal = objective && 'point' in objective ? objective.point : null
+  const questNeedle = useRef<HTMLDivElement>(null)
   const needle = useRef<HTMLDivElement>(null)
   const seen = useDiscovery((s) => s.seen)
   const [revision, bump] = useState(0)
@@ -228,13 +242,16 @@ export function Navigation() {
     const tick = () => {
       if (!pose.ready || useGame.getState().paused) return
       chart.reveal()
-      if (pin && needle.current) {
-        const { angle, distance } = bearing(pose.x, pose.z, pose.yaw, pin)
+      function guide(target: Point | null, indicator: HTMLDivElement | null, symbol: string) {
+        if (!target || !indicator) return
+        const { angle, distance } = bearing(pose.x, pose.z, pose.yaw, target)
         const offset = Math.max(-95, Math.min(95, (angle * 360) / Math.PI))
-        needle.current.style.marginLeft = offset + 'px'
-        needle.current.textContent =
-          (angle < -0.83 ? '‹ ' : angle > 0.83 ? '› ' : '◆ ') + Math.round(distance) + ' m'
+        indicator.style.marginLeft = offset + 'px'
+        indicator.textContent =
+          symbol + (angle < -0.83 ? '‹ ' : angle > 0.83 ? '› ' : '◆ ') + Math.round(distance) + ' m'
       }
+      guide(pin, needle.current, '')
+      guide(goal, questNeedle.current, '✦ ')
       if (!canvas.current) return
       const next = [
         pose.x.toFixed(1),
@@ -250,6 +267,7 @@ export function Navigation() {
           chart,
           { x: pose.x, z: pose.z, scale: canvas.current.clientWidth / (pose.flying ? 330 : 145) },
           pin,
+          goal,
           true,
         )
       }
@@ -257,9 +275,10 @@ export function Navigation() {
     tick()
     const id = window.setInterval(tick, 80)
     return () => clearInterval(id)
-  }, [chart, pin, mapOpen, mini, revision, seen])
+  }, [chart, pin, goal, mapOpen, mini, revision, seen])
   return (
     <div id="navigation">
+      {goal && <div className="way-bearing goal-bearing" ref={questNeedle} />}
       {pin && <div className="way-bearing" ref={needle} />}
       <button
         className={'mini-map ' + mini}
@@ -274,7 +293,9 @@ export function Navigation() {
         )}
         <kbd>M</kbd>
       </button>
-      {mapOpen && chart && <WorldMap revision={revision} chart={chart} pin={pin} setPin={setPin} />}
+      {mapOpen && chart && (
+        <WorldMap revision={revision} chart={chart} pin={pin} goal={goal} setPin={setPin} />
+      )}
     </div>
   )
 }

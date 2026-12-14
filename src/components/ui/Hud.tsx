@@ -1,3 +1,4 @@
+import { QuestJournal } from './QuestJournal'
 import { requiredXP } from '../../game/progression/rewards'
 import { forms } from '../../game/transformations/engine'
 import { species } from '../../game/creatures/registry'
@@ -293,7 +294,8 @@ export function Hud({
   title?: string
   navigation?: boolean
 }) {
-  const { mapOpen, paused, set, level, hp, energy, resources, xp, total, fps } = useGame()
+  const { journalOpen, mapOpen, paused, set, level, hp, energy, resources, xp, total, fps } =
+    useGame()
   return (
     <div className="hud">
       <div className="vitals">
@@ -354,7 +356,8 @@ export function Hud({
       <Help />
       <FormHud />
       {navigation && <Navigation />}
-      {paused && !mapOpen && <Pause navigation={navigation} />}
+      {navigation && <QuestJournal />}
+      {paused && !mapOpen && !journalOpen && <Pause navigation={navigation} />}
     </div>
   )
 }

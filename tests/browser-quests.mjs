@@ -1,0 +1,163 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+
+const url = process.env.GAME_URL ?? 'http://127.0.0.1:5176'
+const gallery = process.env.QUEST_GALLERY
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+try {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  p.setDefaultTimeout(12000)
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  const shot = async (name) => {
+    if (!gallery) return
+    await mkdir(gallery, { recursive: true })
+    await p.screenshot({ path: gallery + '/' + name + '.jpg', quality: 92 })
+  }
+  const press = (k) => p.keyboard.press(k)
+  p.on('console', (m) => {
+    if (m.type() === 'error') console.error(m.text())
+  })
+  p.on('pageerror', (e) => console.error(e.message))
+  const ready = () => p.waitForFunction(() => window.primal?.motion.grounded)
+  const relocate = async (x, z) => {
+    await p.evaluate(([x, z]) => primal.relocate(x, z), [x, z])
+    await p.waitForFunction(
+      ([x, z]) => Math.hypot(streaming().x - x, streaming().z - z) < 0.5 && primal.motion.grounded,
+      [x, z],
+    )
+  }
+  const save = () => p.evaluate(() => JSON.parse(localStorage.getItem('primal.progression.v1')))
+  const book = p.locator('.quest-book')
+  const wait = (ms) => p.waitForTimeout(ms)
+  const button = (name) => p.getByRole('button', { name, exact: true })
+  const accept = async (name) => {
+    await press('j')
+    await book.locator('nav button').filter({ hasText: name }).click()
+    await button('Accept quest').click()
+    await book.waitFor({ state: 'hidden' })
+    console.log('Accepted', name)
+  }
+  const read = async () => {
+    await p.locator('.read-rune').waitFor()
+    console.log(await p.locator('.read-rune').innerText())
+    await press('e')
+    await p.locator('.quest-note p').waitFor()
+  }
+  const paid = async (id) => assert.ok((await save()).receipts['quest:' + id], id)
+  await p.goto(url)
+  await ready()
+  await press('h')
+  await wait(1500)
+  await press('j')
+  await book.waitFor()
+  await shot('journal')
+  await button('Accept quest').click()
+  await p.locator('.goal-bearing').waitFor()
+  await press('j')
+  await button('Stop tracking').click()
+  await p.locator('.goal-bearing').waitFor({ state: 'hidden' })
+  await press('j')
+  await book.locator('nav button').filter({ hasText: 'The Silent Ring' }).click()
+  await button('Track quest').click()
+  await p.locator('.goal-bearing').waitFor()
+  await press('m')
+  await p.locator('.focus-goal').click()
+  await wait(250)
+  await shot('map')
+  await p.locator('.map-sheet canvas').click({ position: { x: 420, y: 280 } })
+  await press('m')
+  await wait(180)
+  assert.equal(await p.locator('.way-bearing').count(), 2)
+  await relocate(-8, -10)
+  await p.waitForFunction(() =>
+    JSON.parse(localStorage.getItem('primal.progression.v1')).quests.active.ring.includes('ruins'),
+  )
+  await p.reload()
+  await ready()
+  assert.equal((await save()).quests.tracked, 'ring')
+  await press('h')
+  await press('e')
+  assert.ok(!(await save()).receipts['quest:ring'])
+  await p.keyboard.down('Shift')
+  // Follow the trail north past the camp, then northwest towards the arch.
+  await p.keyboard.down('w')
+  await p.waitForFunction(() => primal.position.z < 5)
+  await p.keyboard.down('a')
+  await p.waitForFunction(() => primal.position.x < -7.45)
+  await p.keyboard.up('a')
+  await p.locator('.read-rune').waitFor()
+  await p.keyboard.up('w')
+  await p.keyboard.up('Shift')
+  await read()
+  await paid('ring')
+  await wait(900)
+  await shot('shrine')
+  const first = await save()
+  await press('e')
+  assert.deepEqual(await save(), first)
+  await accept('A Borrowed Heartbeat')
+  await relocate(-24, 6)
+  await relocate(4, -6)
+  await relocate(-8, -14.7)
+  await read()
+  await paid('echoes')
+  await accept('The Sunward Oath')
+  await relocate(0, 143)
+  await relocate(-176, 370)
+  await read()
+  await paid('oath')
+  await accept('Three Shadows')
+  await relocate(40, 11)
+  await relocate(-8, -14.7)
+  await read()
+  await paid('return')
+  await accept('The River')
+  await relocate(7, -25)
+  await p.waitForFunction(() =>
+    JSON.parse(localStorage.getItem('primal.progression.v1')).quests.active.water.includes('falls'),
+  )
+  await relocate(0, 14)
+  await read()
+  await paid('water')
+  await accept('Under the Elderwood')
+  await relocate(-493, 86)
+  await relocate(-786, -269)
+  await read()
+  await paid('moon')
+  await accept('Above the Silverflow')
+  await p.evaluate(() => primal.relocate(117, -320, -Math.PI / 2))
+  await p.waitForFunction(() => Math.abs(streaming().x - 117) < 1 && primal.motion.grounded)
+  await p.keyboard.down('Shift')
+  await p.keyboard.down('w')
+  await p.waitForFunction(() => primal.position.x > 197, null, { timeout: 20000 })
+  await p.keyboard.up('w')
+  await p.keyboard.up('Shift')
+  await paid('crossing')
+  const finished = await save()
+  assert.deepEqual(finished.unlocked, ['human'])
+  assert.equal(Object.keys(finished.receipts).filter((k) => k.startsWith('quest:')).length, 7)
+  await p.reload()
+  await ready()
+  await press('j')
+  await book.getByText('7 of 7 complete').waitFor()
+  assert.deepEqual(await save(), finished)
+  if (process.env.PREVIEW_URL) {
+    await p.goto(process.env.PREVIEW_URL)
+    await p.locator('.quest-link').waitFor()
+    await wait(1500)
+    await accept('The Silent Ring')
+    await p.locator('.goal-bearing').waitFor()
+    await p.reload()
+    await p.locator('.goal-bearing').waitFor()
+    assert.equal((await save()).quests.tracked, 'ring')
+  }
+  assert.deepEqual(errors, [])
+  console.log('Quest browser checks passed')
+} finally {
+  await browser.close()
+}

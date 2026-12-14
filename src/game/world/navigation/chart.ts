@@ -67,7 +67,15 @@ export function createChart(redraw: () => void) {
     if (!data.local) worker.terminate()
     redraw()
   }
-  function draw(ctx: Context, v: View, w: number, h: number, pin: Point | null, mini: boolean) {
+  function draw(
+    ctx: Context,
+    v: View,
+    w: number,
+    h: number,
+    pin: Point | null,
+    mini: boolean,
+    goal: Point | null,
+  ) {
     const s = v.scale
     ctx.save()
     ctx.fillStyle = '#102932'
@@ -150,12 +158,14 @@ export function createChart(redraw: () => void) {
         label(ctx, p.name, x, y + 26)
       }
     }
-    if (pin) {
-      let [x, y] = project(v, pin)
+    for (const target of [pin, goal]) {
+      if (!target) continue
+      const quest = target === goal
+      let [x, y] = project(v, target)
       ctx.beginPath()
       ctx.moveTo(px, py)
       ctx.lineTo(x, y)
-      ctx.strokeStyle = '#93ffff'
+      ctx.strokeStyle = quest ? '#ffcb58' : '#93ffff'
       ctx.setLineDash([4, 5])
       ctx.lineWidth = 1.6
       ctx.stroke()
@@ -165,7 +175,11 @@ export function createChart(redraw: () => void) {
         x *= f
         y *= f
       }
-      marker(ctx, x, y, '#6ffff2', mini ? 5 : 8)
+      if (quest) {
+        ctx.font = (mini ? 'bold 20px' : 'bold 30px') + ' Georgia'
+        ctx.fillStyle = '#ffce63'
+        label(ctx, '✦', x, y + (mini ? 7 : 10))
+      } else marker(ctx, x, y, '#6ffff2', mini ? 5 : 8)
     }
     ctx.translate(px, py)
     ctx.rotate(pose.heading)

@@ -1,0 +1,269 @@
+.quest-link,
+.quest-note,
+.read-rune {
+  position: absolute;
+  background: linear-gradient(95deg, #0b2528ed, #102729b5);
+  border: 1px solid #ffe7a950;
+  border-left: 2px solid var(--gold);
+  border-radius: 4px;
+  padding: 10px 15px;
+  color: #ffe2a0;
+  text-align: left;
+  font:
+    16px Georgia,
+    serif;
+}
+.quest-link {
+  display: block;
+  top: calc(var(--edge) + 150px);
+  left: var(--edge);
+  max-width: 280px;
+}
+.quest-link span {
+  display: block;
+  font: 13px system-ui;
+  color: white;
+  margin-top: 6px;
+}
+.quest-link kbd,
+.read-rune kbd {
+  margin-right: 8px;
+}
+.quest-note {
+  top: calc(var(--edge) + 238px);
+  left: var(--edge);
+  max-width: min(350px, 34vw);
+  font: 14px/1.6 system-ui;
+  animation: quest-message 7s both;
+}
+.quest-note p {
+  font: italic 17px/1.4 Georgia;
+  color: #fff5d5;
+  margin: 8px 0 0;
+}
+.quest-note.quiet {
+  animation: xp-quiet 7s both;
+}
+@keyframes quest-message {
+  0% {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  7%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+.read-rune {
+  bottom: 19%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-color: #fdd68f;
+  background: #102b2af0;
+}
+.book-veil {
+  position: fixed;
+  inset: 0;
+  background: #05181999;
+  backdrop-filter: blur(5px);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  z-index: 12;
+}
+.quest-book {
+  width: min(928px, 94vw);
+  height: min(624px, 94vh);
+  display: grid;
+  grid-template-columns: 37% 63%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #f4d78c;
+  box-shadow: 0 25px 90px #021617a1;
+  text-shadow: none;
+}
+.quest-index {
+  background: linear-gradient(160deg, #1e4543, #0a2126 80%);
+  padding: 24px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.quest-index header {
+  color: #ffdda4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px 18px;
+  border-bottom: 1px solid #eaca8a42;
+}
+.quest-index header span {
+  font-size: 28px;
+}
+.quest-index nav {
+  margin: 12px 0;
+}
+.quest-index button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  gap: 15px;
+  background: none;
+  border: 1px solid transparent;
+  padding: 11px 9px;
+  border-radius: 5px;
+  font: 17px Georgia;
+  color: #fff4dc;
+}
+.quest-index button:hover {
+  background: #f7e9b210;
+}
+.quest-index button[aria-pressed='true'] {
+  border-color: #eac082a1;
+  background: linear-gradient(120deg, #ebba6840, #ebba6810);
+}
+.quest-index b {
+  font: 16px Georgia;
+  color: #f4d494;
+  width: 21px;
+  text-align: center;
+}
+.quest-book small,
+.quest-index footer {
+  display: block;
+  font: 600 10px system-ui;
+  text-transform: uppercase;
+  letter-spacing: 1.7px;
+}
+.quest-index small {
+  margin-top: 5px;
+  color: #a7c8bb;
+}
+.quest-index footer {
+  margin-top: auto;
+  text-align: center;
+  color: #eccb90;
+}
+.quest-book article {
+  position: relative;
+  overflow: auto;
+  padding: 32px 40px;
+  background: radial-gradient(ellipse at 55% 28%, #fff6d9, #ecdbb7);
+  color: #1e3934;
+  display: flex;
+  flex-direction: column;
+}
+.quest-book article small {
+  color: #855222;
+}
+.quest-book .close-book {
+  position: absolute;
+  top: 14px;
+  right: 19px;
+  font-size: 28px;
+  background: none;
+  border: 0;
+}
+.quest-book h2 {
+  color: #173b35;
+  text-align: left;
+  font: 34px Georgia;
+  letter-spacing: 0;
+  text-transform: none;
+  margin: 9px 0 0;
+}
+.valley-ink {
+  width: 100%;
+  flex: none;
+  border-bottom: 2px solid #996a2b;
+}
+.quest-book article p {
+  font: 17px/1.48 Georgia;
+  margin: 17px 0 21px;
+}
+.quest-book ol {
+  list-style: none;
+  margin: 8px 0 16px;
+  padding: 0;
+  font: 15px/1.9 system-ui;
+  color: #685f4e;
+}
+.quest-book li b {
+  display: inline-block;
+  color: #986528;
+  width: 25px;
+}
+.quest-book .checked {
+  color: #397157;
+}
+.quest-book .pending {
+  color: #173d38;
+  font-weight: 600;
+}
+.quest-book .requirements {
+  font-size: 13px;
+  color: #74572f;
+  margin-top: auto;
+}
+.quest-book article footer {
+  margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px solid #8a6b445c;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+}
+.quest-book footer strong {
+  font: 18px Georgia;
+}
+.quest-book footer button {
+  background: #164441;
+  border: 1px solid #0c2729;
+  color: #fff2cb;
+  padding: 11px 24px;
+  border-radius: 5px;
+  font: 16px Georgia;
+}
+.quest-book footer button:hover {
+  background: #226359;
+}
+.hud:has(.book-veil) > :not(.book-veil) {
+  visibility: hidden;
+}
+@media (max-width: 960px) {
+  .quest-book article {
+    padding: 24px;
+  }
+  .quest-index {
+    padding: 16px 8px;
+  }
+  .quest-index button {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .quest-book h2 {
+    font-size: 27px;
+  }
+  .quest-link {
+    top: 140px;
+    max-width: 210px;
+  }
+}
+.goal-bearing,
+.world-map .focus-goal {
+  color: #ffdc81;
+  border-color: #ffdc81ab;
+}
+.goal-bearing:has(+ .way-bearing) {
+  top: 82px;
+}
+.quest-index header {
+  justify-content: flex-start;
+}

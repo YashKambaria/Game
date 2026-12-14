@@ -32,7 +32,7 @@ Start with 100 energy. Shifts take 0.9 seconds, require stable ground and suffic
 | [Ancient Forest](docs/emerald/forest.jpg) | Follow the fork west of camp through ferns, mushrooms, fallen logs and branching side trails. |
 | [Crystal Lake](docs/emerald/lake.jpg) | Turn east before the arch. Follow the reeds, watch the reflections, and wade along the shallows. |
 | [Whispering Waterfall](docs/emerald/falls.jpg) | Walk around the lake to the northern cliffs. The upland river spills beside a sealed cave. |
-| [Ancient Ruins](docs/emerald/ruins.jpg) | Walk beneath the stone arch to the inactive ring shrine. |
+| [Ancient Ruins](docs/emerald/ruins.jpg) | Walk beneath the arch to read the ring during The Silent Ring. |
 | [Mountain Ridge](docs/emerald/ridge.jpg) | Follow the path around the southern lake edge and uphill to the sunset lookout. |
 
 The first visit to each location displays its name. Open the Verdant Basin section of the pause menu to see the discovery list. First-visit timestamps stay in this browser under `primal.emerald.discoveries.v1`. Private sessions or blocked storage may limit persistence. The development and preview ports have separate records.
@@ -44,6 +44,12 @@ New players begin with **0 XP**. Discovering Adventurer’s Clearing immediately
 Press **Q** to see total XP, progress toward the next level and form requirements. Each level costs `round(100 × level^1.5)` XP. Extra XP carries forward. Rabbit, Wolf and Eagle become eligible for trials at levels 2, 5 and 10. Animal forms remain locked until their trials and permanent unlocks are implemented.
 
 Returning players receive credit once for saved landmarks and the outer regions those locations establish. Saves stay in this browser. [Level-up screenshot](docs/progression/level-up.jpg) · [Progression panel](docs/progression/progression.jpg)
+
+## Phase 7A · The first oath
+
+Press **J**, accept **The Silent Ring** and follow the trail north from camp. Pass under the arch and press **E** beside the ring. Four main quests, two side quests and a bridge challenge can all be completed as Human. Track one quest at a time. The gold star guides you alongside your personal waypoint. Developer preview pauses quest progress.
+
+[Quest guide and XP budget](docs/quests/README.md) · [Journal](docs/quests/journal.jpg) · [Shrine](docs/quests/shrine.jpg) · [Objective map](docs/quests/map.jpg)
 
 ## Run locally
 
@@ -95,6 +101,8 @@ Heights include hair and ears. Fetch times are individual Chrome Resource Timing
 | Hold Shift | Sprint on land or boost in flight |
 | Space | Jump or take off. Hold to climb as Eagle. |
 | C or Ctrl | Crouch as Rabbit or descend as Eagle. Use W + C to dive without triggering browser shortcuts. |
+| J / Escape | Open the quest journal / close it |
+| E | Read or interact at a quest prompt as Human |
 | E / R / N | Wolf scent trails / howl / toggle night vision |
 | X / G / L | Eagle wing stretch on land / toggle glide / land or perch above a clear surface |
 | 1 / 2 / 3 / 4 | Human / Rabbit / Wolf / Eagle |
@@ -156,6 +164,7 @@ The game uses React and TypeScript with Vite, Three.js, React Three Fiber, Drei,
 | `src/game/world/plan/` and `src/game/world/stream/` | Geography, signed addresses, generation worker, streaming window and chunk resources |
 | `src/game/world/basin/` | Regional terrain, trails, vegetation, waterways, structures and distant relief |
 | `src/game/world/discovery.ts` | First-entry checks and map timestamps |
+| `src/game/quests/` and `src/stores/quests.ts` | Quest catalog, objective events, tracking and rewards |
 | `src/game/progression/` | Reward rules, level calculation and save migration |
 | `src/game/world/` | Terrain, static collision, forest batches, water, landmarks and sky |
 | `src/game/environment/` | Daylight, weather blending, shared uniforms and GPU particles |

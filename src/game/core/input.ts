@@ -1,3 +1,4 @@
+import { interact } from '../../stores/quests'
 import { forms } from '../transformations/engine'
 import { clamp } from '../../utils/math'
 import { useGame } from '../../stores/game'
@@ -35,6 +36,23 @@ export class GameInput {
         )
           return
         e.preventDefault()
+      }
+      if (state().journalOpen) {
+        if (!e.repeat && (e.code === 'KeyJ' || e.code === 'Escape'))
+          state().set({ journalOpen: false, paused: false })
+        return
+      }
+      if (
+        !e.repeat &&
+        !state().paused &&
+        !state().choosing &&
+        document.getElementById('navigation')
+      ) {
+        if (e.code === 'KeyJ') {
+          state().set({ journalOpen: true, paused: true })
+          return
+        }
+        if (e.code === 'KeyE' && state().form === 'human') interact()
       }
       if (state().mapOpen) {
         if (!e.repeat && (e.code === 'KeyM' || e.code === 'Escape'))

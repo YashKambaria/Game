@@ -4,7 +4,7 @@
 
 This repository is a desktop browser exploration RPG. Phase 1 established camera-relative movement, fixed-step Rapier physics, the articulated human, the chase camera, the HUD and the original valley. Phase 2 adds Emerald Valley's six locations, paths, ecology, water, clock, weather, ambient life, discovery and future ability landmarks.
 
-Phase 4 added safe form changes. Phase 5 adds distinct ground movement, flight and exploration abilities. Production begins as Human with animal forms gated by trials. Keep the shrine inactive, water limited to wading, and combat, quests, inventory, AI and networking outside this phase.
+Phase 4 added safe form changes. Phase 5 adds distinct ground movement, flight and exploration abilities. Production begins as Human with animal forms gated by trials. Keep the shrine readable during quests and water limited to wading. Leave trials, combat, inventory, AI and networking outside this phase.
 
 ## Design
 
@@ -85,3 +85,8 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Configure XP in `game/progression/rewards.ts`. Use `award` with stable event IDs scoped to the reward kind. Derive level and remainder from receipts. Keep trial completions and permanent unlocks separate from level eligibility. The DEV override never grants XP or saves unlocks.
 - Keep `primal.progression.v1` and the legacy map timestamps separate. Import old timestamps once, before any developer visits. Preserve the independent exploration grid. Run `npm test` and `tests/browser-progression.mjs` with the [browser setup](docs/world/README.md#verification), `GAME_URL` and `PREVIEW_URL`. Set `XP_GALLERY` to capture the HUD.
+
+## Phase 7A · Adventure quests
+
+- Read the [quest guide](docs/quests/README.md). Define quests in `src/game/quests/catalog.ts` with stable IDs, ordered stages and parallel objectives. Bind actions in `stores/quests.ts`. Keep the introductory route achievable as Human. E reads inscriptions and retains its Wolf scent binding.
+- Persist the log and one-time XP receipts together. Keep dev preview isolated and personal waypoints independent of tracked objectives. Run `npm test`, `tests/browser-quests.mjs` and the navigation and progression checks for changes to these systems.

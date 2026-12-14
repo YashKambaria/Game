@@ -1,8 +1,8 @@
 import { create } from 'zustand'
-import { award, journal, useGame } from '../../stores/game'
+import { award, journal } from '../../stores/game'
 import { legacyKey, locations, majorRegion, visits, progressKey } from '../progression/save'
 import type { Reward } from '../progression/rewards'
-import { locked } from '../transformations/engine'
+import { dispatch, previewing } from '../../stores/quests'
 
 export { locations }
 type Location = (typeof locations)[number]
@@ -21,10 +21,9 @@ let lastX = Infinity
 let lastZ = Infinity
 let preview = false
 export function visit(x: number, z: number) {
-  const player = useGame.getState()
   // Keep the map usable in preview, including after switching off the override while
   // still in a borrowed form. Only a normal visit can claim the permanent reward.
-  const testing = import.meta.env.DEV && (player.unlockAll || !!locked(player, player.form))
+  const testing = previewing()
   if (preview === testing && (x - lastX) ** 2 + (z - lastZ) ** 2 < 0.04) return
   lastX = x
   lastZ = z
@@ -42,7 +41,9 @@ export function visit(x: number, z: number) {
       const rewards: Reward[] = []
       if (site) rewards.push({ kind: 'landmark', id: site.id })
       if (newRegion) rewards.push({ kind: 'region', id: newRegion.id })
-      award(rewards, [site?.name, newRegion?.name].filter(Boolean).join(' · '))
+      const source = [site?.name, newRegion?.name].filter(Boolean).join(' · ')
+      if (site) dispatch({ kind: 'discover', landmark: site.id }, rewards, source)
+      else award(rewards, source)
     }
   }
   if (!site || seen[site.id]) return

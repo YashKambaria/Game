@@ -1,3 +1,5 @@
+import { readLog, type Log } from '../quests/engine.ts'
+import { quests } from '../quests/catalog.ts'
 import { species, type Species } from '../creatures/registry.ts'
 
 export const progression = { base: 100, exponent: 1.5, landmark: 50, region: 150 }
@@ -8,6 +10,7 @@ export type Reward =
 
 type Receipt = { amount: number; at: number }
 export type Journal = {
+  quests?: Log
   receipts: Record<string, Receipt>
   trials: Species[]
   unlocked: Species[]
@@ -60,6 +63,12 @@ export function restore(raw: string | null): Journal {
       )
         empty.receipts[key] = { at: item.at, amount: item.amount }
     }
+    if (data?.quests)
+      empty.quests = readLog(quests, data.quests, {
+        level: standing(empty).level,
+        form: 'human',
+        has: (key) => Object.hasOwn(empty.receipts, key),
+      })
     for (const id of Object.keys(species) as Species[]) {
       if (id === 'human') continue
       if (Array.isArray(data?.trials) && data.trials.includes(id)) empty.trials.push(id)

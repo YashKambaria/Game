@@ -9,6 +9,7 @@ export const journal = loadJournal()
 
 interface GameState extends Identity {
   mini: 'off' | 'small' | 'large'
+  journalOpen: boolean
   mapOpen: boolean
   paused: boolean
   guide: boolean
@@ -29,6 +30,7 @@ interface GameState extends Identity {
 }
 export const useGame = create<GameState>((set) => ({
   mini: 'small',
+  journalOpen: false,
   mapOpen: false,
   paused: false,
   guide: true,
@@ -55,6 +57,7 @@ export function award(rewards: Reward[], source: string) {
   const from = useGame.getState().level
   let amount = 0
   for (const reward of rewards) amount += grant(journal, reward)
-  if (amount) persist(journal)
-  useGame.setState({ ...standing(journal), gain: amount ? { amount, from, source } : undefined })
+  persist(journal)
+  if (amount) useGame.setState({ ...standing(journal), gain: { amount, from, source } })
+  else if (standing(journal).total !== useGame.getState().total) useGame.setState(standing(journal))
 }

@@ -1,3 +1,4 @@
+import { observe } from '../../stores/quests'
 import { pose } from '../world/navigation/pose'
 import type { PlaySurface } from './form'
 import { useCreature } from '../creatures/asset'
@@ -275,6 +276,10 @@ export function Player({ surface }: { surface: PlaySurface }) {
       pose.yaw = orbit.yaw
       pose.flying = flying
       pose.ready = true
+      observe(
+        m.grounded && !shifting && !flying,
+        m.actionTime > 0 ? m.action : m.crouch ? 'crouch' : flying ? m.flight : '',
+      )
     }
     const compass = document.getElementById('bearings')
     if (compass)
