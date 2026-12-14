@@ -1,13 +1,13 @@
 # Primal Ascension
 
-Explore Emerald Valley as a human adventurer, a rabbit, a wolf or an eagle. Follow forest scents, squeeze through ancient roots and soar above the waterfall to reach hidden ledges.
+Start in Emerald Valley and explore the surrounding **Verdant Basin**. Follow forest scents as a wolf, squeeze through Amber Hollow as a rabbit or soar above the Silverflow as an eagle.
 
 | | |
 | --- | --- |
 | [![Human](docs/creatures/Human.jpg)](docs/creatures/Human.jpg)<br>**Human** | [![Rabbit](docs/creatures/Rabbit.jpg)](docs/creatures/Rabbit.jpg)<br>**Rabbit** |
 | [![Wolf](docs/creatures/Wolf.jpg)](docs/creatures/Wolf.jpg)<br>**Wolf** | [![Eagle](docs/creatures/Eagle.jpg)](docs/creatures/Eagle.jpg)<br>**Eagle** |
 
-[Highlights from Phases 1–5](#screenshot-gallery) · [Run locally](#run-locally) · [Controls](#controls)
+[Gameplay highlights](#screenshot-gallery) · [Run locally](#run-locally) · [Controls](#controls)
 
 [Movement guide and verification](docs/locomotion/README.md) · [Rabbit jump](docs/locomotion/rabbit.webm) · [Wolf leap](docs/locomotion/wolf.webm) · [Eagle flight](docs/locomotion/eagle.webm)
 
@@ -35,7 +35,7 @@ Start with 100 energy. Shifts take 0.9 seconds, require stable ground and suffic
 | [Ancient Ruins](docs/emerald/ruins.jpg) | Walk beneath the stone arch to the inactive ring shrine. |
 | [Mountain Ridge](docs/emerald/ridge.jpg) | Follow the path around the southern lake edge and uphill to the sunset lookout. |
 
-The first visit to each location displays its name. Open the Emerald Valley section of the pause menu to see the discovery list. First-visit timestamps stay in this browser under `primal.emerald.discoveries.v1`. Private sessions or blocked storage may limit persistence. The development and preview ports have separate records.
+The first visit to each location displays its name. Open the Verdant Basin section of the pause menu to see the discovery list. First-visit timestamps stay in this browser under `primal.emerald.discoveries.v1`. Private sessions or blocked storage may limit persistence. The development and preview ports have separate records.
 
 ## Run locally
 
@@ -50,11 +50,17 @@ npm run dev
 
 Open the local address printed by Vite, usually [localhost:5173](http://localhost:5173). Click the landscape to capture the pointer. You can move before capturing it.
 
-## World planning and streaming · Phases 5.5A–B
+## Beyond the valley · Phase 5.5C
 
-On the development server, open `/world` for the [atlas](docs/world/atlas.png) and [valley survey](docs/world/valley.png). Open `/stream` to try all four forms in a separate 2 × 2 km terrain test. Press **B** to toggle the 128 m grid. Use **Escape → Unlock all forms (dev)** and **1–4** to switch. Try `/stream?half=1000&ceiling=125` to adjust the test bounds and absolute flight ceiling in metres.
+The normal game now covers roughly **2 × 2 km** with **23 discoveries**, including the original six. From camp, head south to Waystone Meadow. Fork southwest for the Court of the Sun or northeast for Lake Mirrorglass. Cross the outlet at Sedge Crossing to explore the wetlands.
 
-The production game keeps Emerald Valley's 136 × 136 m terrain, landmarks and discoveries. See the [streaming architecture and measurements](docs/world/README.md#streaming-range) and [flight screenshot](docs/world/flight-grid.jpg).
+North of the old shrine, use Wolf scent to find the rabbit passage. Follow the river upstream from Silverflow Arch to Ravensong Falls. Eagles can land on the two high platforms along the northern skyline.
+
+| Sedge Crossing | Flying over the Silverflow |
+| --- | --- |
+| [![Crossing the wetland bridge](docs/world/crossing.jpg)](docs/world/crossing.jpg) | [![Eagle above the northern trails](docs/world/overlook.jpg)](docs/world/overlook.jpg) |
+
+In development, open `/world` and choose **Playable basin** for the [survey](docs/world/basin.png). Click **EV** for the [valley detail](docs/world/valley.png). The separate `/stream?half=1000&ceiling=125` range still tests synthetic terrain. See the [world guide](docs/world/README.md) for streaming settings, verification and measurements.
 
 ## Creature studio
 
@@ -88,6 +94,7 @@ Heights include hair and ears. Fetch times are individual Chrome Resource Timing
 | Escape | Release the pointer and pause. Press again to return or click Resume to recapture the pointer. |
 | H | Hide or show the controls guide |
 | F | Toggle the FPS counter in development |
+| B | Toggle chunk boundaries and streaming diagnostics in development |
 
 For a first flight, face the ruins in the starting clearing and hold Space for two seconds. Release Space and tap G. Steer with A and D. Hold S to slow down and tap L when the flight readout offers a landing. L again cancels an approach. You must land before changing form. Stamina recovers on the ground and persists across shifts. An exhausted eagle can still steer and glide to a safe landing.
 
@@ -120,7 +127,7 @@ The game uses React and TypeScript with Vite, Three.js, React Three Fiber, Drei,
 | `src/game/player/ground.ts` and `poses.ts` | Shared Rapier motor, distinct ground profiles, jump physics and animation selection |
 | `src/game/player/flight.ts` and `tuning.ts` | Aerial states, sweeps, landing checks, steering, speed and resource costs |
 | `src/game/player/abilities.ts` and `instruments.ts` | Wolf actions, night filter, cooldowns and flight instruments |
-| `src/game/world/secrets.ts` and `ScentTrails.tsx` | Hidden chamber, aerial rewards and two scent paths |
+| `src/game/world/secrets.ts` and `ScentTrails.tsx` | Hidden chamber, aerial rewards and four scent paths |
 | `src/game/transformations/` | Fixed-step transaction, clearance queries, shader effects and synthesized sound |
 | `src/components/ui/FormHud.tsx` | Selector, availability, feedback and developer settings |
 | `src/game/creatures/registry.ts` | Model, clip mapping, movement, collision, camera and future ability parameters |
@@ -132,6 +139,7 @@ The game uses React and TypeScript with Vite, Three.js, React Three Fiber, Drei,
 | `src/game/camera/` | Damped orbit, pitch limits and sphere sweep against static obstacles |
 | `src/game/world/region.ts` | Location IDs, ability landmarks, trails, river geometry and placement masks |
 | `src/game/world/plan/` and `src/game/world/stream/` | Geography, signed addresses, generation worker, streaming window and chunk resources |
+| `src/game/world/basin/` | Regional terrain, trails, vegetation, waterways, structures and distant relief |
 | `src/game/world/discovery.ts` | First-entry checks and browser persistence |
 | `src/game/world/` | Terrain, static collision, forest batches, water, landmarks and sky |
 | `src/game/environment/` | Daylight, weather blending, shared uniforms and GPU particles |
@@ -140,13 +148,13 @@ The game uses React and TypeScript with Vite, Three.js, React Three Fiber, Drei,
 
 Physics runs at 60 Hz. Input, movement and animation use mutable simulation data outside React state. Rapier interpolates the body for rendering. The camera follows that interpolated position and retracts when its path is obstructed. The compass and development FPS readout update without rerendering the HUD every frame.
 
-Terrain rendering and collision share the same vertex and index arrays. Rock and ruin faces are batched into a fixed collider alongside simplified tree volumes. Grass is split into spatial tiles for frustum culling. The world uses a 136 × 136 metre terrain grid with a steep outer ridge. Distant mountains are scenery.
+Emerald Valley stays resident. Its 136 m square joins streamed 128 m chunks through a four-metre strip. Rendering and Rapier share fine triangles near the player. Workers generate the surrounding landscape and distant relief. Ground and flight use the same collision readiness checks.
 
 ## Configuration and scope
 
 - Adjust `presets` in `src/config/game.ts` to tune pixel ratio, shadows, grass, vegetation range, reflection size and particle budget. Distant trees use simplified models. Grass density falls with distance.
 - Edit `cycle` in `src/game/environment/climate.ts` to change the initial hour, day duration in seconds or automatic weather interval. The default interval is 155 seconds. Each weather entry supplies cloud, rain and mist targets.
-- Add named sites in `region.ts` with a stable ID, centre and discovery radius. The opportunity records describe a burrow, high roost, submerged passage, cliff ledge, blocked cave and hidden trail. The burrow and ridge are accessible in the right form. They have no quest or unlock logic.
+- Add outer sites in `basin/routes.ts` and valley sites in `region.ts` with a stable ID, centre and discovery radius. The opportunity records describe a burrow, high roost, submerged passage, cliff ledge, blocked cave and hidden trail. The burrow and ridge are accessible in the right form. They have no quest or unlock logic.
 - Ground travel respects the wading boundary. Eagles can cross water in flight and must land on dry surfaces. Swimming, climbing, combat and progression remain future work.
 
 ## Gameplay checks

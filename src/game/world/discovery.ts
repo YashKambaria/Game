@@ -1,5 +1,8 @@
 import { create } from 'zustand'
-import { locations, type Location } from './region'
+import { locations as valley } from './region'
+import { sites } from './basin/routes'
+export const locations = [...valley, ...sites]
+type Location = (typeof locations)[number]
 
 const key = 'primal.emerald.discoveries.v1'
 function load(): Record<string, number> {

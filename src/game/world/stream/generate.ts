@@ -1,8 +1,11 @@
+import { elevation, inPatch, paint } from '../basin/field.ts'
+import { populate, channels } from '../basin/populate.ts'
 import { chunkBounds, seedFor, type Point } from '../plan/coordinates.ts'
 import { randomStream, smooth } from '../../../utils/math.ts'
 
 export interface Recipe {
   size: number
+  basin?: boolean
   seed: number
 }
 export interface Job extends Recipe {
@@ -47,7 +50,7 @@ export function heightAt(x: number, z: number, { size, seed }: Recipe) {
 
 // All detail levels keep every perimeter vertex. A centre fan connects
 // coarse quads to the fine boundary without skirts or neighbour dependencies.
-export function topology(step: 1 | 2 | 4) {
+export function topology(step: 1 | 2 | 4 | 8) {
   const indices: number[] = []
   for (let j = 0; j < resolution; j += step)
     for (let i = 0; i < resolution; i += step) {
@@ -79,6 +82,24 @@ export interface Tile {
   colors: Float32Array
   trees: Float32Array
   grass: Float32Array
+  oaks?: Float32Array
+  rocks?: Float32Array
+  reeds?: Float32Array
+  blooms?: Float32Array
+  water?: Float32Array
+  fence?: Float32Array
+  cut?: Uint32Array
+}
+const fine = topology(1)
+export function cutout(west: number, north: number, size: number) {
+  if (!inPatch(west + size / 2, north + size / 2)) return
+  const cut: number[] = []
+  for (let i = 0; i < fine.length; i += 6) {
+    const x = west + (((fine[i] % stride) + 0.5) * size) / resolution
+    const z = north + ((Math.floor(fine[i] / stride) + 0.5) * size) / resolution
+    if (!inPatch(x, z)) for (let j = 0; j < 6; j++) cut.push(fine[i + j])
+  }
+  return new Uint32Array(cut)
 }
 export function generate(cell: Point, recipe: Recipe): Tile {
   const { size, seed } = recipe,
@@ -87,11 +108,12 @@ export function generate(cell: Point, recipe: Recipe): Tile {
   const positions = new Float32Array(stride * stride * 3),
     normals = new Float32Array(positions.length),
     colors = new Float32Array(positions.length)
+  const sample = recipe.basin ? elevation : field
   const pad = stride + 2,
     halo = new Float32Array(pad * pad)
   for (let j = 0; j < pad; j++)
     for (let i = 0; i < pad; i++)
-      halo[j * pad + i] = field(west + (i - 1) * step, north + (j - 1) * step, seed)
+      halo[j * pad + i] = sample(west + (i - 1) * step, north + (j - 1) * step, seed)
   for (let j = 0; j < stride; j++)
     for (let i = 0; i < stride; i++) {
       const k = (j * stride + i) * 3,
@@ -108,12 +130,27 @@ export function generate(cell: Point, recipe: Recipe): Tile {
       normals[k] = dx / len
       normals[k + 1] = (2 * step) / len
       normals[k + 2] = dz / len
+      if (recipe.basin) {
+        colors.set(paint(x, z, h, normals[k + 1]), k)
+        continue
+      }
       const stone = Math.max(smooth(22, 39, h), smooth(0.12, 0.27, 1 - normals[k + 1]))
       const sun = 0.5 + 0.28 * cos(x * 0.087 + z * 0.056) + 0.22 * sin(z * 0.132 - 0.05 * x)
       colors[k] = (0.135 + 0.25 * sun) * (1 - stone) + stone * 0.33
       colors[k + 1] = (0.3 + 0.27 * sun) * (1 - stone) + stone * 0.34
       colors[k + 2] = (0.083 + 0.041 * sun) * (1 - stone) + stone * 0.26
     }
+  if (recipe.basin) {
+    const cut = cutout(west, north, size)
+    return {
+      positions,
+      normals,
+      colors,
+      ...(cut ? { cut } : {}),
+      ...populate(cell, seed, size, resolution, positions, normals),
+      ...channels(west, north, positions, cut ?? fine),
+    }
+  }
   // Stratified, half-open ownership. A minimum inset keeps neighbouring
   // tree colliders disjoint. Leave the axes open for repeatable traversal.
   const trees: number[] = [],

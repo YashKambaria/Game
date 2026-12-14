@@ -22,7 +22,7 @@ import { Shapes } from './shapes'
 import { landmarks } from './landmarks'
 import { Water } from './Water'
 import { Effects } from '../environment/Effects'
-import { Horizon } from './Horizon'
+import type { RapierCollider } from '@react-three/rapier'
 import { useGame } from '../../stores/game'
 import { presets } from '../../config/game'
 
@@ -99,35 +99,29 @@ function canopyMesh() {
   ]
 }
 function obstacleMesh(stones: T.BufferGeometry, temple: T.BufferGeometry, sites: T.BufferGeometry) {
-  const s = new Shapes()
-  // A final backstop beyond the steep ridge keeps even repeated jumps inside the mesh.
-  for (let i = 0; i < 80; i++) {
-    const a = (i * Math.PI) / 40,
-      b = ((i + 1) * Math.PI) / 40
-    const x = 63 * Math.cos(a),
-      z = 63 * Math.sin(a),
-      u = 63 * Math.cos(b),
-      v = 63 * Math.sin(b)
-    s.tri([x, -2, z], [u, -2, v], [x, 40, z], 'white')
-    s.tri([x, 40, z], [u, -2, v], [u, 40, v], 'white')
-  }
-  const pos = s.geometry().getAttribute('position').array
   const a = stones.getAttribute('position').array,
     b = temple.getAttribute('position').array
   const extra = sites.getAttribute('position').array
-  const points = new Float32Array(a.length + b.length + pos.length + extra.length)
-  points.set(extra, a.length + b.length + pos.length)
+  const points = new Float32Array(a.length + b.length + extra.length)
+  points.set(extra, a.length + b.length)
   points.set(a)
   points.set(b, a.length)
-  points.set(pos, a.length + b.length)
   return [points, Uint32Array.from({ length: points.length / 3 }, (_, i) => i)] as [
     Float32Array,
     Uint32Array,
   ]
 }
 
-export function Valley() {
+export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
   const density = useGame((s) => presets[s.quality].grass)
+  const groundRef = useRef<RapierCollider>(null!)
+  useEffect(() => {
+    const h = groundRef.current.handle
+    terrainHandles.add(h)
+    return () => {
+      terrainHandles.delete(h)
+    }
+  }, [terrainHandles])
   const landscape = useMemo(() => {
     const stones = rocks(),
       temple = ruins()
@@ -220,9 +214,8 @@ export function Valley() {
   )
   return (
     <>
-      <Horizon />
       <RigidBody type="fixed" colliders={false}>
-        <TrimeshCollider args={[vertices, triangles]} />
+        <TrimeshCollider ref={groundRef} args={[vertices, triangles]} />
         <TrimeshCollider args={landscape.obstacles} />
         <TrimeshCollider args={landscape.trees} collisionGroups={0x00010005} />
       </RigidBody>

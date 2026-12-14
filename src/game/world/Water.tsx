@@ -82,7 +82,12 @@ function lakeMesh(size: number) {
       1,
     ),
   )
-  const mesh = new Reflector(geo, { textureWidth: size, textureHeight: size, multisample: 0, shader })
+  const mesh = new Reflector(geo, {
+    textureWidth: size,
+    textureHeight: size,
+    multisample: 0,
+    shader,
+  })
   Object.assign((mesh.material as T.ShaderMaterial).uniforms, uniforms)
   mesh.rotation.x = -Math.PI / 2
   mesh.position.set(lake.x, lake.y, lake.z)
@@ -90,6 +95,7 @@ function lakeMesh(size: number) {
   let frame = 0
   // Retain the projection matrix with its texture between captures.
   mesh.onBeforeRender = function (...args) {
+    if (args[2].position.distanceToSquared(mesh.position) > 135 ** 2) return
     if (frame++ % (size > 512 ? 2 : 4) === 0) render.apply(mesh, args)
   }
   return mesh

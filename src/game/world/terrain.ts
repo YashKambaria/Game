@@ -1,7 +1,17 @@
+import { stitch } from './basin/stitch'
+import { basinGround, elevation, inPatch, paint } from './basin/field'
 import * as T from 'three'
 import { clamp, smooth } from '../../utils/math'
 
-import { valleyRadius as radius, forestWeight, pondRadius, sideTrail, riverX, riverY, riverWidth } from './region'
+import {
+  valleyRadius as radius,
+  forestWeight,
+  pondRadius,
+  sideTrail,
+  riverX,
+  riverY,
+  riverWidth,
+} from './region'
 const { sin, cos, hypot, exp } = Math
 export const lake = { x: 17, z: -10, y: -0.65 }
 export { arch, valleyRadius as radius } from './region'
@@ -14,7 +24,8 @@ export const trail = (z: number) =>
       2.65 * sin((z - 14) * -0.229) * smooth(-13, -7, z) +
       2.3 * smooth(14, 28, z)
     : -8 + 5 * sin((z + 13) * 0.14)
-export const pathDistance = (x: number, z: number) => Math.min(Math.abs(x - trail(z)), sideTrail(x, z))
+export const pathDistance = (x: number, z: number) =>
+  Math.min(Math.abs(x - trail(z)), sideTrail(x, z))
 function height(x: number, z: number) {
   const d = hypot(x, z)
   const pond = pondRadius(x, z)
@@ -33,7 +44,8 @@ function height(x: number, z: number) {
     0.38 * cos(z * 0.4 - x * 0.18) +
     0.12 * sin(z * 0.87) * cos(x * 0.76)
   const ridges =
-    smooth(46, 65, d) * (5 + 2 * sin(x * 0.21 + z * 0.14) + 1.5 * sin(z * 0.29)) + smooth(59, 62, d) * 6
+    smooth(46, 65, d) * (5 + 2 * sin(x * 0.21 + z * 0.14) + 1.5 * sin(z * 0.29)) +
+    smooth(59, 62, d) * 6
   const original =
     -0.99 -
     3.1 * (1 - smooth(0.44, 0.8, pond)) +
@@ -60,6 +72,7 @@ function height(x: number, z: number) {
 export function steepness(x: number, z: number) {
   return hypot(ground(x + 0.5, z) - ground(x - 0.5, z), ground(x, z + 0.5) - ground(x, z - 0.5))
 }
+const original: number[] = []
 const positions: number[] = [],
   indices: number[] = [],
   colors: number[] = []
@@ -69,27 +82,49 @@ for (let j = 0; j <= cells; j++) {
   for (let i = 0; i <= cells; i++) {
     const x = i * step - radius,
       z = j * step - radius,
-      y = height(x, z)
+      base = height(x, z)
+    original.push(base)
+    // Keep the centre intact. Grade the old backstop into north and south passes.
+    const rim = smooth(51, 68, Math.max(Math.abs(x), Math.abs(z)))
+    const lane = smooth(10, 2, Math.abs(x - (z < 0 ? -8 : 0))) * smooth(32, 44, Math.abs(z))
+    const pass = (z < 0 ? 2.9 : 2.6) + Math.max(0, Math.abs(z) - 35) * 0.226
+    const y = (base + (pass - base) * lane) * (1 - rim) + (rim ? elevation(x, z) * rim : 0)
     positions.push(x, y, z)
     const variety =
-      0.48 + 0.19 * sin(x * 0.47 + z * 0.28) + 0.18 * cos(z * 0.59) + 0.12 * sin(x * 1.59 + z * 1.13)
+      0.48 +
+      0.19 * sin(x * 0.47 + z * 0.28) +
+      0.18 * cos(z * 0.59) +
+      0.12 * sin(x * 1.59 + z * 1.13)
     grass.set('#619b49').lerp(new T.Color('#bed959'), variety)
     grass.lerp(new T.Color('#45865a'), smooth(21, 52, hypot(x, z)) * 0.79)
     grass.lerp(new T.Color('#ebce8c'), 1 - smooth(-0.59, -0.19, y))
     grass.lerp(new T.Color('#236754'), forestWeight(x, z) * 0.64)
-    const grade = hypot(height(x + 0.5, z) - height(x - 0.5, z), height(x, z + 0.5) - height(x, z - 0.5))
-    grass.lerp(new T.Color('#777876').lerp(new T.Color('#a69883'), variety), smooth(0.56, 1.22, grade))
+    const grade = hypot(
+      height(x + 0.5, z) - height(x - 0.5, z),
+      height(x, z + 0.5) - height(x, z - 0.5),
+    )
+    grass.lerp(
+      new T.Color('#777876').lerp(new T.Color('#a69883'), variety),
+      smooth(0.56, 1.22, grade),
+    )
     if (z < -28) grass.lerp(new T.Color('#b3a478'), 1 - smooth(2.3, 3.4, Math.abs(x - riverX(z))))
     const width = 1.36 + 0.16 * sin(z * 1.4) + 0.09 * cos(x * 3 + z * 3)
     grass.lerp(
       new T.Color('#cf994f').lerp(new T.Color('#ffdb92'), variety),
-      (1 - smooth(width - 0.42, width + 0.32, pathDistance(x, z))) * (1 - smooth(32, 45, Math.abs(z))),
+      (1 - smooth(width - 0.42, width + 0.32, pathDistance(x, z))) *
+        (1 - smooth(32, 45, Math.abs(z))),
     )
+    if (lane || rim) {
+      const [r, g, b] = paint(x, z, y, 1)
+      grass.lerp(new T.Color(r, g, b), Math.max(lane, rim))
+    }
     colors.push(grass.r, grass.g, grass.b)
     const a = j * stride + i
-    if (i < cells && j < cells) indices.push(a, a + stride, a + 1, a + 1, a + stride, a + stride + 1)
+    if (i < cells && j < cells)
+      indices.push(a, a + stride, a + 1, a + 1, a + stride, a + stride + 1)
   }
 }
+const sampleStrip = stitch(cells, positions, colors, indices)
 export const vertices = new Float32Array(positions)
 export const triangles = new Uint32Array(indices)
 export function groundGeometry() {
@@ -102,12 +137,29 @@ export function groundGeometry() {
 }
 // Barycentric interpolation across the same diagonal as the Rapier trimesh.
 export function ground(x: number, z: number) {
+  if (!inPatch(x, z)) return basinGround(x, z)
+  if (Math.max(Math.abs(x), Math.abs(z)) > radius) return sampleStrip(x, z)
+  return interpolate(x, z, false)
+}
+// Keep the ordering and eligibility of the original seed stream when grading exits.
+export const originalGround = (x: number, z: number) => interpolate(x, z, true)
+function interpolate(x: number, z: number, legacy: boolean) {
   const u = clamp((x + radius) / step, 0, cells - 0.0001),
     v = clamp((z + radius) / step, 0, cells - 0.0001)
   const i = Math.floor(u),
     j = Math.floor(v),
     a = u - i,
     b = v - j
+  if (legacy) {
+    const k = j * stride + i
+    return a + b <= 1
+      ? Math.fround(original[k]) * (1 - a - b) +
+          Math.fround(original[k + 1]) * a +
+          Math.fround(original[k + stride]) * b
+      : Math.fround(original[k + 1]) * (1 - b) +
+          Math.fround(original[k + stride]) * (1 - a) +
+          Math.fround(original[k + stride + 1]) * (a + b - 1)
+  }
   const k = (j * stride + i) * 3 + 1
   const s = stride * 3
   return a + b <= 1

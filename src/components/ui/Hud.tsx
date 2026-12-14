@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { climate, forecasts, type Weather } from '../../game/environment/climate'
-import { useDiscovery } from '../../game/world/discovery'
-import { region, locations } from '../../game/world/region'
+import { useDiscovery, locations } from '../../game/world/discovery'
 import { useGame } from '../../stores/game'
 import { presets, type Quality } from '../../config/game'
 import { FormHud, ShiftSettings } from './FormHud'
@@ -195,7 +194,7 @@ function Pause() {
         <h2>Game paused</h2>
         <details className="climate">
           <summary>
-            {region} · {Object.keys(seen).length} / {locations.length}
+            Verdant Basin · {Object.keys(seen).length} / {locations.length}
           </summary>
           {locations.map((site) => (
             <p key={site.id}>{seen[site.id] ? '◆ ' + site.name : '◇ Undiscovered'}</p>
@@ -250,7 +249,7 @@ function Pause() {
     </div>
   )
 }
-export function Hud({ title = region }: { title?: string }) {
+export function Hud({ title = 'Verdant Basin' }: { title?: string }) {
   const { paused, set, level, hp, energy, resources, xp, fps } = useGame()
   return (
     <div className="hud">

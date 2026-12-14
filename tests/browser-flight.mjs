@@ -93,6 +93,8 @@ try {
     console.log(label, result)
     return result.clips
   }
+  // Capture the total collider count after the spawn ring has finished attaching.
+  await p.waitForFunction(() => window.streaming?.().pending === 0)
   const initial = await read()
   for (const [n, clip] of [
     [1, 'jump'],

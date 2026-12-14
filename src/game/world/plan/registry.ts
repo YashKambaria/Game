@@ -1,3 +1,4 @@
+import { sites } from '../basin/routes.ts'
 import {
   fire,
   locations,
@@ -62,8 +63,27 @@ export const valley = subregion(
   2 * valleyRadius,
   'existing',
 )
+export const basin = subregion(
+  'basin',
+  'Verdant Basin',
+  'heartlands',
+  [0, 0],
+  targets.expansion,
+  'existing',
+)
 const existing = { subregion: valley.id, status: 'existing' } as const
 const landmarks: Landmark[] = [
+  ...sites.map(
+    ({ id, name, x, z, r, kind }): Landmark => ({
+      id,
+      name,
+      subregion: basin.id,
+      point: [x, z],
+      radius: r,
+      status: 'existing',
+      required: kind === 'perch' ? 'flight' : kind === 'tunnel' ? 'small-body' : undefined,
+    }),
+  ),
   ...locations.map(
     ({ id, name, x, z, r }): Landmark => ({ ...existing, id, name, point: [x, z], radius: r }),
   ),
@@ -109,7 +129,7 @@ export const world: World = {
   ],
   regions,
   landmarks,
-  subregions: [valley, subregion('rift', 'Twilight Rift', 'deep', ocean.anchor, 900)],
+  subregions: [valley, basin, subregion('rift', 'Twilight Rift', 'deep', ocean.anchor, 900)],
   connections: [
     ...lands.flatMap((l) => l.connections),
     { from: 'caldera', to: 'greenwood', kind: 'sea' },

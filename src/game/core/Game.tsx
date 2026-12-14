@@ -13,7 +13,7 @@ import { useGame } from '../../stores/game'
 
 for (const form of Object.values(species)) useGLTF.preload(form.asset, false, false)
 
-function Sun({ streamed }: { streamed: boolean }) {
+function Sun({ expanded }: { expanded: boolean }) {
   const size = useGame((s) => presets[s.quality].shadows)
   const light = useRef<T.DirectionalLight>(null!)
   const target = useMemo(() => new T.Object3D(), [])
@@ -23,7 +23,11 @@ function Sun({ streamed }: { streamed: boolean }) {
     const c = climate
     const fog = scene.fog as T.FogExp2
     fog.color.copy(c.fog)
-    fog.density = uniforms.uDensity.value * (streamed ? 0.48 : 1)
+    const distance = Math.hypot(camera.position.x, camera.position.z, camera.position.y)
+    const local = 1 - T.MathUtils.smoothstep(distance, 28, 112)
+    const altitude = T.MathUtils.smoothstep(camera.position.y, 12, 140)
+    fog.density =
+      uniforms.uDensity.value * (expanded ? 0.26 - 0.128 * altitude + 0.57 * local : 0.48)
     const el = document.getElementById('world-time')
     const label = clockText() + '  ·  ' + c.forecast
     if (el && el.textContent !== label) el.textContent = label
@@ -39,7 +43,7 @@ function Sun({ streamed }: { streamed: boolean }) {
     const snap = 44 / size
     target.position.set(
       Math.round(camera.position.x / snap) * snap,
-      streamed ? camera.position.y - 3 : 1,
+      camera.position.y - 3,
       Math.round(camera.position.z / snap) * snap,
     )
     light.current.position.copy(target.position).add(offset)
@@ -111,11 +115,11 @@ export function Game({
         powerPreference: 'high-performance',
         toneMapping: T.LinearToneMapping,
       }}
-      camera={{ fov: 52, near: 0.055, far: 340, position: [0, 4, 19] }}
+      camera={{ fov: 52, near: 0.055, far: surface.visit ? 1580 : 340, position: [0, 4, 19] }}
     >
       <color attach="background" args={['#bee7fa']} />
       <fogExp2 attach="fog" args={['#b5dded', 0.012]} />
-      <Sun streamed={!!surface.canStep} />
+      <Sun expanded={!!surface.visit} />
       {import.meta.env.DEV && <Counter />}
       <Suspense fallback={null}>
         <Physics paused={paused} timeStep={STEP} interpolate updatePriority={-50}>

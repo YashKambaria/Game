@@ -1,3 +1,4 @@
+import { BasinRelief, markers } from './BasinRelief'
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { randomStream } from '../utils/math'
 import { biomes, type Region, type Landmark } from '../game/world/plan/model'
@@ -80,7 +81,7 @@ const mountains = world.features
     </g>
   ))
 
-const views = ['Overview', 'World bounds', valley.name] as const
+const views = ['Overview', 'World bounds', 'Playable basin', valley.name] as const
 type View = (typeof views)[number]
 export function Atlas() {
   const [view, setView] = useState<View>('Overview')
@@ -100,18 +101,28 @@ export function Atlas() {
   }, [])
   const current = region(id)
   const local = view === valley.name
-  const bounds = local ? valley.bounds : view === 'Overview' ? overview : world.bounds
+  const wide = view === 'Playable basin'
+  const bounds = wide
+    ? world.expansion
+    : local
+      ? valley.bounds
+      : view === 'Overview'
+        ? overview
+        : world.bounds
   const [cx, cz] = center(bounds)
   const [width, height] = size
   const unit = Math.max(
     (bounds[2] - bounds[0]) / Math.max(100, width - 110),
     (bounds[3] - bounds[1]) / Math.max(100, height - 124),
   )
-  const grid = local ? targets.chunk : 2000
-  const scale = local ? 20 : 5000
+  const grid = local || wide ? targets.chunk : 2000
+  const scale = wide ? 250 : local ? 20 : 5000
 
   function switchView(next: View) {
-    if (next === valley.name) select(valley.region)
+    if (next === valley.name || next === 'Playable basin') {
+      select(valley.region)
+      setSite(next === valley.name ? sites[0] : markers[0])
+    }
     setView(next)
   }
   return (
@@ -194,7 +205,14 @@ export function Atlas() {
                 <path d="M-203 -141L0 -490 215 -118 61 -190 -54 -70 -111 -178Z" fill="#f5f1db" />
               </g>
             </defs>
-            {local ? (
+            {wide ? (
+              <BasinRelief
+                unit={unit}
+                site={site}
+                setSite={setSite}
+                open={() => switchView(valley.name)}
+              />
+            ) : local ? (
               <SurveyLayer {...{ site, setSite, unit }} />
             ) : (
               <Geography {...{ current, select, switchView, routes, names, unit, width }} />
@@ -209,9 +227,9 @@ export function Atlas() {
           </div>
           <div className="scale">
             <span style={{ width: scale / unit }} />
-            {local ? '20 m' : '5 km'}
+            {wide ? '250 m' : local ? '20 m' : '5 km'}
           </div>
-          {!local && (
+          {!wide && !local && (
             <div className="layers">
               <label>
                 <input type="checkbox" checked={routes} onChange={() => setRoutes(!routes)} />
@@ -224,7 +242,9 @@ export function Atlas() {
             </div>
           )}
         </div>
-        <Inspector {...{ local, site, setSite, current, select, switchView }} />
+        <Inspector
+          {...{ wide, local: local || wide, site, setSite, current, select, switchView }}
+        />
       </div>
       <footer>
         <span>
@@ -232,7 +252,7 @@ export function Atlas() {
           {world.regions.length} regions
         </span>
         <span>
-          {targets.world / 1000} km square · {targets.chunk} m planning grid
+          {targets.world / 1000} km square · {targets.chunk} m grid
         </span>
       </footer>
     </main>
@@ -365,13 +385,7 @@ function Geography({
             </text>
           ))}
       </g>
-      <rect
-        {...box(world.expansion)}
-        fill="none"
-        stroke="#ffeac2"
-        strokeWidth={unit * 1.2}
-        strokeDasharray={unit * 3}
-      />
+      <rect {...box(world.expansion)} fill="#75ffba55" stroke="#87ffcf" strokeWidth={unit * 1.2} />
       <rect {...box(valley.bounds)} fill="#65ffcc" />
       <g
         className="pin"
@@ -438,20 +452,22 @@ function SurveyLayer({ site, setSite, unit }: Survey & { unit: number }) {
 }
 
 function Inspector({
+  wide,
   local,
   site,
   setSite,
   current,
   select,
   switchView,
-}: Survey & Selection & { local: boolean }) {
+}: Survey & Selection & { local: boolean; wide: boolean }) {
   const id = current.id
+  const options = wide ? markers : sites
   return (
     <aside>
       <small>
         {parent(current).name} / {local ? current.name : 'Region'}
       </small>
-      <h2>{local ? valley.name : current.name}</h2>
+      <h2>{wide ? 'Playable basin' : local ? valley.name : current.name}</h2>
       <div className={'status ' + (local ? valley.status : current.status)}>
         {local ? valley.status : current.status}
       </div>
@@ -460,9 +476,9 @@ function Inspector({
           <select
             aria-label="Landmark"
             value={site.id}
-            onChange={(e) => setSite(sites.find((p) => p.id === e.target.value)!)}
+            onChange={(e) => setSite(options.find((p) => p.id === e.target.value)!)}
           >
-            {sites.map((p) => (
+            {options.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
@@ -481,12 +497,21 @@ function Inspector({
           </dl>
           <h3>Terrain footprint</h3>
           <p>
-            {valley.bounds[2] - valley.bounds[0]} m square • {targets.chunk} m grid
+            {wide ? targets.expansion : valley.bounds[2] - valley.bounds[0]} m square •{' '}
+            {targets.chunk} m grid
           </p>
-          <p>
-            Dashed circles show discovery radii. Gold markers indicate ability hints. The cross
-            marks the grid origin. Relief samples the current terrain. Water edges are approximate.
-          </p>
+          {wide ? (
+            <p>
+              EV opens Emerald Valley. Gold lines trace paths. Amber markers indicate traversal
+              opportunities. Relief follows the live height field and water levels.
+            </p>
+          ) : (
+            <p>
+              Dashed circles show discovery radii. Gold markers indicate ability hints. The cross
+              marks the grid origin. Relief samples the current terrain. Water edges are
+              approximate.
+            </p>
+          )}
           <button onClick={() => switchView('Overview')}>← World overview</button>
         </>
       ) : (
@@ -549,7 +574,7 @@ function Inspector({
             <span>▲ Range</span>
             <span>∿ River</span>
             <span>┄ Route</span>
-            <span>□ {targets.expansion / 1000} km target</span>
+            <span>□ {targets.expansion / 1000} km playable</span>
           </div>
           <details>
             <summary>Biome colours</summary>

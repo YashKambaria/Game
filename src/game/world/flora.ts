@@ -1,9 +1,11 @@
 import { randomStream } from '../../utils/math'
 import { forestWeight, reserved, pondRadius } from './region'
-import { ground, pathDistance, steepness } from './terrain'
+import { ground as placedHeight, originalGround as ground, pathDistance } from './terrain'
 import { Shapes, type Point } from './shapes'
 
 const { sin, cos, hypot, PI } = Math
+const steepness = (x: number, z: number) =>
+  hypot(ground(x + 0.5, z) - ground(x - 0.5, z), ground(x, z + 0.5) - ground(x, z - 0.5))
 export { tree, shrub, tuft, flowers } from './plants'
 export type Instance = { x: number; y: number; z: number; size: number; angle: number }
 export const grove: Instance[][] = [[], [], [], []]
@@ -12,7 +14,7 @@ export const bushes: Instance[] = [],
   blooms: Instance[][] = [[], [], []]
 const rand = randomStream(781)
 function place(list: Instance[], x: number, z: number, size: number) {
-  list.push({ x, y: ground(x, z), z, size, angle: rand() * PI * 2 })
+  list.push({ x, y: placedHeight(x, z), z, size, angle: rand() * PI * 2 })
 }
 const landmarks = [
   [-7.96, 10.2, 1.09, 2],
@@ -56,6 +58,15 @@ for (let i = 0; i < 1250; i++) {
   const k = rand() < 0.84 - 0.55 * forestWeight(x, z) ? Number(rand() < 0.5) : rand() < 0.76 ? 2 : 3
   place(grove[k], x, z, (0.63 + rand() * 0.9) * (z < -21 ? 0.77 : 1))
 }
+// Move only trees over the new through paths after the seeded spacing pass.
+for (const group of grove)
+  for (const t of group) {
+    const mid = t.z > 24 ? 0 : t.z < -28 ? -8 : Infinity
+    if (Math.abs(t.x - mid) < 3.2) {
+      t.x = mid + Math.sign(t.x - mid) * 4.85
+      t.y = placedHeight(t.x, t.z)
+    }
+  }
 // Keep the uphill side of the ridge path clear even below overhanging crowns.
 grove.forEach((items, i) => {
   grove[i] = items.filter((t) => t.x < 22 || pathDistance(t.x, t.z) > 4.9)

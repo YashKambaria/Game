@@ -163,8 +163,8 @@ export class Scheduler<T extends Resource = Resource> {
     this.active = best
     best.stage = 'generating'
     best.ticket = ++this.ticket
-    const { size, seed } = this.config
-    this.port.send({ cell: best.cell, size, seed, ticket: best.ticket })
+    const { size, seed, basin } = this.config
+    this.port.send({ cell: best.cell, size, seed, basin, ticket: best.ticket })
   }
   get pending() {
     return this.queued + Number(!!this.active) + Number(!!this.prepared)

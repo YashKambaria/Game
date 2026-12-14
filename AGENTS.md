@@ -60,7 +60,7 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 ## Phase 5.5A · World masterplan
 
 - Read the [world architecture guide](docs/world/README.md). Preserve the existing Emerald Valley mesh, placement streams, six discovery IDs and save key. Keep anchors in `region.ts`. The playable valley is the `emerald` subregion of `aetheria/heartlands`.
-- Add planned geography under `src/game/world/plan/`. Keep stable IDs, reversed shared polygon edges and explicit travel links. Use global metre coordinates and separate signed chunk addresses. The 128 m grid also addresses streamed terrain. Expansion envelopes remain design targets.
+- Add planned geography under `src/game/world/plan/`. Keep stable IDs, reversed shared polygon edges and explicit travel links. Use global metre coordinates and separate signed chunk addresses. The 128 m grid also addresses streamed terrain. The first expansion is live. Larger envelopes remain design targets.
 - Keep `/world` behind Vite DEV and derive the atlas from the registry. Run `npm test`, the [atlas browser checks](docs/world/README.md#verification) and a production build. Verify a registry-only change leaves gameplay and discoveries intact.
 
 ## Phase 5.5B · Streaming range
@@ -69,3 +69,9 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 - In `src/game/world/stream/`, sample global heights with a halo. Keep every perimeter vertex at each LOD, the fine collision diagonal and one owner per plant. Transfer worker buffers and update scene resources outside React. Bound live tiles, pending work and telemetry.
 - Protect the full player footprint until Rapier has stepped with all required tiles. Accept cross-tile landing probes only for registered ground. Release collider handles, instances and geometry on eviction. Dispose shared assets on range teardown.
 - Follow the [browser checks](docs/world/README.md#verification). Repeat edge crossings, delayed loading, flight, signed world limits and cold returns. Compare resource counts at the same location and include sample durations and percentiles.
+
+## Phase 5.5C · Verdant Basin
+
+- The normal route uses `Emerald.tsx` and shared `stream/Field.tsx`. Keep the six valley IDs, original placement seed and save key. The 136 m core joins four cut tiles at ±72 m via `basin/stitch.ts`. Change rendering, probes and collision together. Preserve both exit lanes.
+- Author outer sites, rivers, paths and forest masks in `basin/routes.ts`. Use globally unique IDs. Update graded pads in `field.ts`, exclusions in `populate.ts` and solid geometry in `architecture.ts`. Keep one owning tile per structure and its full footprint inside the physics margin. Recheck dry landing clearance, wading fences and both bridges.
+- The registry, discoveries and developer atlas share the site records. Keep the horizon visual only. Use **B** in development to inspect the streaming window. Follow the [verification guide](docs/world/README.md#verification), including `tests/browser-basin.mjs`, alongside the independent range tests. Compare resources after the same return path with work drained.

@@ -1,10 +1,36 @@
-# World architecture · Phases 5.5A–B
+# World architecture · Phases 5.5A–C
 
 Run `npm run dev` and open **/world** on the Vite URL. Select a coloured region or use the menu to inspect its climate, seed, borders and connections. Toggle names and routes, switch to **World bounds** to see the entire envelope, or click the emerald marker for a [local survey](valley.png). The atlas is a development tool. It neither mounts the player nor writes discoveries.
 
 ![Registry-derived world atlas with the Verdant Basin selected](atlas.png)
 
-The green diamond is enlarged for legibility. Emerald Valley remains the only authored playable area. The outline of its 136 m square includes the inaccessible rim. The dashed square around it is the first expansion target. Dashed links show travel intent between anchors, without specifying navigable paths. Coastlines and rivers are planning sketches. The valley survey samples the existing ground triangles on demand, with approximate water edges, trigger radii and a chunk grid.
+The green square marks the playable basin. The diamond marks Emerald Valley. Dashed links between regions show proposed travel routes. The overview's coastlines and rivers are planning sketches. Choose **Playable basin** to sample today's outer terrain, vegetation masks and water levels on a 4 m grid. Select a site to inspect its ID, position, discovery radius and ability hint. Click EV for the separate, finer valley survey.
+
+## Playable Verdant Basin
+
+[![Basin relief with roads, crossings and 17 new locations](basin.png)](basin.png)
+
+The normal game at `/` streams a 2,000 × 2,000 m footprint in Aetheria's Heartlands. The original `emerald` subregion stays at the centre of the larger `basin` footprint. The two sets of discovery IDs are disjoint. The square spans 16 × 16 possible 128 m cells. Full cells extend to ±1,024 m. The physical perimeter at X/Z ±997 m leaves **1,994 × 1,994 m** between walls, with body clearance, terrain and deep water further constraining travel. The absolute flight ceiling is Y 205 m.
+
+### Routes and discoveries
+
+| Area | New destinations |
+| --- | --- |
+| Southern grasslands | Waystone Meadow, Court of the Sun, Westwatch, The Honeyfields |
+| Western forests | Amber Hollow, Elderwood Circle, Moonstone Cavern |
+| Northern highlands | The Lost Colonnade, Ravensong Falls, Stormglass Aerie, Crown of Winds, Veilwater Cascades |
+| River, lake and wetland | Silverflow Arch, Lake Mirrorglass, Haven of Stars, Sedge Crossing, Reedlight Sanctuary |
+
+The north trail starts at X −8 beyond the shrine. The south trail follows X 0 from camp. Wolf scent leads from the north pass to Amber Hollow and from Elderwood Circle to Moonstone Cavern. The Rabbit passage has 1.02 m width and 0.58 m headroom. The mountain platforms rise 13.4 m above their shelves. A discovery checks horizontal proximity while grounded, so it records a visit even at the base of a platform. No rewards or progression are attached.
+
+### Joining the valley to the stream
+
+- `terrain.ts` keeps the valley lattice and original placement eligibility. It grades the old rim from 51 m outward and cuts two paths from 32 m. `stitch.ts` joins 224 fine intervals to 72 two-metre intervals per side. Rendering, Rapier and strip probes use the same 1,184 triangles. The four central chunks omit the square inside ±72 m. They retain fine indices at every distance.
+- `basin/routes.ts` owns stable site records, path segments, forest masks and drainage. `field.ts` combines broad folds, ridges, wetland and shoreline masks with graded paths and level structure pads. Two northern streams drop over a 24 m shelf and feed Lake Mirrorglass at Y 4. The outlet runs southeast towards Silverfen. The original Crystal Lake and waterfall retain their own water geometry.
+- `populate.ts` samples vegetation and rocks by slope, moisture, elevation and local seed. It reserves roads and landmarks. It derives water triangles and wading fences at 0.47 m depth from the fine bed. `current.ts` shades water using depth, flow, sky, weather and fog. The original lake reflector stops refreshing beyond 135 m.
+- Each site belongs to the cell containing its anchor. `architecture.ts` batches nearby rocks and structures into shared render and collision geometry. The 68 m jetty is the longest extension from an anchor and fits the 102.4 m physics radius. Static tree hulls and wading fences retain their own query groups. Assets are original procedural geometry with no remote downloads.
+- The normal game uses the scheduler below with **384 m rendering, 102.4 m physics, 53.76 m simulation** and a two-second prediction window. The resident core permits immediate movement inside ±64 m. Outside it the normal collision gate applies. Presets adjust vegetation, shadow and particle detail. **B** toggles the grid and diagnostics in development.
+- A second worker builds coarse relief at 16 m spacing out to ±1,920 m. The main thread removes matching index ranges as cells arrive and restores them on eviction. The far plane is 1,580 m. Height-dependent fog, simplified distant water and terrain silhouettes extend the view beyond the detailed stream. Distant scenery has no collision.
 
 ## Measured baseline
 
@@ -70,12 +96,12 @@ Launch the development game at `/stream`. Press Escape, enable **Unlock all form
 
 ### Ownership and data flow
 
-- **World adapter.** Both routes mount the same Game, Player, Rapier motor, camera and form engine. The injected `PlaySurface` supplies ground, water, flight rules and optional restrictions, visits and support checks. The resident `Emerald.tsx` adapter owns the original Valley, creatures, discoveries and den rules. The isolated sample uses rolling pine hills with no water or discovery writes. The production entry excludes the range and worker.
+- **World adapter.** Both routes mount the same Game, Player, Rapier motor, camera and form engine. The injected `PlaySurface` supplies ground, water, flight rules and optional restrictions, visits and support checks. The resident `Emerald.tsx` adapter owns the original Valley, creatures, discoveries and den rules. The isolated sample uses rolling pine hills with no water or discovery writes. Production includes the terrain and relief workers. The test route and diagnostics stay in development.
 - **Coordinates.** `plan/coordinates.ts` uses floor division and half-open cells. X/Z (−0.1, 0) belongs to `-1,0`. Mesh vertices stay local to a translated cell. In Float32, adjacent values at ±15,000 m are 0.9765625 mm apart, below the 14 mm player skin. The envelope tests include real movement near both X limits. Keep global metres for now and revisit rebasing for larger distances or finer interactions.
-- **Generation.** `generate.ts` samples a continuous global height field on a 64 × 64 grid of quads per tile. A one-sample halo gives matching central-difference normals and surface colours. The ground probe and fine collision mesh use the same rounded vertices and diagonal. Separate per-cell seed streams place pines and grass, with half-open root ownership, a tree inset and a seeded order for thinning. The module worker transfers five typed buffers per result.
+- **Generation.** `generate.ts` samples a continuous global height field on a 64 × 64 grid of quads per tile. A one-sample halo gives matching central-difference normals and surface colours. The ground probe and fine collision mesh use the same rounded vertices and diagonal. Separate per-cell seed streams place pines and grass, with half-open root ownership, a tree inset and a seeded order for thinning. The worker transfers typed buffers directly. The range uses five buffers and the basin adds the regional layers.
 - **Detail.** Shared index patterns with strides 1, 2 and 4 draw 8,192, 2,424 or 824 terrain triangles. Coarse boundary cells fan out to every fine edge vertex, including corners. Neighbours can switch independently. Distance thresholds of 100 and 190 m have 12 m hysteresis. Physics demand forces full detail. Instanced pines simplify and thin to 70% and 35%. Nearby grass uses preset density and only simulated cells advance sway. Three.js culls the batches.
 - **Scheduling.** `scheduler.ts` tracks queued → generating → prepared → resident → retiring. A fresh priority window replaces obsolete demand after 4 m of travel or a velocity change above 3 m/s. The nearest 64 requested cells bound the working set. One outstanding ticket and one result slot limit worker backpressure. Late replies cannot reattach retired cells. The main thread attaches at most one cell and activates at most one cell's physics per frame.
-- **Radii.** Measure from the player to the nearest point of a tile. Render within 307.2 m, activate physics within 102.4 m and simulate within 48.64 m. Retain a 15.36 m band to limit churn. Include the predicted position for rendering and physics using two seconds of filtered velocity capped at 30 m/s. This adds up to 60 m in front without sacrificing rear coverage. Configure ratios and lookahead in `StreamLab.tsx`.
+- **Range radii.** Measure from the player to the nearest point of a tile. Render within 307.2 m, activate physics within 102.4 m and simulate within 48.64 m. Retain a 15.36 m band to limit churn. Include the predicted position for rendering and physics using two seconds of filtered velocity capped at 30 m/s. This adds up to 60 m in front without sacrificing rear coverage. Configure ratios and lookahead in `StreamLab.tsx`.
 - **Safety.** Rapier steps at 60 Hz. The motor holds its pose until every cell within ±2 m on both axes has stepped with its ground and forest colliders. This covers corners, collider radius and up to 0.5 m travel in a tick. Two landing probes may hit different handles only when both belong to the live ground set. Trees and walls stay excluded. Removing terrain also unregisters its handle.
 - **Lifetime.** Eviction detaches the scene group and disposes private geometry, instance buffers, grid and colliders. The range shares materials and plant geometry until teardown, then terminates the worker and removes listeners. No inactive terrain cache survives eviction. A worker error is displayed and the safety gate stays closed where support is missing. Reload to restart the worker.
 
@@ -85,21 +111,40 @@ The panel refreshes at 5 Hz. In its 7 × 7 window, blue means resident, green me
 
 In the development console, `window.streaming()` reports current demand, holds, evictions, LOD counts and rolling samples (up to 240 per metric). Times are milliseconds. Generation is worker computation. Round trip adds dispatch and transfer. Uploads measure main-thread attachment/update work on installation frames, including Rapier, excluding GPU completion. The frame window excludes paused updates.
 
-### Integration limits
+### Current limitations
 
-The sample tests streaming independently of Emerald Valley. Before joining them, stitch the valley's 136/224 m perimeter to the outer lattice without resampling its interior. Resolve the backstop, water, flight radius, horizon and scatter exclusions together. The sample uses discrete LOD changes and simple vegetation simulation. Sparse edits, full regional recipes, persistent simulation and an authored transition into the valley remain future work.
+The test range remains independent. The basin's cutout, join and two-metre lattice assume the current 128 m cells. Update all three together before changing cell width. Distant foliage and water change detail in steps. The coarse relief omits props and minor trails. Some slopes require a detour. Water is limited to wading. Only discovery timestamps persist across sessions.
 
 ## Verification
 
 Run `npm test`, `npm run verify:creatures` and `npm run build`. Start Vite development and preview servers in separate terminals. With local Chrome and the [isolated Playwright setup](../shifting/README.md#repeat-verification), use the actual server URLs in place of the examples below.
 
 ```sh
-cp tests/browser-world.mjs tests/browser-stream.mjs "$QA/"
+cp tests/browser-world.mjs tests/browser-stream.mjs tests/browser-basin.mjs "$QA/"
+GAME_URL=http://127.0.0.1:5173 BASIN_CROSSING=1 node "$QA/browser-basin.mjs"
 GAME_URL=http://127.0.0.1:5173 PREVIEW_URL=http://127.0.0.1:4173 node "$QA/browser-stream.mjs"
 GAME_URL=http://127.0.0.1:5173 PREVIEW_URL=http://127.0.0.1:4173 node "$QA/browser-world.mjs"
 ```
 
-Set `STREAM_GALLERY` to a directory for the range screenshots. Set `WORLD_GALLERY` to an output directory to capture both atlas views. The browser test checks the region selector, route layer, labels, bounds, local survey and absence of discovery writes or GLB downloads in the atlas. With a preview URL it also verifies that the same path serves the game in production.
+Set `BASIN_GALLERY` to save gameplay captures. Omit `BASIN_CROSSING` to skip the longer west-to-east glide. Set `STREAM_GALLERY` to a directory for the range screenshots. Set `WORLD_GALLERY` to an output directory to capture all three atlas views. The browser test checks the region selector, route layer, labels, bounds, local survey and absence of discovery writes or GLB downloads in the atlas. With a preview URL it also verifies that the same path serves the game in production.
+
+### Phase 5.5C results
+
+The normal game ran in local headless Chrome at 1440 × 900 on High. Measurements use animation-frame timestamps after initial loading. Peak calls are sampled from the renderer at 5 Hz. These are local samples with a 60 Hz display limit. The long flight and shorter gameplay suite ran separately. Relocations set up isolated scenarios and are excluded from the flight and sprint timings.
+
+| Input sequence | Seconds | FPS | p95 / p99 ms | Peak m/s | Peak calls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Camp to Waystone Meadow, sprint | 21.07 | 60 | 16.7 / 16.8 | 6.81 | 191 |
+| Eagle launch and ascent to Y 144 | 17.78 | 60 | 16.7 / 16.8 | 14.26 | 186 |
+| Dive north over the pass | 5.90 | 60 | 16.7 / 16.8 | 29.53 | 101 |
+| Western forest to eastern foothills, climb, glide and land | 119.30 | 60 | 16.7 / 16.8 | 16.86 | 117 |
+
+- The uninterrupted flight covered 1,225 m along Z −262 from X −786 to +439, reaching Y 182. The sprint and both flights added zero collision waits. Forced relocations did trigger the safety gate. The longer flight session ended with 139 attachments, 97 evictions and 42 tiles. Worker compute p95 was 14.0 ms and attachment/update p95 was 6.5 ms.
+- Cold start was less smooth. Across the first 40 spawn tiles, generation p50/p95 was 5.9/13.8 ms and attachment p95 was 3.2 ms. A worker round trip peaked at 282.5 ms. The initial 46 frame intervals included a 183.9 ms spike. The first ring builds alongside resident valley startup. These samples cannot isolate GPU compilation from other startup costs.
+- Three rounds of eight cold visits attached 1,097 cells and evicted 1,055 including prior play. Every settled return retained 42 tiles (12.23 MiB of tile arrays), four physics and four simulation tiles, 22 colliders including one player, 94 geometries, 54 programs and ten textures. Post-GC JS heap was 35.09, 35.13 and 35.13 MiB. Final 240 worker builds measured 4.7/5.8 ms p50/p95. These checks do not establish long-term GPU or WASM memory usage.
+- All 54 Node tests, 45 clip checks and the production build passed. A full sweep of 256 generated cells found finite buffers. Compared with `108578f`, all 11,025 central vertex heights within ±32 m matched. Seven of 236 valley trees moved to clear exits. Original brush, flower and grass counts were retained.
+- Chrome checked both valley exits, the lake pier, stone arch and timber bridge, Rabbit passage and blocked growth, Wolf scent, eagle landings including Crown of Winds at Y 133.4, all four forms, 108 shifts, six original discoveries, new discovery persistence, climate, camera, studio, atlas and the independent range. Production reached Waystone Meadow from camp with development controls absent. The existing Rapier initialization and Vite size advisories remain.
+- [Ground capture](crossing.jpg) · [Flight capture](overlook.jpg) · [Playable basin survey](basin.png)
 
 ### Phase 5.5B results
 

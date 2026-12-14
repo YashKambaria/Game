@@ -14,6 +14,7 @@ export function rocks() {
     const height = size * (0.6 + rand() * 0.74)
     const rotation: Point = [rand() * 0.48, rand() * 6, rand() * 0.4]
     if (Math.abs(x + 32) < 3 + size && z > -4.5 - size && z < 3.6 + size) return
+    if ((z > 23 && Math.abs(x) < size + 2.4) || (z < -28 && Math.abs(x + 8) < size + 2.4)) return
     s.clump([x, ground(x, z) + size * 0.11, z], [size, height, size * 0.87], color, 0, rotation)
   }
   for (const [x, z, w] of [

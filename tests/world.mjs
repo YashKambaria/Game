@@ -107,7 +107,9 @@ test('Emerald Valley keeps its footprint, landmark IDs, coordinates and discover
   assert.deepEqual(valley.bounds, [-68, -68, 68, 68])
   assert(corners(world.expansion).every((p) => regionAt(p)?.id === 'heartlands'))
   assert.deepEqual(
-    landmarks.filter((p) => p.radius).map((p) => [p.id, ...p.point, p.radius]),
+    landmarks
+      .filter((p) => p.subregion === valley.id && p.radius)
+      .map((p) => [p.id, ...p.point, p.radius]),
     [
       ['clearing', 0, 14, 6.6],
       ['forest', -29, 6, 12],

@@ -11,6 +11,16 @@ import {
 } from '../src/game/world/stream/generate.ts'
 import { Scheduler, demandAt } from '../src/game/world/stream/scheduler.ts'
 
+import {
+  basinGround,
+  elevation,
+  inset,
+  inPatch,
+  waterLevel,
+} from '../src/game/world/basin/field.ts'
+import { stitch } from '../src/game/world/basin/stitch.ts'
+import { sites, silverflow, brook, outlet } from '../src/game/world/basin/routes.ts'
+
 const size = targets.chunk
 const policy = {
   size,
@@ -242,4 +252,82 @@ test('bounded active set and exactly-once disposal over long traversals, reversa
   h.flush()
   h.step()
   assert(h.s.supported(0, 0))
+})
+
+const basinRecipe = { ...policy, limit: world.expansion[2], basin: true }
+
+test('the four central chunks leave just one opening for Emerald Valley and its join', () => {
+  let area = 0
+  for (const x of [-1, 0])
+    for (const z of [-1, 0]) {
+      const t = generate([x, z], basinRecipe)
+      assert(t.cut)
+      for (let k = 0; k < t.cut.length; k += 3) {
+        const [a, b, c] = t.cut.slice(k, k + 3)
+        const at = (axis) =>
+          (t.positions[3 * a + axis] + t.positions[3 * b + axis] + t.positions[3 * c + axis]) / 3
+        const u = x * size + at(0),
+          v = z * size + at(2)
+        assert(!inPatch(u, v))
+        assert(Math.abs(basinGround(u, v) - at(1)) < 1e-5)
+        area += (size / n) ** 2 / 2
+      }
+      for (const items of [t.trees, t.oaks, t.rocks, t.grass, t.reeds, t.blooms]) {
+        for (let k = 0; k < items.length; k += 5)
+          assert(!inPatch(x * size + items[k], z * size + items[k + 2]))
+      }
+    }
+  assert.equal(area, 4 * (size ** 2 - inset ** 2))
+})
+test('all strip triangles have upward winding, cover the join and match ground probes', () => {
+  const vertices = [],
+    indices = []
+  for (let j = 0; j <= 224; j++)
+    for (let i = 0; i <= 224; i++) vertices.push((i * 136) / 224 - 68, 9, (j * 136) / 224 - 68)
+  const sample = stitch(224, vertices, [], indices)
+  let area = 0
+  for (let i = 0; i < indices.length; i += 3) {
+    const [a, b, c] = indices.slice(i, i + 3).map((v) => v * 3)
+    const twice =
+      (vertices[b + 2] - vertices[a + 2]) * (vertices[c] - vertices[a]) -
+      (vertices[c + 2] - vertices[a + 2]) * (vertices[b] - vertices[a])
+    assert(twice > 0)
+    area += twice / 2
+    const at = (k) => (vertices[a + k] + vertices[b + k] + vertices[c + k]) / 3
+    assert(Math.abs(sample(at(0), at(2)) - at(1)) < 1e-6)
+  }
+  assert(Math.abs(area - 4 * (inset ** 2 - 68 ** 2)) < 1e-6)
+  for (let k = 225 * 225 * 3; k < vertices.length; k += 3)
+    assert.equal(Math.fround(vertices[k + 1]), basinGround(vertices[k], vertices[k + 2]))
+})
+test('basin tile regeneration reproduces ecology, water, shore collision and signed edges', () => {
+  const t = generate([1, 0], basinRecipe)
+  assert(t.fence.length && t.water.length && t.reeds.length)
+  assert.deepEqual(t, generate([1, 0], basinRecipe))
+  const a = generate([-1, -1], basinRecipe),
+    b = generate([0, -1], basinRecipe)
+  for (let i = 0; i <= n; i++) {
+    const k = i * stride * 3
+    for (const attr of ['colors', 'normals'])
+      assert.deepEqual(a[attr].slice(k + 3 * n, k + 3 * n + 3), b[attr].slice(k, k + 3))
+    assert.equal(a.positions[k + 3 * n + 1], b.positions[k + 1])
+  }
+})
+test('both tributaries descend over the shelf and feed a continuous lake and outlet', () => {
+  for (const river of [silverflow, brook]) {
+    for (let z = -1000; z <= -52; z += 2) assert(elevation(river(z), z) < waterLevel(river(z), z))
+    assert(waterLevel(river(-580), -580) - waterLevel(river(-576), -576) >= 24)
+  }
+  for (let x = 480; x <= 1000; x += 2) assert(elevation(x, outlet(x)) < waterLevel(x, outlet(x)))
+})
+test('discoveries map one-to-one to stable basin landmarks within the playable limits', () => {
+  const points = world.landmarks.filter((p) => p.subregion === 'basin')
+  assert.equal(points.length, 17)
+  for (const s of sites) {
+    const p = points.find((p) => p.id === s.id)
+    assert.deepEqual(p.point, [s.x, s.z])
+    assert.equal(p.radius, s.r)
+    assert.equal(p.status, 'existing')
+    assert(Math.max(Math.abs(s.x), Math.abs(s.z)) + s.r < basinRecipe.limit - 3)
+  }
 })

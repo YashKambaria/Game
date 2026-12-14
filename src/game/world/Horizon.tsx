@@ -72,7 +72,10 @@ const skyFragment = `
     #include <colorspace_fragment>
   }`
 
-export function Horizon({ follow = false }: { follow?: boolean } = {}) {
+export function Horizon({
+  follow = false,
+  expanded = false,
+}: { expanded?: boolean; follow?: boolean } = {}) {
   const cloudsRef = useRef<T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>>(null!)
   const sky = useRef<T.Group>(null!)
   useFrame(({ camera }) => {
@@ -103,7 +106,7 @@ export function Horizon({ follow = false }: { follow?: boolean } = {}) {
           fragmentShader={skyFragment}
         />
       </mesh>
-      <mesh ref={cloudsRef} geometry={vapor}>
+      <mesh ref={cloudsRef} scale={expanded ? 4.4 : 1} geometry={vapor}>
         <meshLambertMaterial fog={false} vertexColors emissive="#7991aa" />
       </mesh>
       {peaks && (

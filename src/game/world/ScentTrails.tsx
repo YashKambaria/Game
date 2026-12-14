@@ -37,6 +37,29 @@ export const scents = [
       [-36, 13.2],
     ],
   },
+  {
+    color: '#ffc44c',
+    path: [
+      [-8, -67],
+      [-8, -94],
+      [-51, -124],
+      [-113, -115],
+      [-152, -82],
+      [-182, -95],
+    ],
+  },
+  {
+    color: '#59ffeb',
+    path: [
+      [-493, 83],
+      [-534, 65],
+      [-610, 26],
+      [-635, -7],
+      [-680, -171],
+      [-744, -234],
+      [-786, -262],
+    ],
+  },
 ]
 function makeTrails(ground: Surface['ground']) {
   const points: number[] = [],
@@ -57,14 +80,14 @@ function makeTrails(ground: Surface['ground']) {
       seeds.push(t, end ? 1 : 0, rand())
     }
   }
-  // Interleave both trails so each density tier preserves both paths.
+  // Interleave all trails so each density tier preserves both paths.
   const geometry = new T.BufferGeometry()
   for (const [key, data] of Object.entries({ position: points, color: colors, seed: seeds })) {
     const array = new Float32Array(data.length)
     for (let i = 0; i < 600; i++)
-      for (let k = 0; k < 2; k++) {
+      for (let k = 0; k < scents.length; k++) {
         const j = (i + 600 * k) * 3
-        array.set(data.slice(j, j + 3), i * 6 + k * 3)
+        array.set(data.slice(j, j + 3), (i * scents.length + k) * 3)
       }
     geometry.setAttribute(key, new T.BufferAttribute(array, 3))
   }
@@ -90,7 +113,9 @@ export function ScentTrails({
     live.fade.value = Math.min(1, m.scent * 2)
     g.setDrawRange(
       0,
-      Math.round(1200 * presets[state.quality].particles * (state.reduced ? 0.5 : 1)),
+      Math.round(
+        600 * scents.length * presets[state.quality].particles * (state.reduced ? 0.5 : 1),
+      ),
     )
   })
   return (
