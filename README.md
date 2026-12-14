@@ -50,6 +50,10 @@ npm run dev
 
 Open the local address printed by Vite, usually [localhost:5173](http://localhost:5173). Click the landscape to capture the pointer. You can move before capturing it.
 
+## World planning · Phase 5.5A
+
+Open `/world` on the development server to inspect the [world atlas](docs/world/atlas.png), regional connections and [Emerald Valley survey](docs/world/valley.png). The [architecture guide](docs/world/README.md) covers the geography registry, measurements and Phase 5.5B streaming plan. The playable terrain remains 136 × 136 m. The 2 km expansion, 8 km land groups, 30 km world and 128 m chunks are planning targets only.
+
 ## Creature studio
 
 Append `/creatures` to the **development** server URL, usually [localhost:5173/creatures](http://localhost:5173/creatures). The studio runs separately from the valley and is excluded from production builds. Select a species, drag to orbit, right-drag to pan and scroll to zoom. Use the model panel to check idle height, scale, triangles, bone count and the [collider wireframe](docs/shifting/studio.jpg).
@@ -120,6 +124,7 @@ The game uses React and TypeScript with Vite, Three.js, React Three Fiber, Drei,
 | `src/game/creatures/registry.ts` | Model, clip mapping, movement, collision, camera and future ability parameters |
 | `src/game/creatures/asset.ts` and `animation.ts` | Cached GLBs, independent skeletons, animation transitions and ground contact |
 | `src/game/creatures/Wildlife.tsx` | Decorative animals, timed sequences and distance culling |
+| `src/game/world/plan/` and `src/dev/Atlas.tsx` | Typed world registry, signed grid calculations and development atlas |
 | `src/dev/Studio.tsx` | Development preview and clip inspector |
 | `tools/creatures/` and `public/models/` | Original Blender Python recipes, verification script and exported GLBs |
 | `src/game/camera/` | Damped orbit, pitch limits and sphere sweep against static obstacles |

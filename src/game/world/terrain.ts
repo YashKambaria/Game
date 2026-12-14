@@ -1,11 +1,10 @@
 import * as T from 'three'
 import { clamp, smooth } from '../../utils/math'
 
-import { forestWeight, pondRadius, sideTrail, riverX, riverY, riverWidth } from './region'
+import { valleyRadius as radius, forestWeight, pondRadius, sideTrail, riverX, riverY, riverWidth } from './region'
 const { sin, cos, hypot, exp } = Math
 export const lake = { x: 17, z: -10, y: -0.65 }
-export const arch = { x: -8, z: -13 }
-export const radius = 68
+export { arch, valleyRadius as radius } from './region'
 const cells = 224
 const step = (radius * 2) / cells
 export const trail = (z: number) =>

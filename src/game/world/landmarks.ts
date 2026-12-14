@@ -1,7 +1,7 @@
 import { hollow, highTemple } from './secrets'
 import * as T from 'three'
 import { Shapes, type Point } from './shapes'
-import { fire, opportunities } from './region'
+import { fire, opportunities, shrineSite } from './region'
 import { ground } from './terrain'
 import { randomStream } from '../../utils/math'
 const { sin, cos, PI } = Math
@@ -96,9 +96,8 @@ function camp(s: Shapes) {
   }
 }
 function shrine(s: Shapes) {
-  const x = -8,
-    z = -18,
-    y = ground(x, z)
+  const { x, z } = shrineSite
+  const y = ground(x, z)
   for (let j = 0; j < 4; j++)
     s.branch(
       [x, y - 0.4 + j * 0.31, z],

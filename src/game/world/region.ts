@@ -1,6 +1,11 @@
-import { smooth } from '../../utils/math'
+import { smooth } from '../../utils/math.ts'
 
 export const region = 'Emerald Valley'
+// Shared survey anchors. Discovery centres can differ from the structures they describe.
+export const valleyRadius = 68
+export const arch = { x: -8, z: -13 }
+export const shrineSite = { x: -8, z: -18 }
+export const spire = { x: -8, z: -24, y: 14 }
 export const locations = [
   { id: 'clearing', name: 'Adventurer’s Clearing', x: 0, z: 14, r: 6.6 },
   { id: 'forest', name: 'Ancient Forest', x: -29, z: 6, r: 12 },

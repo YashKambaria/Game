@@ -56,3 +56,9 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 - Stamina lives in the player's persistent resources object. Never reset it on a shift. Clear held keys, queued actions, vision and active trails on form activation. Keep cooldowns across changes. Reject airborne swaps before energy debit. Keep the narrow passage physical and check exit clearance before allowing growth in a one-way chamber.
 - Use the player-only clip adaptation in `asset.ts` to avoid adding showcase elevation to physics displacement. Preserve the cached artwork and studio clips. Tune feedback through `poses.ts`, `instruments.ts` and the obstruction-aware chase camera. Night vision affects the canvas only.
 - The Phase 5 verification includes 32 Node tests, 45 clips, individual Chrome movement samples near 60 FPS at 1440 × 900 High and short gameplay recordings. Run `tests/browser-flight.mjs` as documented, then check the den, both scent trails, canopy collision, sky platforms and repeated landings. Record regressions and retain genuine warnings.
+
+## Phase 5.5A · World masterplan
+
+- Read the [world architecture guide](docs/world/README.md). Preserve the existing Emerald Valley mesh, placement streams, six discovery IDs and save key. Keep anchors in `region.ts`. The playable valley is the `emerald` subregion of `aetheria/heartlands`.
+- Add planned geography under `src/game/world/plan/`. Keep stable IDs, reversed shared polygon edges and explicit travel links. Use global metre coordinates and separate signed chunk addresses. The 128 m grid and expansion envelopes are planning data. Streaming and new terrain belong to later work.
+- Keep `/world` behind Vite DEV and derive the atlas from the registry. Run `npm test`, the [atlas browser checks](docs/world/README.md#verification) and a production build. Verify a registry-only change leaves gameplay and discoveries intact.

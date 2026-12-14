@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Shapes, Point } from './shapes'
-import { opportunities } from './region'
+import { opportunities, spire } from './region'
 import { ground } from './terrain'
 
 const stone = '#5c6b70',
@@ -9,7 +9,7 @@ const stone = '#5c6b70',
   bark = '#633b32',
   leaf = '#64963d'
 const box = new T.BoxGeometry()
-export const spire = { x: -8, z: -24, y: 14 }
+export { spire }
 export const den = opportunities.burrow
 export function inDen(x: number, z: number) {
   return Math.abs(x - den.x) < 2.45 && z > -4.2 && z < 3.28
