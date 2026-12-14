@@ -2,6 +2,10 @@ import { create } from 'zustand'
 import type { Quality } from '../config/game'
 import type { Species } from '../game/creatures/registry'
 import { rules, type Cue, type Identity } from '../game/transformations/engine'
+import { loadJournal, persist } from '../game/progression/save'
+import { grant, standing, type Reward } from '../game/progression/rewards'
+
+export const journal = loadJournal()
 
 interface GameState extends Identity {
   mini: 'off' | 'small' | 'large'
@@ -14,6 +18,8 @@ interface GameState extends Identity {
   hp: number
   resources: { stamina: number }
   xp: number
+  total: number
+  gain?: { amount: number; from: number; source: string }
   choosing: boolean
   reduced: boolean
   sounds: boolean
@@ -29,18 +35,26 @@ export const useGame = create<GameState>((set) => ({
   fps: false,
   sensitivity: 1,
   quality: 'high',
-  level: 1,
+  ...standing(journal),
   hp: 100,
   resources: { stamina: 100 },
   energy: rules.maximum,
-  xp: 15,
   form: 'human',
-  unlocked: ['human'],
   discoveredCreatures: [],
-  trials: [],
   unlockAll: false,
   choosing: false,
   reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   sounds: false,
   set,
 }))
+
+// Reconcile prior writes from other tabs before accepting an event.
+export function award(rewards: Reward[], source: string) {
+  const latest = loadJournal()
+  Object.assign(journal.receipts, latest.receipts)
+  const from = useGame.getState().level
+  let amount = 0
+  for (const reward of rewards) amount += grant(journal, reward)
+  if (amount) persist(journal)
+  useGame.setState({ ...standing(journal), gain: amount ? { amount, from, source } : undefined })
+}

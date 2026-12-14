@@ -131,6 +131,8 @@ test('invalid, locked, active, airborne, restricted and low energy requests leav
   player.level = 5
   assert.equal(engine.request('rabbit'), 'locked')
   player.unlocked.push('rabbit')
+  assert.equal(engine.request('rabbit'), 'locked')
+  player.trials.push('rabbit')
   flags.ground = false
   assert.equal(engine.request('rabbit'), 'air')
   flags.ground = true

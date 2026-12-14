@@ -31,7 +31,7 @@ The polygon supplies the atlas and segmented wall collider. The scheduler measur
 | Northern highlands | The Lost Colonnade, Ravensong Falls, Stormglass Aerie, Crown of Winds, Veilwater Cascades |
 | River, lake and wetland | Silverflow Arch, Lake Mirrorglass, Haven of Stars, Sedge Crossing, Reedlight Sanctuary |
 
-The north trail starts at X −8 beyond the shrine. The south trail follows X 0 from camp. Wolf scent leads from the north pass to Amber Hollow and from Elderwood Circle to Moonstone Cavern. The Rabbit passage has 1.02 m width and 0.58 m headroom. The mountain platforms rise 13.4 m above their shelves. A discovery checks horizontal proximity while grounded, so it records a visit even at the base of a platform. No rewards or progression are attached.
+The north trail starts at X −8 beyond the shrine. The south trail follows X 0 from camp. Wolf scent leads from the north pass to Amber Hollow and from Elderwood Circle to Moonstone Cavern. The Rabbit passage has 1.02 m width and 0.58 m headroom. The mountain platforms rise 13.4 m above their shelves. A discovery checks horizontal proximity while grounded, so it records a visit even at the base of a platform. A first normal visit grants 50 XP. Major regions use registry ownership beyond the original 68 m valley half-width and grant 150 XP once. Airborne scouting reveals fog without granting discovery XP.
 
 ### Joining the valley to the stream
 
@@ -123,7 +123,7 @@ In the development console, `window.streaming()` reports current demand, holds, 
 
 ### Current limitations
 
-The test range remains independent. The basin's cutout, join and two-metre lattice assume the current 128 m cells. Update all three together before changing cell width. Distant foliage and water change detail in steps. The coarse relief omits props and minor trails. Some slopes require a detour. Water is limited to wading. Discovery timestamps and explored cells persist across sessions.
+The test range remains independent. The basin's cutout, join and two-metre lattice assume the current 128 m cells. Update all three together before changing cell width. Distant foliage and water change detail in steps. The coarse relief omits props and minor trails. Some slopes require a detour. Water is limited to wading. Discovery timestamps, explored cells and the progression journal persist per browser origin.
 
 ## Player navigation
 

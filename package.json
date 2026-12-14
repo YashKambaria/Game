@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node --experimental-strip-types --test tests/transformations.mjs tests/movement.mjs tests/world.mjs tests/stream.mjs",
+    "test": "node --experimental-strip-types --test tests/progression.mjs tests/transformations.mjs tests/movement.mjs tests/world.mjs tests/stream.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "verify:creatures": "node --experimental-strip-types tools/creatures/verify.mjs"

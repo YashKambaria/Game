@@ -1,3 +1,6 @@
+import { requiredXP } from '../../game/progression/rewards'
+import { forms } from '../../game/transformations/engine'
+import { species } from '../../game/creatures/registry'
 import { Navigation } from './Navigation'
 import { useState } from 'react'
 import { climate, forecasts, type Weather } from '../../game/environment/climate'
@@ -186,6 +189,25 @@ function Discovery({ title }: { title: string }) {
     </>
   )
 }
+function ExperienceGain() {
+  const { gain, level, reduced } = useGame()
+  if (!gain) return null
+  const eligible = forms.filter((id) => {
+    const def = species[id]
+    return def.requires?.trial && gain.from < def.level && def.level <= level
+  })
+  return (
+    <div className={'xp-gain' + (reduced ? ' reduced' : '')} role="status">
+      {level > gain.from && <strong>✧　Level {level}　✧</strong>}
+      <div>
+        +{gain.amount} XP　<span>{gain.source}</span>
+      </div>
+      {eligible.map((id) => (
+        <small key={id}>{species[id].name} · Trial level reached</small>
+      ))}
+    </div>
+  )
+}
 function Pause({ navigation }: { navigation: boolean }) {
   const seen = useDiscovery((s) => s.seen)
   const { sensitivity, set, quality, guide, fps, mini } = useGame()
@@ -271,7 +293,7 @@ export function Hud({
   title?: string
   navigation?: boolean
 }) {
-  const { mapOpen, paused, set, level, hp, energy, resources, xp, fps } = useGame()
+  const { mapOpen, paused, set, level, hp, energy, resources, xp, total, fps } = useGame()
   return (
     <div className="hud">
       <div className="vitals">
@@ -314,15 +336,18 @@ export function Hud({
         </svg>
       </button>
       {fps && <output id="fps" />}
+      <ExperienceGain key={total} />
       <div className="level">
         <div className="badge">
           <b>{level}</b>
         </div>
         <div className="progress">
           <strong>Level {level}</strong>
-          <span>{xp} / 100 XP</span>
+          <span>
+            {xp} / {requiredXP(level)} XP
+          </span>
           <div className="track">
-            <div style={{ width: xp + '%' }} />
+            <div style={{ width: (100 * xp) / requiredXP(level) + '%' }} />
           </div>
         </div>
       </div>

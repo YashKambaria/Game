@@ -11,7 +11,7 @@ Start in Emerald Valley and explore the surrounding **Verdant Basin**. Follow fo
 
 [Movement guide and verification](docs/locomotion/README.md) · [Rabbit jump](docs/locomotion/rabbit.webm) · [Wolf leap](docs/locomotion/wolf.webm) · [Eagle flight](docs/locomotion/eagle.webm)
 
-**Try all four in development.** Start Vite, press Escape, check **Unlock all forms (dev)** and resume. Press **Q** to choose a form or **1–4** to shift directly. The production game starts at level 1 with only Human unlocked. Progression is reserved for a later phase.
+**Try all four in development.** Start Vite, press Escape, check **Unlock all forms (dev)** and resume. Press **Q** to choose a form or **1–4** to shift directly. New players start at level 1 with Human unlocked. Developer preview pauses XP and does not grant permanent forms.
 
 | Key | Form | Level | Primal Energy | Movement |
 | --- | --- | ---: | ---: | --- |
@@ -36,6 +36,14 @@ Start with 100 energy. Shifts take 0.9 seconds, require stable ground and suffic
 | [Mountain Ridge](docs/emerald/ridge.jpg) | Follow the path around the southern lake edge and uphill to the sunset lookout. |
 
 The first visit to each location displays its name. Open the Verdant Basin section of the pause menu to see the discovery list. First-visit timestamps stay in this browser under `primal.emerald.discoveries.v1`. Private sessions or blocked storage may limit persistence. The development and preview ports have separate records.
+
+## Phase 6 · Player progression
+
+New players begin with **0 XP**. Discovering Adventurer’s Clearing immediately grants 50 XP. Each new landmark earns 50 XP and each major region earns 150 XP once. Step beyond Emerald Valley to discover Verdant Basin. The other regional rewards follow the borders of Rainwood, Silverfen and Sunlit Strand.
+
+Press **Q** to see total XP, progress toward the next level and form requirements. Each level costs `round(100 × level^1.5)` XP. Extra XP carries forward. Rabbit, Wolf and Eagle become eligible for trials at levels 2, 5 and 10. Animal forms remain locked until their trials and permanent unlocks are implemented.
+
+Returning players receive credit once for saved landmarks and the outer regions those locations establish. Saves stay in this browser. [Level-up screenshot](docs/progression/level-up.jpg) · [Progression panel](docs/progression/progression.jpg)
 
 ## Run locally
 
@@ -90,7 +98,7 @@ Heights include hair and ears. Fetch times are individual Chrome Resource Timing
 | E / R / N | Wolf scent trails / howl / toggle night vision |
 | X / G / L | Eagle wing stretch on land / toggle glide / land or perch above a clear surface |
 | 1 / 2 / 3 / 4 | Human / Rabbit / Wolf / Eagle |
-| Q | Open or close the form picker. Click the landscape afterwards to recapture the mouse. |
+| Q | Review progression and choose a form. Click the landscape afterwards to recapture the mouse. |
 | M | Open or close the world map. Escape also closes it. |
 | Mouse | Rotate after clicking the landscape. Drag if pointer lock is unavailable. |
 | Mouse wheel | Zoom in or out |
@@ -147,7 +155,8 @@ The game uses React and TypeScript with Vite, Three.js, React Three Fiber, Drei,
 | `src/game/world/region.ts` | Location IDs, ability landmarks, trails, river geometry and placement masks |
 | `src/game/world/plan/` and `src/game/world/stream/` | Geography, signed addresses, generation worker, streaming window and chunk resources |
 | `src/game/world/basin/` | Regional terrain, trails, vegetation, waterways, structures and distant relief |
-| `src/game/world/discovery.ts` | First-entry checks and browser persistence |
+| `src/game/world/discovery.ts` | First-entry checks and map timestamps |
+| `src/game/progression/` | Reward rules, level calculation and save migration |
 | `src/game/world/` | Terrain, static collision, forest batches, water, landmarks and sky |
 | `src/game/environment/` | Daylight, weather blending, shared uniforms and GPU particles |
 | `src/components/ui/` and `src/stores/` | HUD, controls and settings backed by Zustand |
@@ -162,7 +171,7 @@ Emerald Valley stays resident. Its 136 m square joins streamed 128 m chunks thro
 - Adjust `presets` in `src/config/game.ts` to tune pixel ratio, shadows, grass, vegetation range, reflection size and particle budget. Distant trees use simplified models. Grass density falls with distance.
 - Edit `cycle` in `src/game/environment/climate.ts` to change the initial hour, day duration in seconds or automatic weather interval. The default interval is 155 seconds. Each weather entry supplies cloud, rain and mist targets.
 - Add outer sites in `basin/routes.ts` and valley sites in `region.ts` with a stable ID, centre and discovery radius. The opportunity records describe a burrow, high roost, submerged passage, cliff ledge, blocked cave and hidden trail. The burrow and ridge are accessible in the right form. They have no quest or unlock logic.
-- Ground travel respects the wading boundary. Eagles can cross water in flight and must land on dry surfaces. Swimming, climbing, combat and progression remain future work.
+- Ground travel respects the wading boundary. Eagles can cross water in flight and must land on dry surfaces. Swimming, climbing, combat and transformation trials remain future work.
 
 ## Gameplay checks
 

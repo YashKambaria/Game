@@ -1,7 +1,14 @@
+import { requiredXP } from '../../game/progression/rewards'
 import { useGame } from '../../stores/game'
 import { species, type Species } from '../../game/creatures/registry'
 import { symbols } from '../../game/creatures/symbols'
 import { forms, locked, rules } from '../../game/transformations/engine'
+
+function requirement(id: Species, level: number) {
+  const def = species[id]
+  if (!def) return ''
+  return level < def.level ? 'Level ' + def.level + ' + trial' : 'Trial required'
+}
 
 function Glyph({ id }: { id: Species }) {
   return (
@@ -48,7 +55,7 @@ export function FormHud() {
     {
       start: 'Calling the ' + name.toLowerCase() + ' spirit',
       success: name + ' form',
-      locked: name + ' locked  ·  Level ' + species[notice.id]?.level + ' required',
+      locked: name + ' locked  ·  ' + requirement(notice.id, state.level),
       burrow: 'Leave the burrow before growing',
       space: 'Not enough room for this form',
       air: 'Land before changing form',
@@ -96,6 +103,20 @@ export function FormHud() {
                 ×
               </button>
             </header>
+            <section className="journey" aria-label="Progression">
+              <div>
+                <strong>Level {state.level}</strong>
+                <span>{state.total.toLocaleString()} XP earned</span>
+                <span>
+                  {state.xp} / {requiredXP(state.level)} XP
+                </span>
+              </div>
+              <progress
+                value={state.xp}
+                max={requiredXP(state.level)}
+                aria-label="Level progress"
+              />
+            </section>
             <div className="form-list">
               {forms.map((id, i) => {
                 const def = species[id],
@@ -116,11 +137,16 @@ export function FormHud() {
                     <span>
                       Lv. {def.level}　·　<span className="mana">{cost} energy</span>
                     </span>
-                    <small>{status}</small>
+                    <small>{status === 'Locked' ? requirement(id, state.level) : status}</small>
                   </button>
                 )
               })}
             </div>
+            <p className="trial-guide">
+              {state.unlockAll
+                ? 'Developer preview · XP paused · Permanent unlocks unchanged'
+                : 'Levels grant trial eligibility. Animal trials are not yet available.'}
+            </p>
             <footer>
               <span>
                 Primal Energy　

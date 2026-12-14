@@ -1,34 +1,58 @@
 import { create } from 'zustand'
-import { locations as valley } from './region'
-import { sites } from './basin/routes'
-export const locations = [...valley, ...sites]
-type Location = (typeof locations)[number]
+import { award, journal, useGame } from '../../stores/game'
+import { legacyKey, locations, majorRegion, visits, progressKey } from '../progression/save'
+import type { Reward } from '../progression/rewards'
+import { locked } from '../transformations/engine'
 
-const key = 'primal.emerald.discoveries.v1'
-function load(): Record<string, number> {
+export { locations }
+type Location = (typeof locations)[number]
+function load() {
   try {
-    const data = JSON.parse(localStorage.getItem(key) ?? '{}')
-    return Object.fromEntries(
-      locations.filter((p) => typeof data?.[p.id] === 'number').map((p) => [p.id, data[p.id]]),
-    )
+    return visits(journal, JSON.parse(localStorage.getItem(legacyKey) ?? '{}'))
   } catch {
-    return {}
+    return visits(journal)
   }
 }
 export const useDiscovery = create<{ seen: Record<string, number>; latest?: Location }>(() => ({
   seen: load(),
 }))
+
+let lastX = Infinity
+let lastZ = Infinity
+let preview = false
 export function visit(x: number, z: number) {
+  const player = useGame.getState()
+  // Keep the map usable in preview, including after switching off the override while
+  // still in a borrowed form. Only a normal visit can claim the permanent reward.
+  const testing = import.meta.env.DEV && (player.unlockAll || !!locked(player, player.form))
+  if (preview === testing && (x - lastX) ** 2 + (z - lastZ) ** 2 < 0.04) return
+  lastX = x
+  lastZ = z
+  preview = testing
   const { seen } = useDiscovery.getState()
-  for (const site of locations) {
-    if (seen[site.id] || (x - site.x) ** 2 + (z - site.z) ** 2 > site.r ** 2) continue
-    const next = { ...seen, [site.id]: Date.now() }
-    useDiscovery.setState({ seen: next, latest: site })
-    try {
-      localStorage.setItem(key, JSON.stringify(next))
-    } catch {
-      /* Session-only in restricted browsers. */
+  const site = locations.find(
+    (p) =>
+      (x - p.x) ** 2 + (z - p.z) ** 2 <= p.r ** 2 &&
+      (!seen[p.id] || (!testing && !journal.receipts['landmark:' + p.id])),
+  )
+  if (!testing) {
+    const region = majorRegion(x, z)
+    const newRegion = region && !journal.receipts['region:' + region.id] ? region : undefined
+    if (site || newRegion) {
+      const rewards: Reward[] = []
+      if (site) rewards.push({ kind: 'landmark', id: site.id })
+      if (newRegion) rewards.push({ kind: 'region', id: newRegion.id })
+      award(rewards, [site?.name, newRegion?.name].filter(Boolean).join(' · '))
     }
-    break
+  }
+  if (!site || seen[site.id]) return
+  const next = { ...seen, [site.id]: journal.receipts['landmark:' + site.id]?.at ?? Date.now() }
+  useDiscovery.setState({ seen: next, latest: site })
+  try {
+    if (testing && !localStorage.getItem(progressKey))
+      localStorage.setItem(progressKey, JSON.stringify(journal))
+    localStorage.setItem(legacyKey, JSON.stringify(next))
+  } catch {
+    // Visit remains available in memory.
   }
 }

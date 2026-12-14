@@ -713,3 +713,119 @@ select {
     height: 24px;
   }
 }
+
+.journey {
+  margin-top: 16px;
+  font-size: 13px;
+}
+.journey > div {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.journey strong {
+  color: var(--gold);
+  font: 19px Georgia;
+}
+.journey span:last-child {
+  margin-left: auto;
+}
+.journey progress {
+  width: 100%;
+  height: 6px;
+  border: none;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #091d20;
+  accent-color: var(--gold);
+}
+.journey progress::-webkit-progress-bar {
+  background: #091d20;
+}
+.journey progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #cd8c46, #ffe49b);
+}
+.trial-guide {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: #d2e2dc;
+}
+.form-list small {
+  letter-spacing: 0.7px;
+}
+.xp-gain {
+  position: absolute;
+  bottom: calc(var(--edge) + 84px);
+  left: var(--edge);
+  background: linear-gradient(90deg, #0a2327ee, #10292cd6 80%, transparent);
+  padding: 10px 45px 10px 16px;
+  border-left: 2px solid var(--gold);
+  color: var(--gold);
+  font-weight: 600;
+  animation: xp-reveal 4s both;
+}
+.xp-gain span,
+.xp-gain small {
+  font-weight: 400;
+  color: #fff8df;
+}
+.xp-gain small {
+  display: block;
+  color: #a4f6dc;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.xp-gain strong {
+  display: block;
+  margin-bottom: 6px;
+  font: 23px Georgia;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  transform-origin: left;
+  animation: ascend 1.1s ease-out both;
+}
+@keyframes ascend {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.08);
+    text-shadow: 0 0 14px #ffdd8a;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes xp-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  10%,
+  82% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+  }
+}
+.xp-gain.reduced {
+  animation: xp-quiet 4s both;
+}
+.xp-gain.reduced strong {
+  animation: none;
+}
+@keyframes xp-quiet {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

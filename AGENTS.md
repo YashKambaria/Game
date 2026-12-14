@@ -4,7 +4,7 @@
 
 This repository is a desktop browser exploration RPG. Phase 1 established camera-relative movement, fixed-step Rapier physics, the articulated human, the chase camera, the HUD and the original valley. Phase 2 adds Emerald Valley's six locations, paths, ecology, water, clock, weather, ambient life, discovery and future ability landmarks.
 
-Phase 4 added safe form changes. Phase 5 adds distinct ground movement, flight and exploration abilities. Production begins as Human with progression still gated. Keep the shrine inactive, water limited to wading, and combat, quests, progression, inventory, AI and networking outside this phase. Discovery records first visits without granting rewards.
+Phase 4 added safe form changes. Phase 5 adds distinct ground movement, flight and exploration abilities. Production begins as Human with animal forms gated by trials. Keep the shrine inactive, water limited to wading, and combat, quests, inventory, AI and networking outside this phase.
 
 ## Design
 
@@ -80,3 +80,8 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Keep the player chart in `world/navigation` separate from the DEV atlas and test field. Reuse terrain masks, playable limits and discovery IDs. Migrate the exploration grid when bounds or resolution change. Keep camera bearing separate from body heading.
 - Run `tests/browser-navigation.mjs` using the [world verification guide](docs/world/README.md#verification) for map, minimap, input or persistence changes.
+
+## Phase 6 · Progression
+
+- Configure XP in `game/progression/rewards.ts`. Use `award` with stable event IDs scoped to the reward kind. Derive level and remainder from receipts. Keep trial completions and permanent unlocks separate from level eligibility. The DEV override never grants XP or saves unlocks.
+- Keep `primal.progression.v1` and the legacy map timestamps separate. Import old timestamps once, before any developer visits. Preserve the independent exploration grid. Run `npm test` and `tests/browser-progression.mjs` with the [browser setup](docs/world/README.md#verification), `GAME_URL` and `PREVIEW_URL`. Set `XP_GALLERY` to capture the HUD.
