@@ -369,6 +369,7 @@ export function Hud({
         <strong />
         <span />
       </section>
+      {navigation && <div className="glass" id="forage-hint" />}
       <div id="ability-tip" hidden role="status" />
       <Discovery title={title} />
       <button

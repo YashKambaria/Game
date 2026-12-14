@@ -9,6 +9,7 @@ export interface MovementInput {
   yaw: number
 }
 export interface PlaySurface extends Surface {
+  sources?:Map<string,import('../resources/forage').Source[]>
   visit?(x: number, z: number): void
   restrict?(
     pos: { x: number; y: number; z: number },

@@ -21,10 +21,11 @@ const flowDistance = (x: number, z: number) =>
   min(abs(x - silverflow(z)) * 0.71, abs(x - brook(z)) * 1.1)
 const head = (z: number) =>
   lakeLevel + max(0, -z - 165) * 0.028 + 24 * smooth(-576, -580, z) + max(0, -z - 635) * 0.05
+export const tidalInlet = (x: number, z: number) => z > 1120 && Math.abs(x + 200) < 550
 export function waterLevel(x: number, z: number) {
   // Both headwaters descend the same basalt shelf into the lake.
   if (z < -50 && flowDistance(x, z) < 15) return head(z)
-  if (z > 1120 && Math.abs(x + 200) < 550) return seaLevel
+  if (tidalInlet(x, z)) return seaLevel
   if ((x > 80 && x < 728 && z > -235 && z < 305) || (x > 380 && z > -60 && z < 810))
     return lakeLevel
   return -Infinity

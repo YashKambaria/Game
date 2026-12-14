@@ -115,3 +115,8 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Keep resistance, efficiency and diet on registry definitions. Sample existing regional climate and canopy masks in `resources/exposure.ts`. Keep stress on persistent player vitals and simulation overrides behind Vite DEV.
 - Follow the [climate checks](docs/resources/README.md#checks) after changing thermal tuning. Preserve the comfortable starting valley, trial isolation and free gliding.
+
+## Phase 9C · Food and checkpoints
+
+- Keep food IDs stable and scope nodes to simulated tiles with ready collision. Tune diets in the creature registry and sources in `resources/forage.ts`. Keep harvest deadlines and the checkpoint ID together with saved vitals.
+- Preserve E for quests, trials and scent. Y eats, U drinks and K rests. Check ground, occlusion and water classification. Never grant supplies during a trial. Validate the human collider at remote checkpoints and retain the resident fallback. Run the [forage checks](docs/resources/README.md#checks).

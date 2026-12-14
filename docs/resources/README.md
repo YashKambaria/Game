@@ -1,8 +1,45 @@
-# Player resources · Phase 9B
+# Player resources · Phase 9C
 
-[Low reserves and camp prompt](needs.jpg)
+[Waystone Meadow rest stop](rest.jpg) · [Low reserves and camp prompt](needs.jpg)
 
-Press **K** while stationary on the ground within 4 m of the fire at Adventurer’s Clearing. Standing in the flames hurts. Rest fills all five gauges. At zero health you return to the starting checkpoint (0, 14) as Human with full reserves. XP, discoveries, quests and unlocks stay in the separate progression journal.
+## Food and drinking
+
+Stand still on the ground. **Y** consumes a nearby compatible food within 1.65 m. **U** restores up to 45 hydration at an accessible freshwater edge within 1.5 m. Neither action stores items. **E** retains its quest, trial and scent bindings. Borrowed trial forms cannot eat, drink or activate checkpoints.
+
+| Food | Form | Satiety | Hydration | Return time |
+| --- | --- | ---: | ---: | ---: |
+| Orchard apples | Human | 24 | 12 | 120 s |
+| Ruby berries | Human | 18 | 8 | 90 s |
+| Trail bread | Human | 45 | 0 | 180 s |
+| Sweet grass | Rabbit | 18 | 4 | 45 s |
+| Clover | Rabbit | 26 | 7 | 60 s |
+| Tender leaves | Rabbit | 22 | 6 | 75 s |
+| Dried meat | Wolf and Eagle | 48 | 0 | 150 s |
+| River fish | Eagle | 36 | 9 | 120 s |
+
+Look for fruit in grasslands, berries and leaves among trees, and fish on freshwater banks. Each camp supplies bread, meat and clover. Meat and fish are temporary scavenging sources. Existing clips provide Human interaction, Rabbit and Wolf sniffing and Eagle looking around. There are no dedicated feeding clips.
+
+Crystal Lake, the Silverflow, headwaters and waterfall pools use the existing water and terrain surfaces. A nearby exposed water sample must be within vertical reach and clear of solid scenery. The tidal inlet is saltwater. There is no separate authored spring object.
+
+### Rest and checkpoints
+
+Press **K** while stationary on the ground within 4 m of the starting fire or a teal pennant. Rest restores all five gauges, clears stress and activates the checkpoint after checking Human clearance. Avoid the flames at Adventurer’s Clearing.
+
+| Rest location | Marker X, Z (m) |
+| --- | --- |
+| Adventurer’s Clearing | 2.72, 13.04 |
+| Waystone Meadow | 4, 146 |
+| Court of the Sun | −172, 371 |
+| The Honeyfields | 90, 792 |
+| Reedlight Sanctuary | 596, 593 |
+| Veilwater Cascades | 491, −562 |
+| Elderwood Circle | −489, 81 |
+| The Lost Colonnade | −201, −485 |
+| Alder Rootway | −1638, 510 |
+| Lantern Fen | 1554, 323 |
+| Tidewatch Roost | −185, 1550 |
+
+At zero health, the existing body returns as Human with full reserves. The streamer requests collision terrain at the saved checkpoint before placing the player. Blocked destinations or a six-second simulation timeout fall back to the resident clearing. Reload starts play at the clearing as before and preserves the defeat checkpoint. XP, discoveries, quests and unlocks remain in their own journal.
 
 ## Defaults
 
@@ -49,11 +86,16 @@ These settings replace the local reference climate only. Elevation, shade, weath
 
 ## Ownership and persistence
 
+- `forage.ts` defines diets, recovery values, range checks and seeded tile ownership. `ForageField.tsx` batches models into nine instanced meshes with one material. Simulation tiles supply nodes only when collision is ready. No individual rigid bodies are created.
+- The resource save now includes a validated camp ID and only outstanding food deadlines keyed by stable source IDs. Successful interactions save immediately. Expiry uses the local wall clock, so food can regrow while the game is closed. Clock changes can affect this timing. Pre-9C saves default to the clearing with all nodes available.
+
 - `model.ts` handles resource calculations. The fixed-step motor spends stamina and handles impacts. `session.ts` runs metabolism, fire, rest and checkpoint recovery. Energy stays in the atomic shift transaction. Gauges update directly without publishing per-frame React state.
-- `save.ts` uses `primal.resources.v1` alongside the existing progression key. Pre-9A saves start full. Invalid fields receive defaults and finite values are clamped. Save on energy changes, rest, defeat, trial entry, pause, visibility changes, page exit and every two seconds of play. Use one tab with local storage enabled. Abrupt termination can lose the last interval. Time away is free. Reload still starts as Human at camp.
+- `save.ts` uses `primal.resources.v1` alongside the existing progression key. Pre-9A saves start full. Invalid fields receive defaults and finite values are clamped. Save on energy changes, rest, defeat, trial entry, pause, visibility changes, page exit and every two seconds of play. Use one tab with local storage enabled. Abrupt termination can lose the last interval. Time away is free. Reload still starts as Human at the clearing.
 - Trial attempts borrow fresh vitals, keep the original energy and pause metabolism. They never write temporary reserves. Returning restores the pre-trial snapshot including exhaustion and recovery delay. Restarting the browser mid-attempt reloads that snapshot.
 
 ## Checks
+
+Use `tests/browser-forage.mjs` with the isolated Playwright setup described below. It seeds low reserves, previews forms and relocates for targeted checks. Set `FORAGE_GALLERY` to capture Waystone Meadow. The fresh-save quest and trial route is independent.
 
 Run `npm test` and `npm run build`. Follow the [trial route](../trials/README.md#verification) for the fresh-save browser check. In the same isolated Playwright setup run `tests/browser-resources.mjs` with `GAME_URL` set to Vite. This second check seeds a depleted save, enables developer Rabbit and relocates to fire for a controlled defeat. Set `RESOURCE_GALLERY` to capture the warning HUD.
 
@@ -62,3 +104,5 @@ Phase 9B verification uses `tests/browser-climate.mjs` with the same isolated br
 Phase 9A verification passed 102 Node tests, 45 clip checks, the production build and a Chrome production preview check. The isolated resource check verified the paused clock, reload after a Rabbit shift, camp recovery, fire damage and defeat with one player collider and an unchanged journal. The fresh-save route completed six quests, all three trials and subsequent shifts at 5,250 total XP. It used ordinary camp recovery after the southern run. The browser script allows extra travel time for exhaustion and waits for recovery before comparing pre- and post-trial stamina.
 
 Phase 9B passed 106 Node tests and the production build. Chrome verified all four simulated profiles, the clock and rain controls, changing resistance on a developer Wolf shift, stress persistence and camp relief. The production preview started without a stress warning or developer controls. The independent fresh-save route completed six quests and all three trials at 5,250 XP without developer assistance.
+
+Phase 9C passed 112 Node tests, 45 clip checks and the production build. The isolated Chrome check used all four forms, confirmed the saltwater rejection, activated all 11 checkpoints and returned to Waystone Meadow after a reload and defeat. Production preview preserved a consumed bread deadline across reload. The independent fresh-save run completed six quests and three trials at 5,250 XP. The subsequent Tidewatch-only placement fix was verified in the checkpoint run.

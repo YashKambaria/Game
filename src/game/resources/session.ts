@@ -1,3 +1,6 @@
+import { campAt, camps, type Clear, type Position, type Camp } from './forage'
+import { interact, prompt, type Action } from './interactions'
+import type { PlaySurface } from '../player/form'
 import { species } from '../creatures/registry'
 import { climate } from '../environment/climate'
 import { adapt, conditions, simulation } from './exposure'
@@ -11,7 +14,13 @@ import { maximum, survival } from './config'
 import { saveResources } from './save'
 import { STEP } from '../../config/game'
 
-export function resourceSession(respawn: () => boolean) {
+export function resourceSession(
+  surface: PlaySurface,
+  clear: Clear,
+  safe: (camp: Camp) => boolean,
+  respawn: (camp: Camp) => boolean,
+) {
+  let waiting = 0
   let elapsed = 0,
     sample = 0
   let site: ReturnType<typeof conditions> | undefined
@@ -24,14 +33,35 @@ export function resourceSession(respawn: () => boolean) {
   window.addEventListener('pagehide', flush)
   document.addEventListener('visibilitychange', flush)
   return {
+    revive(m: Motion) {
+      const player = useGame.getState()
+      if (player.resources.hp > 0 || useTrial.getState().phase === 'running') return false
+      const destination = camps.find((c) => c.id === player.supplies.checkpoint) ?? camps[0]
+      const { x, z } = destination.spawn
+      waiting += STEP
+      if (waiting < 6 && surface.canStep && !surface.canStep(x, z)) return true
+      let camp = destination
+      if (waiting >= 6 || !respawn(camp)) {
+        camp = camps[0]
+        respawn(camp)
+        player.supplies.checkpoint = camp.id
+      }
+      waiting = 0
+      Object.assign(player.resources, fullVitals())
+      player.set({ energy: maximum.energy })
+      notify(m, 'You fell · Recovered at ' + camp.name)
+      flush()
+      return true
+    },
     dispose() {
       flush()
       unsubscribe()
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', flush)
     },
-    tick(m: Motion, pos: { x: number; y: number; z: number }, rest: boolean, stable: boolean) {
+    tick(m: Motion, pos: Position, action: Action, stable: boolean) {
       if (useTrial.getState().phase === 'running') {
+        prompt()
         if (site) {
           site = undefined
           const alert = document.getElementById('thermal-warning')
@@ -45,18 +75,21 @@ export function resourceSession(respawn: () => boolean) {
         v = player.resources
       const distance = Math.hypot(pos.x - fire.x, pos.z - fire.z)
       const burning = m.grounded && distance < survival.fireRadius
-      const camp = m.grounded && distance <= survival.restRadius && !burning
-      m.camp = camp
-      if (rest && stable && v.hp > 0) {
-        if (camp && m.speed < 0.2) {
+      const camp = m.grounded && !burning && campAt(pos, surface)
+      m.camp = !!camp
+      if (action === 'rest' && stable && v.hp > 0) {
+        if (camp && m.speed < 0.2 && safe(camp)) {
+          player.supplies.checkpoint = camp.id
           Object.assign(v, fullVitals())
           player.set({ energy: maximum.energy })
-          notify(m, 'Rested at camp · All resources restored')
+          notify(m, 'Rested at ' + camp.name + ' · Resources full · Checkpoint set')
           flush()
           return
         }
-        notify(m, 'Stand still beside the campfire to rest')
+        notify(m, 'Stand still by a safe camp to rest')
       }
+      if (!stable || burning || v.hp <= 0) prompt()
+      else if (action || sample <= STEP) interact(surface, clear, m, pos, action, flush)
       sample -= STEP
       if (!site || sample <= 0) {
         site = conditions(
@@ -71,13 +104,6 @@ export function resourceSession(respawn: () => boolean) {
       adapt(v, site, species[player.form].adaptation, m.speed, STEP)
       consume(v, player.form, m.speed, burning, STEP)
       if (burning) notify(m, 'Burning · Step away from the fire')
-      if (v.hp === 0 && stable && respawn()) {
-        Object.assign(v, fullVitals())
-        player.set({ energy: maximum.energy })
-        notify(m, 'You fell · Recovered at camp')
-        flush()
-        return
-      }
       elapsed += STEP
       if (elapsed >= 2) {
         elapsed = 0

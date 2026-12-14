@@ -1,4 +1,5 @@
 export interface Adaptation {
+  eatsFish?: boolean
   heatResistance: number
   coldResistance: number
   metabolicEfficiency: number
@@ -178,6 +179,7 @@ export const species = {
       coldResistance: 0.5,
       metabolicEfficiency: 1.05,
       hydrationEfficiency: 1.15,
+      eatsFish: true,
       diet: 'carnivore',
     },
     name: 'Eagle',

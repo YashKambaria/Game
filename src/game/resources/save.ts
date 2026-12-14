@@ -1,3 +1,4 @@
+import { camps, type Supplies } from './forage.ts'
 import { maximum, costs } from './config.ts'
 import { fullVitals, type Vitals } from './model.ts'
 
@@ -29,16 +30,53 @@ export function restoreResources(raw: string | null) {
     return fresh
   }
 }
+export function restoreSupplies(raw: string | null, now = Date.now()): Supplies {
+  const state: Supplies = { checkpoint: 'clearing', until: {} }
+  if (!raw) return state
+  try {
+    const data = JSON.parse(raw)
+    if (data?.version !== 1) return state
+    if (camps.some((c) => c.id === data.checkpoint)) state.checkpoint = data.checkpoint
+    for (const [id, end] of Object.entries(data.until ?? {})) {
+      if (
+        /^(camp|wild|valley)\//.test(id) &&
+        typeof end === 'number' &&
+        Number.isFinite(end) &&
+        end > now
+      )
+        state.until[id] = end
+    }
+  } catch {
+    /* Missing or unreadable supplies start empty. */
+  }
+  return state
+}
 export function loadResources() {
   try {
-    return restoreResources(localStorage.getItem(resourceKey))
+    const raw = localStorage.getItem(resourceKey)
+    return { ...restoreResources(raw), supplies: restoreSupplies(raw) }
   } catch {
-    return restoreResources(null)
+    return { ...restoreResources(null), supplies: restoreSupplies(null) }
   }
 }
-export function saveResources({ resources, energy }: { resources: Vitals; energy: number }) {
+export function saveResources({
+  resources,
+  energy,
+  supplies,
+}: {
+  resources: Vitals
+  energy: number
+  supplies?: Supplies
+}) {
   try {
-    localStorage.setItem(resourceKey, JSON.stringify({ version: 1, ...resources, energy }))
+    const now = Date.now()
+    if (supplies)
+      for (const [id, end] of Object.entries(supplies.until))
+        if (end <= now) delete supplies.until[id]
+    localStorage.setItem(
+      resourceKey,
+      JSON.stringify({ version: 1, ...resources, energy, ...supplies }),
+    )
   } catch {
     /* Storage may be unavailable in private browsing. */
   }

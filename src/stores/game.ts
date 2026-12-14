@@ -18,6 +18,7 @@ interface GameState extends Identity {
   fps: boolean
   sensitivity: number
   quality: Quality
+  supplies:import('../game/resources/forage').Supplies
   resources: Vitals
   xp: number
   total: number

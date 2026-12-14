@@ -1,5 +1,5 @@
 import { resourceSession } from '../resources/session'
-import { survival } from '../resources/config'
+import type { Camp } from '../resources/forage'
 import { controller, useTrial, type Port } from '../../stores/trials'
 import { observe } from '../../stores/quests'
 import { pose } from '../world/navigation/pose'
@@ -152,14 +152,25 @@ export function Player({ surface }: { surface: PlaySurface }) {
     }
     if (surface.visit) {
       trial.current = controller(transfer)
-      session.current = resourceSession(() => {
-        const { x, z } = survival.checkpoint
-        return transfer.move('human', { x, z, y: ground(x, z) + 0.025 }, 0, true)
-      })
+      const foot = ({ spawn: { x, z } }: Camp) => ({ x, z, y: ground(x, z) + 0.025 })
+      const clear = (a: T.Vector3Like, b: T.Vector3Like) => {
+        const ray = new rapier.Ray(
+          { x: a.x, y: a.y + 0.45, z: a.z },
+          { x: b.x - a.x, y: b.y - a.y - 0.21, z: b.z - a.z },
+        )
+        return !world.castRay(ray, 1, true, rapier.QueryFilterFlags.ONLY_FIXED, 0x00010001)
+      }
+      session.current = resourceSession(
+        surface,
+        clear,
+        (c) => !!placement(physics, body.current, species.human, foot(c)),
+        (c) => transfer.move('human', foot(c), 0, c.id === 'clearing'),
+      )
     }
     engine.current = shifts
     const requestForm = (id: Species) => {
-      if (!state().paused && useTrial.getState().phase !== 'running') shifts.request(id)
+      if (!state().paused && state().resources.hp > 0 && useTrial.getState().phase !== 'running')
+        shifts.request(id)
     }
     state().set({ requestForm })
     if (import.meta.env.DEV)
@@ -168,6 +179,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
           motion: movement.motion,
           climate,
           input,
+          forage: () => Array.from(surface.sources?.values() ?? []).flat(),
           inspect() {
             const player = state(),
               b = body.current,
@@ -222,6 +234,10 @@ export function Player({ surface }: { surface: PlaySurface }) {
   useBeforePhysicsStep(() => {
     const shifts = engine.current
     if (!shifts || !motor.current || !body.current || !collider.current) return
+    if (shifts.phase === 'stable' && session.current?.revive(motor.current.motion)) {
+      input.clear()
+      return
+    }
     if (surface.canStep) {
       const pos = body.current.translation()
       if (!surface.canStep(pos.x, pos.z)) {
@@ -234,7 +250,13 @@ export function Player({ surface }: { surface: PlaySurface }) {
       trial.current?.(body.current.translation(), motor.current.motion, shifts.phase === 'stable')
     )
       return
-    const rest = input.pressed.has('KeyK')
+    const action = input.pressed.has('KeyK')
+      ? 'rest'
+      : input.pressed.has('KeyY')
+        ? 'eat'
+        : input.pressed.has('KeyU')
+          ? 'drink'
+          : undefined
     if (shifts.phase !== 'stable') {
       input.clear()
       body.current.setNextKinematicTranslation(body.current.translation())
@@ -250,7 +272,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
     session.current?.tick(
       motor.current.motion,
       body.current.translation(),
-      rest,
+      action,
       shifts.phase === 'stable',
     )
   })

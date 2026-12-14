@@ -883,3 +883,17 @@ select {
   white-space: pre-line;
   color: #fff4d6;
 }
+#forage-hint {
+  position: absolute;
+  bottom: calc(var(--edge) + 154px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff1c5;
+  border-radius: 18px;
+  padding: 8px 16px;
+  font: 15px Georgia, serif;
+  pointer-events: none;
+}
+#forage-hint:empty {
+  display: none;
+}

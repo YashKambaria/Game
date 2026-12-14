@@ -24,13 +24,13 @@ Start with 100 energy. Shifts take 0.9 seconds, require stable ground and suffic
 
 [Form selection](docs/shifting/choices.jpg) · [Shift stages, architecture and test results](docs/shifting/README.md) · [Creature assets](docs/creatures/README.md)
 
-## Phase 9B · Player resources and climate
+## Phase 9C · Food, water and camp recovery
 
-Health, stamina, Primal Energy, satiety and hydration persist between forms and reloads. **Stand still near the starting campfire and press K** to refill them. Avoid the flames and long falls. Hunger and thirst weaken stamina recovery and endurance. Empty food or water gauges gradually drain health. Defeat returns you to camp with your progression intact.
+Health, stamina, Primal Energy, satiety and hydration persist between forms and reloads. Stand still near food and press **Y** to eat. Use **U** at a freshwater bank to drink. **K** at the campfire or a teal pennant restores all resources and sets your defeat checkpoint. Avoid the flames and long falls. Hunger and thirst weaken stamina recovery and endurance. Empty food or water gauges gradually drain health. Defeat returns you to your last safe camp with your progression intact.
 
 Heat increases water use. Cold increases food use. Both make exertion more costly. Shade and rest help in heat, while movement helps in cold. Wolf has the strongest cold resistance and Eagle the strongest heat resistance. In development use **Esc → Environment controls → Climate profile** to simulate extreme conditions.
 
-[Climate profiles and resistance](docs/resources/README.md#environmental-adaptation) · [Rates, recovery and saving](docs/resources/README.md) · [Resource warnings](docs/resources/needs.jpg)
+[Foods and all 11 camps](docs/resources/README.md#food-and-drinking) · [Climate profiles and resistance](docs/resources/README.md#environmental-adaptation) · [Rates, recovery and saving](docs/resources/README.md) · [Resource warnings](docs/resources/needs.jpg)
 
 ## Explore Emerald Valley
 
@@ -131,6 +131,8 @@ Heights include hair and ears. Fetch times are individual Chrome Resource Timing
 | C or Ctrl | Crouch as Rabbit or descend as Eagle. Use W + C to dive without triggering browser shortcuts. |
 | J / Escape | Open the quest journal / close it |
 | E | Read or interact at a quest prompt as Human |
+| Y / U | Eat compatible food / drink fresh water while stationary on the ground |
+| K | Rest and set your checkpoint near a camp |
 | E / R / N | Wolf scent trails / howl / toggle night vision |
 | X / G / L | Eagle wing stretch on land / toggle glide / land or perch above a clear surface |
 | 1 / 2 / 3 / 4 | Human / Rabbit / Wolf / Eagle |

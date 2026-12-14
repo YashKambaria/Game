@@ -1,3 +1,4 @@
+import { Forage } from '../resources/ForageField'
 import { Beacons } from '../trials/Beacons'
 import { createSurface } from './stream/runtime'
 import { Field } from './stream/Field'
@@ -39,6 +40,7 @@ function valleyArea() {
   )
   area.surface = {
     ...area.surface,
+    sources: new Map(),
     ground,
     visit,
     water(x, z) {
@@ -71,6 +73,7 @@ export function Emerald() {
         <Beacons />
         <Valley terrainHandles={area.terrainHandles} />
         <Field area={area} />
+        <Forage area={area} />
         <Sparkles
           position={[arch.x, base + 2, arch.z]}
           scale={[4.1, 4.5, 3]}
