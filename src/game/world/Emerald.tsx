@@ -64,7 +64,7 @@ export function Emerald() {
         surface={area.surface}
         wildlife={
           <Suspense fallback={null}>
-            <Wildlife />
+            <Wildlife area={area} />
           </Suspense>
         }
       >

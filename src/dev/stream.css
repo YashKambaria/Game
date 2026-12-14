@@ -1,7 +1,8 @@
 #stream-stats {
   position: fixed;
   left: var(--edge, 24px);
-  top: 162px;
+  top: min(290px, 40vh);
+  z-index: 5;
   width: 307px;
   background: linear-gradient(110deg, #0b242aee, #0e242ae3);
   border: 1px solid #eed79863;

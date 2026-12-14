@@ -318,6 +318,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
     }
     if (surface.visit) {
       pose.x = position.x
+      pose.y = position.y
       pose.z = position.z
       pose.heading = -facing.current.rotation.y
       pose.yaw = orbit.yaw

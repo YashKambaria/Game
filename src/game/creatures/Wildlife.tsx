@@ -1,78 +1,216 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { useRapier } from '@react-three/rapier'
 import { Group, Quaternion, Vector3 } from 'three'
-import { ground } from '../world/terrain'
-import { species, type Species } from './registry'
-import { useCreature } from './asset'
 import { useGame } from '../../stores/game'
+import type { Area } from '../world/stream/runtime'
+import { pose } from '../world/navigation/pose'
+import { species } from './registry'
+import { useCreature } from './asset'
+import {
+  cadence,
+  distance,
+  ecology,
+  kinds,
+  population,
+  type Agent,
+  type Habitat,
+  type Kind,
+} from './wildlifeAI'
+import type { Point } from '../world/plan/coordinates'
 
-interface Display {
-  animal: Species
-  x: number
-  z: number
-  heading: number
-  sequence: string[]
-}
-const residents: Display[] = [
-  {
-    animal: 'rabbit',
-    x: -1.83,
-    z: 11.86,
-    heading: -2.06,
-    sequence: ['sniff', 'idle', 'earTwitch', 'sit', 'lookAround'],
-  },
-  {
-    animal: 'rabbit',
-    x: -2.36,
-    z: 11.48,
-    heading: -0.93,
-    sequence: ['sit', 'lookAround', 'sniff', 'idle'],
-  },
-  { animal: 'wolf', x: -29.7, z: 4.88, heading: -2.22, sequence: ['idle', 'sniff', 'sit', 'howl'] },
-  { animal: 'eagle', x: 33, z: 17, heading: 0, sequence: ['glide', 'flap', 'bankLeft', 'glide'] },
-]
-function Resident({ animal, x, z, heading, sequence }: Display) {
-  const { root, animator } = useCreature(species[animal])
-  const slope = useMemo(() => {
-    if (animal === 'eagle') return new Quaternion()
-    const span = animal === 'wolf' ? 0.45 : 0.17
-    const up = new Vector3(0, 1, 0)
-    const normal = new Vector3(
-      ground(x - span, z) - ground(x + span, z),
-      2 * span,
-      ground(x, z - span) - ground(x, z + span),
-    ).normalize()
-    return new Quaternion()
-      .setFromUnitVectors(up, normal)
-      .multiply(new Quaternion().setFromAxisAngle(up, heading))
-  }, [x, z, heading, animal])
+type Slot = { kind: Kind; agent?: Agent; active: boolean }
+const up = new Vector3(0, 1, 0)
+function Resident({ slot, habitat }: { slot: Slot; habitat: Habitat }) {
+  const { root, animator } = useCreature(species[slot.kind], true)
   const group = useRef<Group>(null!)
-  const timer = useRef({ clock: 0, index: -1 })
-  useFrame(({ camera }, dt) => {
-    if (useGame.getState().paused) return
-    const t = timer.current
-    const obj = group.current
-    t.clock += Math.min(0.09, dt)
-    if (animal === 'eagle') {
-      const a = t.clock * 0.36
-      obj.position.set(x + 10 * Math.cos(a), 24 + Math.sin(a * 2), z + 10 * Math.sin(a))
-      obj.rotation.y = Math.PI - a
+  const timer = useMemo(
+    () => ({
+      agent: undefined as Agent | undefined,
+      t: 0,
+      animation: 0,
+      from: new Vector3(),
+      normal: new Vector3(),
+      target: new Quaternion(),
+      turn: new Quaternion(),
+      interval: 0.1,
+    }),
+    [],
+  )
+  useFrame(({ camera }, delta) => {
+    const obj = group.current,
+      agent = slot.agent,
+      t = timer
+    if (!obj || useGame.getState().paused) return
+    if (!agent) {
+      obj.visible = slot.active = false
+      t.agent = undefined
+      return
     }
-    obj.visible = obj.position.distanceToSquared(camera.position) < (animal === 'eagle' ? 87 : 36) ** 2
+    const { a } = agent
+    const d = distance(a, camera.position)
+    const cfg = ecology[slot.kind]
+    obj.visible = slot.active = d < cfg.range
     if (!obj.visible) return
-    const i = Math.floor(t.clock / 4) % sequence.length
-    if (i !== t.index) {
-      animator.play(sequence[i], { fade: 0.36 })
-      t.index = i
+    const dt = Math.min(delta, 0.09)
+    if (t.agent !== agent) {
+      t.agent = agent
+      t.t = t.animation = 0
+      obj.position.set(a.x, a.y, a.z)
+      t.from.copy(obj.position)
+      animator.play(a.clip, { restart: true, force: true, fade: 0 })
+      obj.rotation.set(0, a.yaw, 0)
     }
-    animator.update(Math.min(0.09, dt))
+    t.t += dt
+    while (t.t >= t.interval) {
+      t.from.set(a.x, a.y, a.z)
+      agent.update(habitat, pose, t.interval)
+      t.t -= t.interval
+      t.interval = cadence(d)
+      if (animator.state !== a.clip) animator.play(a.clip, { next: null })
+      if (a.speed) animator.matchSpeed(a.speed)
+    }
+    obj.position.lerpVectors(t.from, a, Math.min(1, t.t / t.interval))
+    t.normal.set(a.dx, 1, a.dz).normalize()
+    t.target.setFromUnitVectors(up, t.normal).multiply(t.turn.setFromAxisAngle(up, a.yaw))
+    obj.quaternion.slerp(t.target, 1 - Math.exp(-dt * 12))
+    root.rotation.x = a.pitch
+    root.rotation.z = a.roll
+    t.animation += dt
+    if (d < 25 || t.animation > 0.05) {
+      animator.update(t.animation)
+      t.animation = 0
+    }
   })
   return (
-    <group ref={group} position={[x, ground(x, z), z]} quaternion={slope}>
+    <group ref={group} visible={false}>
       <primitive object={root} />
     </group>
   )
 }
-export function Wildlife() {
-  return residents.map((resident) => <Resident key={resident.x} {...resident} />)
+export function Wildlife({ area }: { area: Area }) {
+  const { world, rapier } = useRapier()
+  const slots = useMemo<Slot[]>(
+    () =>
+      kinds.flatMap((kind) =>
+        Array.from({ length: ecology[kind].limit }, () => ({ kind, active: false })),
+      ),
+    [],
+  )
+  const animals = useMemo(population, [])
+  const screen = useMemo(() => new Vector3(), [])
+  const clock = useRef(1)
+  const habitat = useMemo<Habitat>(() => {
+    const balls = new Map<number, InstanceType<typeof rapier.Ball>>()
+    const rotation = { x: 0, y: 0, z: 0, w: 1 }
+    return {
+      height: area.surface.ground,
+      water: area.surface.water,
+      supported: (x, z) =>
+        Math.max(Math.abs(x), Math.abs(z)) < 64 || !!area.link.stream?.supported(x, z),
+      clear(a, b, r, walking) {
+        if (walking && distance(pose, b) < r + 0.5 && distance(pose, b) < distance(pose, a))
+          return false
+        if (walking)
+          for (const other of animals.live.values()) {
+            if (
+              other.a !== a &&
+              distance(other.a, b) < r + ecology[other.n.kind].radius &&
+              distance(other.a, b) < distance(other.a, a)
+            )
+              return false
+          }
+        let ball = balls.get(r)
+        if (!ball) {
+          ball = new rapier.Ball(r)
+          balls.set(r, ball)
+        }
+        const origin = { x: a.x, y: a.y + r, z: a.z }
+        if (a === b)
+          return !world.intersectionWithShape(
+            origin,
+            rotation,
+            ball,
+            rapier.QueryFilterFlags.ONLY_FIXED,
+            undefined,
+            undefined,
+            undefined,
+            (c) => !area.terrainHandles.has(c.handle),
+          )
+        const delta = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }
+        return !world.castShape(
+          origin,
+          rotation,
+          delta,
+          ball,
+          0,
+          1,
+          true,
+          rapier.QueryFilterFlags.ONLY_FIXED,
+          undefined,
+          undefined,
+          undefined,
+          (c) => !area.terrainHandles.has(c.handle),
+        )
+      },
+    }
+  }, [world, rapier, area, animals])
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    Object.assign(window, {
+      wildlife: () =>
+        slots.flatMap((s) =>
+          s.agent ? [{ ...s.agent.a, id: s.agent.n.id, kind: s.kind, active: s.active }] : [],
+        ),
+    })
+    return () => {
+      Reflect.deleteProperty(window, 'wildlife')
+    }
+  }, [slots])
+  useFrame(({ camera }, dt) => {
+    const scheduler = area.link.stream
+    if (!scheduler || useGame.getState().paused) return
+    clock.current += dt
+    if (clock.current < 0.32) return
+    clock.current = 0
+    if (Math.max(Math.abs(pose.x), Math.abs(pose.z)) < 32 && !scheduler.supported(0, 0)) return
+    const owners = new Map<string, Point>()
+    for (const [key, entry] of scheduler.entries)
+      if (entry.simulate && scheduler.live.get(key)?.solid()) owners.set(key, entry.cell)
+    animals.refresh(owners, area.config.size, area.config.seed, habitat, pose, (p) => {
+      screen.set(p.x, p.y + 0.45, p.z).project(camera)
+      return screen.z < 1 && screen.z > 0 && Math.abs(screen.x) < 1.15 && Math.abs(screen.y) < 1.15
+    })
+    for (const s of slots) if (s.agent && !animals.live.has(s.agent.n.id)) s.agent = undefined
+    for (const agent of animals.live.values()) {
+      if (slots.some((s) => s.agent === agent)) continue
+      const slot = slots.find((s) => s.kind === agent.n.kind && !s.agent)
+      if (slot) slot.agent = agent
+    }
+    if (import.meta.env.DEV) {
+      const panel = document.getElementById('wildlife-stats')
+      if (panel)
+        panel.textContent =
+          'Wildlife ' +
+          slots.filter((s) => s.agent && s.active).length +
+          ' active / ' +
+          animals.live.size +
+          ' resident\n' +
+          kinds
+            .map((kind) => {
+              const list = slots.filter((s) => s.kind === kind && s.agent)
+              return (
+                kind +
+                ' ' +
+                list.length +
+                '/' +
+                ecology[kind].limit +
+                ' ' +
+                [...new Set(list.map((s) => (s.active ? s.agent!.a.state : 'sleep')))].join(' ')
+              )
+            })
+            .join('\n')
+    }
+  })
+  return slots.map((slot, i) => <Resident key={i} slot={slot} habitat={habitat} />)
 }

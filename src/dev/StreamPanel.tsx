@@ -8,6 +8,7 @@ export function StreamPanel() {
       ))}
       <small>B Show boundaries</small>
       <canvas id="stream-map" width="70" height="70" />
+      <div id="wildlife-stats" style={{ whiteSpace: 'pre-line' }} />
     </aside>
   )
 }

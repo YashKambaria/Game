@@ -1,0 +1,300 @@
+import { randomStream } from '../../utils/math.ts'
+import { seedFor, type Point } from '../world/plan/coordinates.ts'
+import { climateAt, outside } from '../world/plan/frontiers.ts'
+import { wood, sites } from '../world/basin/routes.ts'
+import { forestWeight, reserved, spire } from '../world/region.ts'
+
+export const ecology = {
+  rabbit: {
+    limit: 6,
+    range: 52,
+    territory: 9,
+    notice: 5,
+    radius: 0.26,
+    speed: 2.35,
+    rest: 'sit',
+    inspect: 'sniff',
+    travel: 'hop',
+  },
+  wolf: {
+    limit: 3,
+    range: 61,
+    territory: 16,
+    notice: 9,
+    radius: 0.56,
+    speed: 2.8,
+    rest: 'sit',
+    inspect: 'sniff',
+    travel: 'trot',
+  },
+  eagle: {
+    limit: 2,
+    range: 78,
+    territory: 20,
+    notice: 8,
+    radius: 1.15,
+    speed: 7,
+    rest: 'perch',
+    inspect: 'lookAround',
+    travel: 'flap',
+  },
+}
+export type Kind = keyof typeof ecology
+export const kinds = Object.keys(ecology) as Kind[]
+export type Position = { x: number; y: number; z: number }
+export interface Habitat {
+  height: (x: number, z: number) => number
+  water: (x: number, z: number) => number
+  supported: (x: number, z: number) => boolean
+  clear: (from: Position, to: Position, radius: number, walking?: boolean) => boolean
+}
+export type Nest = Position & {
+  kind: Kind
+  id: string
+  seed: number
+  owner: string
+  resident: boolean
+}
+const anchors: [Kind, number, number][] = [
+  ['rabbit', -1.2, 10.6],
+  ['rabbit', -5, 8],
+  ['wolf', -29.7, 4.88],
+  ['eagle', spire.x, spire.z],
+]
+export function suitable(kind: Kind, x: number, z: number, y: number) {
+  const core = Math.max(Math.abs(x), Math.abs(z)) < 68
+  const c = climateAt(x, z, y)
+  const trees = core ? forestWeight(x, z) : Math.max(wood(x, z), c.forest)
+  if (outside(x, z) || c.marsh > 0.75 || c.coast > 0.85) return false
+  if (kind === 'wolf') return trees > 0.31 || c.upland > 0.45
+  if (kind === 'rabbit') return c.upland < 0.6 && y < 47
+  return y > 9 && trees < 0.62
+}
+// Stable candidates belong to one signed tile. Live occupancy never affects the seed.
+export function nests(cell: Point, size: number, seed: number, height: Habitat['height']) {
+  const owner = cell.join(','),
+    result: Nest[] = []
+  function add(kind: Kind, x: number, z: number, key: string, resident = false) {
+    const id = owner + '/' + key
+    const y = resident && kind === 'eagle' ? spire.y + 0.05 : height(x, z)
+    if (resident || suitable(kind, x, z, y))
+      result.push({ id, kind, x, y, z, seed: seedFor(seed, id), owner, resident })
+  }
+  anchors.forEach(([kind, x, z], i) => {
+    if (Math.floor(x / size) === cell[0] && Math.floor(z / size) === cell[1])
+      add(kind, x, z, 'home' + i, true)
+  })
+  const rng = randomStream(seedFor(seed, 'fauna', cell))
+  for (let i = 0; i < 36; i++) {
+    const x = (cell[0] + ((i % 6) + 0.18 + 0.64 * rng()) / 6) * size,
+      z = (cell[1] + (Math.floor(i / 6) + 0.18 + 0.64 * rng()) / 6) * size
+    if (outside(x, z) || reserved(x, z) || sites.some((p) => Math.hypot(x - p.x, z - p.z) < 10))
+      continue
+    const roll = rng()
+    const kind = roll < 0.24 ? 'eagle' : roll < 0.61 ? 'wolf' : 'rabbit'
+    add(kind, x, z, String(i))
+  }
+  return result
+}
+export function footing(h: Habitat, x: number, z: number, r: number) {
+  if (!h.supported(x, z) || outside(x, z)) return
+  const y = h.height(x, z)
+  if (!Number.isFinite(y) || y < h.water(x, z) + 0.18) return
+  const dx = (h.height(x - r, z) - h.height(x + r, z)) / (2 * r)
+  const dz = (h.height(x, z - r) - h.height(x, z + r)) / (2 * r)
+  if (Math.hypot(dx, dz) > 0.43) return
+  return { x, y, z, dx, dz }
+}
+export function safe(h: Habitat, n: Nest) {
+  const r = ecology[n.kind].radius
+  if (n.resident && n.kind === 'eagle') return h.supported(n.x, n.z) && h.clear(n, n, 0.55)
+  return !!footing(h, n.x, n.z, r) && h.clear(n, n, r)
+}
+export const cadence = (d: number) => (d < 16 ? 0.065 : d < 36 ? 0.125 : 0.24)
+export const distance = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+const angle = (v: number) => Math.atan2(Math.sin(v), Math.cos(v))
+
+// Preflight a closed route before leaving the perch. Vary bearing and radius
+// between trips. Vertical approach speed falls to zero at touchdown.
+export function circuit(n: Nest, bearing: number, radius: number) {
+  const duration = (2 * Math.PI * radius) / ecology.eagle.speed
+  return {
+    duration,
+    point(t: number) {
+      const a = (t - Math.sin(t * 2 * Math.PI) * 0.11) * Math.PI * 2
+      return {
+        x: n.x + radius * (Math.cos(bearing + a) - Math.cos(bearing)),
+        z: n.z + radius * (Math.sin(bearing + a) - Math.sin(bearing)),
+        y: n.y + 12 * Math.sin(Math.PI * t) ** 1.18,
+      }
+    },
+  }
+}
+export function animal(n: Nest) {
+  const cfg = ecology[n.kind],
+    rand = randomStream(n.seed)
+  let heading = rand() * Math.PI * 2,
+    remaining = 1 + rand() * 3,
+    goal = heading
+  let route: ReturnType<typeof circuit> | undefined,
+    elapsed = 0
+  const a = {
+    x: n.x,
+    y: n.y,
+    z: n.z,
+    dx: 0,
+    dz: 0,
+    yaw: heading,
+    roll: 0,
+    pitch: 0,
+    speed: 0,
+    clip: cfg.rest,
+    state: 'rest',
+    aware: false,
+    avoided: 0,
+  }
+  const set = (state: string, clip: string, time: number, speed = 0) => {
+    a.state = state
+    a.clip = clip
+    remaining = time
+    a.speed = speed
+  }
+  function fly(h: Habitat, dt: number) {
+    if (!route) {
+      if (remaining > 0) return
+      const path = circuit(
+        n,
+        n.resident ? (rand() < 0.5 ? 0 : Math.PI) : rand() * 6.28,
+        7 + rand() * 4,
+      )
+      let prev: Position = n
+      for (let i = 1; i <= 32; i++) {
+        const p = path.point(i / 32)
+        if (
+          !h.supported(p.x, p.z) ||
+          p.y + 0.04 < h.height(p.x, p.z) ||
+          !h.clear(prev, p, i < 4 || i > 29 ? 0.54 : cfg.radius)
+        ) {
+          a.avoided++
+          remaining = 2
+          return
+        }
+        prev = p
+      }
+      route = path
+      elapsed = 0
+    }
+    elapsed += dt
+    const t = Math.min(1, elapsed / route.duration),
+      p = route.point(t)
+    a.yaw += angle(Math.atan2(a.x - p.x, a.z - p.z) - a.yaw)
+    heading = a.yaw
+    Object.assign(a, p)
+    a.roll = -0.31 * Math.sin(t * Math.PI)
+    a.pitch = 0.21 * Math.sin(t * 2 * Math.PI)
+    const clip = t < 0.1 ? 'takeoff' : t < 0.38 ? 'flap' : t < 0.91 ? 'glide' : 'land'
+    set(clip, clip, 0, cfg.speed)
+    if (t === 1) {
+      route = undefined
+      set('rest', 'perch', 3 + rand() * 6)
+    }
+  }
+  function update(h: Habitat, player: Position, dt: number) {
+    remaining -= dt
+    const noticed = distance(a, player) < cfg.notice
+    if (noticed && !a.aware && !route) set('alert', n.kind === 'wolf' ? 'idle' : 'lookAround', 1.15)
+    a.aware = noticed
+    if (a.state === 'alert' && remaining > 0) goal = Math.atan2(a.x - player.x, a.z - player.z)
+    else if (n.kind === 'eagle') {
+      fly(h, dt)
+      return
+    } else if (remaining <= 0) {
+      const home = distance(n, a) > cfg.territory * 0.7 || !suitable(n.kind, a.x, a.z, a.y)
+      if (!home && !noticed && rand() < 0.44) {
+        const choice = rand()
+        if (choice < 0.35) set('rest', cfg.rest, 2 + rand() * 4)
+        else if (choice < 0.7) set('idle', 'idle', 1 + rand() * 2)
+        else set('forage', cfg.inspect, 1.9)
+      } else {
+        goal = home
+          ? Math.atan2(a.x - n.x, a.z - n.z)
+          : noticed
+            ? Math.atan2(player.x - a.x, player.z - a.z)
+            : heading + (rand() - 0.5) * 3.6
+        const walk = n.kind === 'wolf' && rand() < 0.5
+        set(
+          home ? 'return' : n.kind === 'wolf' ? 'patrol' : 'wander',
+          walk ? 'walk' : cfg.travel,
+          1.1 + rand() * 2.1,
+          walk ? 1.35 : cfg.speed,
+        )
+      }
+    }
+    heading += angle(goal - heading) * Math.min(1, dt * 5)
+    a.yaw = heading
+    if (!a.speed) return
+    const length = dt * a.speed
+    const x = a.x - Math.sin(heading) * length,
+      z = a.z - Math.cos(heading) * length
+    const p = footing(h, x, z, cfg.radius)
+    if (
+      !p ||
+      Math.abs(p.y - a.y) > length * 0.53 ||
+      Math.hypot(x - n.x, z - n.z) > cfg.territory + 1 ||
+      !h.clear(a, p, cfg.radius, true)
+    ) {
+      a.avoided++
+      goal = heading + Math.PI * (0.55 + rand() * 0.75)
+      set('avoid', 'idle', 0.55)
+      return
+    }
+    Object.assign(a, p)
+  }
+  return { n, a, update }
+}
+
+export type Agent = ReturnType<typeof animal>
+export function population() {
+  const live = new Map<string, Agent>()
+  const tiles = new Map<string, Nest[]>()
+  let first = true
+  function refresh(
+    owners: Map<string, Point>,
+    size: number,
+    seed: number,
+    h: Habitat,
+    player: Position,
+    visible: (p: Position) => boolean = () => false,
+  ) {
+    for (const key of tiles.keys()) if (!owners.has(key)) tiles.delete(key)
+    for (const [key, cell] of owners)
+      if (!tiles.has(key)) tiles.set(key, nests(cell, size, seed, h.height))
+    for (const [id, { n }] of live) {
+      if (!tiles.has(n.owner) || distance(n, player) > ecology[n.kind].range + 15) live.delete(id)
+    }
+    const counts = { rabbit: 0, wolf: 0, eagle: 0 }
+    for (const { n } of live.values()) counts[n.kind]++
+    const nearby = Array.from(tiles.values())
+      .flat()
+      .filter((n) => distance(n, player) < ecology[n.kind].range)
+    nearby.sort(
+      (a, b) =>
+        Number(b.resident) - Number(a.resident) ||
+        distance(a, player) - distance(b, player) ||
+        a.id.localeCompare(b.id),
+    )
+    for (const n of nearby) {
+      if (live.has(n.id) || counts[n.kind] >= ecology[n.kind].limit) continue
+      if (!first && (distance(n, player) < 19 || (distance(n, player) < 38 && visible(n)))) continue
+      // Only the initial clearing residents may start inside the exclusion radius.
+      if (first && distance(n, player) < (n.resident ? 2.2 : 19)) continue
+      if (Array.from(live.values()).some((v) => distance(v.a, n) < 2.2) || !safe(h, n)) continue
+      const agent = animal(n)
+      if (n.kind !== 'eagle') Object.assign(agent.a, footing(h, n.x, n.z, ecology[n.kind].radius))
+      live.set(n.id, agent)
+      counts[n.kind]++
+    }
+    if (owners.size) first = false
+  }
+  return { live, refresh }
+}

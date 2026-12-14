@@ -4,7 +4,7 @@
 
 This repository is a desktop browser exploration RPG. Phase 1 established camera-relative movement, fixed-step Rapier physics, the articulated human, the chase camera, the HUD and the original valley. Phase 2 adds Emerald Valley's six locations, paths, ecology, water, clock, weather, ambient life, discovery and future ability landmarks.
 
-Phase 4 added safe form changes. Phase 5 adds distinct ground movement, flight and exploration abilities. Production begins as Human with animal forms gated by trials. Keep the shrine readable during quests and water limited to wading. Leave combat, inventory, AI and networking outside this phase.
+Phase 4 added safe form changes. Phase 5 adds distinct ground movement, flight and exploration abilities. Production begins as Human with animal forms gated by trials. Keep the shrine readable during quests and water limited to wading. Leave combat, inventory and networking outside this phase.
 
 ## Design
 
@@ -95,3 +95,8 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Keep courses in `game/trials/course.ts` and temporary attempts in `stores/trials.ts`. Sample actual fixed-step movement. Reuse the same body, rig and collider. Never persist a borrowed form, grant XP in developer preview or advance other objectives with trial actions.
 - Keep the receipt, trial ID and permanent form in the same save. Preserve lifetime XP when changing the curve. Check the [route budget](docs/quests/README.md#progression-budget) before changing rewards. Run the [fresh-save Chrome test](docs/trials/README.md) without changing the save or using developer relocation.
+
+## Phase 8A · Wildlife
+
+- Keep habitat rules, limits and decisions in `creatures/wildlifeAI.ts`. Use a stable tile ID and seed per candidate. Keep active wildlife separate from the player, quests and saves.
+- `Wildlife.tsx` owns the bounded rig pool, simulation distance and static collision queries. Keep B diagnostics in development. Run `npm test` and follow the [wildlife checks](docs/wildlife/README.md) after changing lifecycle or movement.

@@ -63,6 +63,12 @@ Open **J**, select a trial and choose **Track trial**. Follow the gold star nort
 
 The journal adds three one-time challenges. See the [route to level 10](docs/quests/README.md#progression-budget) and [trial controls and verification](docs/trials/README.md).
 
+## Phase 8A · Wildlife
+
+Look for [Rabbits near camp](docs/wildlife/clearing.jpg), [Wolves in the Ancient Forest](docs/wildlife/forest.jpg) and [Eagles above Sunspire](docs/wildlife/flight.jpg). Watch from a distance to see animals forage, patrol or return to a perch. Approaching can draw their attention. Wildlife cannot hurt you or block trials.
+
+In development press **B** to inspect active animals, AI states and population limits. See the [wildlife guide](docs/wildlife/README.md) for tuning and measurements.
+
 ## Run locally
 
 Use Node.js 22.12 or newer, npm, and a desktop browser with WebGL 2 and WebAssembly enabled. Hardware acceleration is recommended.
@@ -167,7 +173,7 @@ The game uses React and TypeScript with Vite, Three.js, React Three Fiber, Drei,
 | `src/components/ui/FormHud.tsx` | Selector, availability, feedback and developer settings |
 | `src/game/creatures/registry.ts` | Model, clip mapping, movement, collision, camera and future ability parameters |
 | `src/game/creatures/asset.ts` and `animation.ts` | Cached GLBs, independent skeletons, animation transitions and ground contact |
-| `src/game/creatures/Wildlife.tsx` | Decorative animals, timed sequences and distance culling |
+| `src/game/creatures/Wildlife.tsx` and `wildlifeAI.ts` | Pooled rigs, streamed habitats, movement and awareness |
 | `src/game/world/plan/` and `src/dev/Atlas.tsx` | Typed world registry, signed grid calculations and development atlas |
 | `src/dev/Studio.tsx` | Development preview and clip inspector |
 | `tools/creatures/` and `public/models/` | Original Blender Python recipes, verification script and exported GLBs |
