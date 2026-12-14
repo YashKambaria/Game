@@ -1,3 +1,15 @@
+import {
+  Exploration,
+  project,
+  unproject,
+  zoom,
+  bearing,
+  cols,
+  rows,
+  west,
+  north,
+} from '../src/game/world/navigation/grid.ts'
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { world, valley, regionAt, adjacent } from '../src/game/world/plan/registry.ts'
@@ -163,4 +175,37 @@ test('shared edges and corners resolve deterministically across region boundarie
   assert.equal(regionAt([1301, -800])?.id, 'fen')
   assert.equal(regionAt([400, -1800])?.id, 'crown')
   assert.equal(regionAt([15000, 15000])?.id, 'deep')
+})
+
+test('north-up navigation preserves signed positions across panning and cursor zoom', () => {
+  const view = { x: -600, z: 750, scale: 0.25 }
+  for (const point of [
+    [-1550, 496],
+    [1380, 320],
+    [0, -990],
+  ]) {
+    const cursor = project(view, point)
+    assert.deepEqual(unproject(view, cursor), point)
+    assert.deepEqual(unproject(zoom(view, cursor, 8), cursor), point)
+  }
+  assert.deepEqual(bearing(-3, 4, 0, [-3, -7]), { angle: 0, distance: 11 })
+  assert.equal(bearing(-3, 4, -Math.PI / 2, [1, 4]).angle, 0)
+  assert.equal(bearing(0, 0, 0, [3, -4]).distance, 5)
+})
+
+test('exploration accumulates, clips to grid, expands in flight and survives a save', () => {
+  const fog = new Exploration()
+  const mark = (i, j) => {
+    assert.ok(i >= 0 && i < cols && j >= 0 && j < rows)
+    assert.ok(fog.has(j * cols + i))
+  }
+  assert.ok(fog.reveal(west, north, false, mark))
+  assert.ok(fog.has(0))
+  const index = Math.floor((-120 - north) / 6) * cols + Math.floor((-300 - west) / 6)
+  assert.ok(fog.reveal(-300, -120, false, mark))
+  assert.equal(fog.reveal(-300, -120, false, mark), false)
+  assert.ok(fog.has(index) && !fog.has(index + 14))
+  assert.ok(fog.reveal(-300, -120, true, mark))
+  assert.ok(fog.has(index + 14) && !fog.has(index + 25))
+  assert.deepEqual(new Exploration(fog.encode()).bits, fog.bits)
 })

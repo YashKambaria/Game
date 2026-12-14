@@ -40,7 +40,7 @@ export function StreamLab() {
       <Game surface={area.surface}>
         <Field area={area} />
       </Game>
-      <Hud title="Streaming range" />
+      <Hud navigation={false} title="Streaming range" />
       <StreamPanel />
     </>
   )

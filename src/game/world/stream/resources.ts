@@ -167,6 +167,7 @@ export class ChunkResource implements Resource {
   private physics: Physics
   private frame: Frame
   private pool: Pool
+  private density = -1
   private age = 0
   private ready = false
   private lod = 0
@@ -304,16 +305,19 @@ export class ChunkResource implements Resource {
     const geo = this.terrain.geometry
     if (this.tile.cut) geo.setDrawRange(0, this.tile.cut.length)
     else geo.setDrawRange(starts[this.lod], levels[this.lod].length)
+    // Shuffled prefixes thin gradually, independently of mesh topology changes.
+    const fade = T.MathUtils.smoothstep(distance, 100, 300)
+    this.density = this.density < 0 ? fade : T.MathUtils.damp(this.density, fade, 6, f.dt)
     if (this.structure) this.structure.castShadow = distance < f.range
     if (this.oak) {
       this.oak.castShadow = distance < f.range
       this.oak.geometry = this.lod === 0 ? this.pool.oak : this.pool.farOak
-      this.oak.count = Math.floor((this.tile.oaks!.length / 5) * [1, 0.9, 0.68][this.lod])
+      this.oak.count = Math.floor((this.tile.oaks!.length / 5) * (1 - 0.32 * this.density))
     }
     if (this.rush) this.rush.visible = distance < 145
     this.trees.geometry = this.lod === 0 ? this.pool.pines : this.pool.distant
     this.trees.castShadow = distance < f.range
-    this.trees.count = Math.floor((this.tile.trees.length / 5) * [1, 0.7, 0.35][this.lod])
+    this.trees.count = Math.floor((this.tile.trees.length / 5) * (1 - 0.65 * this.density))
     this.simulated = simulate && this.ready
     if (this.simulated) {
       if (!this.grass) {

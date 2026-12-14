@@ -75,3 +75,8 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 - The normal route uses `Emerald.tsx` and shared `stream/Field.tsx`. Keep the six valley IDs, original placement seed and save key. The 136 m core joins four cut tiles at ±72 m via `basin/stitch.ts`. Change rendering, probes and collision together. Preserve both exit lanes.
 - Author outer sites, rivers, paths and forest masks in `basin/routes.ts`. Use globally unique IDs. Update graded pads in `field.ts`, exclusions in `populate.ts` and solid geometry in `architecture.ts`. Keep one owning tile per structure and its full footprint inside the physics margin. Recheck dry landing clearance, wading fences and both bridges.
 - The registry, discoveries and developer atlas share the site records. Keep the horizon visual only. Use **B** in development to inspect the streaming window. Follow the [verification guide](docs/world/README.md#verification), including `tests/browser-basin.mjs`, alongside the independent range tests. Compare resources after the same return path with work drained.
+
+## Phase 5.5E · Navigation
+
+- Keep the player chart in `world/navigation` separate from the DEV atlas and test field. Reuse terrain masks, playable limits and discovery IDs. Migrate the exploration grid when bounds or resolution change. Keep camera bearing separate from body heading.
+- Run `tests/browser-navigation.mjs` using the [world verification guide](docs/world/README.md#verification) for map, minimap, input or persistence changes.

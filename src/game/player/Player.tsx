@@ -1,3 +1,4 @@
+import { pose } from '../world/navigation/pose'
 import type { PlaySurface } from './form'
 import { useCreature } from '../creatures/asset'
 import { species, type Species } from '../creatures/registry'
@@ -266,6 +267,14 @@ export function Player({ surface }: { surface: PlaySurface }) {
           ? shifts.cooldown.toFixed(1) + ' s'
           : 'Ready'
       if (line.textContent !== text) line.textContent = text
+    }
+    if (surface.visit) {
+      pose.x = position.x
+      pose.z = position.z
+      pose.heading = -facing.current.rotation.y
+      pose.yaw = orbit.yaw
+      pose.flying = flying
+      pose.ready = true
     }
     const compass = document.getElementById('bearings')
     if (compass)

@@ -4,6 +4,8 @@ import type { Species } from '../game/creatures/registry'
 import { rules, type Cue, type Identity } from '../game/transformations/engine'
 
 interface GameState extends Identity {
+  mini: 'off' | 'small' | 'large'
+  mapOpen: boolean
   paused: boolean
   guide: boolean
   fps: boolean
@@ -20,6 +22,8 @@ interface GameState extends Identity {
   set: (settings: Partial<Omit<GameState, 'set'>>) => void
 }
 export const useGame = create<GameState>((set) => ({
+  mini: 'small',
+  mapOpen: false,
   paused: false,
   guide: true,
   fps: false,

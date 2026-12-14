@@ -1,3 +1,4 @@
+import { Navigation } from './Navigation'
 import { useState } from 'react'
 import { climate, forecasts, type Weather } from '../../game/environment/climate'
 import { useDiscovery, locations } from '../../game/world/discovery'
@@ -185,9 +186,9 @@ function Discovery({ title }: { title: string }) {
     </>
   )
 }
-function Pause() {
+function Pause({ navigation }: { navigation: boolean }) {
   const seen = useDiscovery((s) => s.seen)
-  const { sensitivity, set, quality, guide, fps } = useGame()
+  const { sensitivity, set, quality, guide, fps, mini } = useGame()
   return (
     <div className="overlay">
       <section className="menu glass" role="dialog" aria-label="Pause menu">
@@ -232,6 +233,20 @@ function Pause() {
             <input type="checkbox" checked={fps} onChange={() => set({ fps: !fps })} />
           </label>
         )}
+        {navigation && (
+          <label>
+            Minimap
+            <select
+              aria-label="Minimap"
+              value={mini}
+              onChange={(e) => set({ mini: e.target.value as typeof mini })}
+            >
+              <option value="small">Small</option>
+              <option value="large">Large</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+        )}
         <ShiftSettings />
         {import.meta.env.DEV && <EnvironmentSettings />}
         <button
@@ -249,8 +264,14 @@ function Pause() {
     </div>
   )
 }
-export function Hud({ title = 'Verdant Basin' }: { title?: string }) {
-  const { paused, set, level, hp, energy, resources, xp, fps } = useGame()
+export function Hud({
+  title = 'Verdant Basin',
+  navigation = true,
+}: {
+  title?: string
+  navigation?: boolean
+}) {
+  const { mapOpen, paused, set, level, hp, energy, resources, xp, fps } = useGame()
   return (
     <div className="hud">
       <div className="vitals">
@@ -307,7 +328,8 @@ export function Hud({ title = 'Verdant Basin' }: { title?: string }) {
       </div>
       <Help />
       <FormHud />
-      {paused && <Pause />}
+      {navigation && <Navigation />}
+      {paused && !mapOpen && <Pause navigation={navigation} />}
     </div>
   )
 }

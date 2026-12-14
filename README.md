@@ -91,12 +91,17 @@ Heights include hair and ears. Fetch times are individual Chrome Resource Timing
 | X / G / L | Eagle wing stretch on land / toggle glide / land or perch above a clear surface |
 | 1 / 2 / 3 / 4 | Human / Rabbit / Wolf / Eagle |
 | Q | Open or close the form picker. Click the landscape afterwards to recapture the mouse. |
+| M | Open or close the world map. Escape also closes it. |
 | Mouse | Rotate after clicking the landscape. Drag if pointer lock is unavailable. |
 | Mouse wheel | Zoom in or out |
 | Escape | Release the pointer and pause. Press again to return or click Resume to recapture the pointer. |
 | H | Hide or show the controls guide |
 | F | Toggle the FPS counter in development |
 | B | Toggle chunk boundaries and streaming diagnostics in development |
+
+Open the [player map](docs/world/player-map.jpg) to pause and plan a route. Drag to pan, scroll to zoom, or center on yourself or a discovered site. Click inside the gold border to place or replace a waypoint. Use **Remove waypoint** to clear it. The compass and [minimap](docs/world/minimap.jpg) guide you by horizontal distance, even in flight. Click the landscape to recapture the mouse. Choose Small, Large or Off for the minimap in the pause menu.
+
+Explored terrain stays in this browser. Flying reveals a wider area, while landmark names still require a visit. Waypoints and minimap settings last for the current session.
 
 For a first flight, face the ruins in the starting clearing and hold Space for two seconds. Release Space and tap G. Steer with A and D. Hold S to slow down and tap L when the flight readout offers a landing. L again cancels an approach. You must land before changing form. Stamina recovers on the ground and persists across shifts. An exhausted eagle can still steer and glide to a safe landing.
 

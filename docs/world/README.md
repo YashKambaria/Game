@@ -1,4 +1,4 @@
-# World architecture · Phases 5.5A–D
+# World architecture · Phases 5.5A–E
 
 Run `npm run dev` and open **/world** on the Vite URL. Select a coloured region or use the menu to inspect its climate, seed, borders and connections. Toggle names and routes, switch to **World bounds** to see the entire envelope, or click the emerald marker for a [local survey](valley.png). The atlas is a development tool. It neither mounts the player nor writes discoveries.
 
@@ -123,20 +123,37 @@ In the development console, `window.streaming()` reports current demand, holds, 
 
 ### Current limitations
 
-The test range remains independent. The basin's cutout, join and two-metre lattice assume the current 128 m cells. Update all three together before changing cell width. Distant foliage and water change detail in steps. The coarse relief omits props and minor trails. Some slopes require a detour. Water is limited to wading. Only discovery timestamps persist across sessions.
+The test range remains independent. The basin's cutout, join and two-metre lattice assume the current 128 m cells. Update all three together before changing cell width. Distant foliage and water change detail in steps. The coarse relief omits props and minor trails. Some slopes require a detour. Water is limited to wading. Discovery timestamps and explored cells persist across sessions.
+
+## Player navigation
+
+[World map](player-map.jpg) · [Minimap](minimap.jpg)
+
+Both north-up views use global X east and Z south. The relief worker samples the original valley at 0.5 m and the surrounding field at 4 m, using terrain height, water levels, climate and forest masks. It transfers two bitmaps and exits. Paths, the playable outline, regional borders and known sites come from the world data. Fine terrain and individual trees are approximate. The cyan line shows a bearing, without checking traversability. The player arrow follows the body and the compass follows the camera.
+
+The full map pauses play. The minimap checks for changes every 80 ms and widens in flight. Exploration uses one bit per 6 m cell in `primal.exploration.v1`, with a 42 m ground radius and 125 m airborne radius. Known sites seed the grid for returning players. Dirty data saves every 2.5 seconds, on map open and on page hide. Blocked storage falls back to session memory. Migrate the grid origin and dimensions before changing the perimeter. Keep landmark visibility tied to visit records independently of fog.
 
 ## Verification
 
 Run `npm test`, `npm run verify:creatures` and `npm run build`. Start Vite development and preview servers in separate terminals. With local Chrome and the [isolated Playwright setup](../shifting/README.md#repeat-verification), use the actual server URLs in place of the examples below.
 
 ```sh
-cp tests/browser-world.mjs tests/browser-stream.mjs tests/browser-basin.mjs "$QA/"
+cp tests/browser-world.mjs tests/browser-stream.mjs tests/browser-basin.mjs tests/browser-navigation.mjs "$QA/"
+GAME_URL=http://127.0.0.1:5173 node "$QA/browser-navigation.mjs"
 GAME_URL=http://127.0.0.1:5173 BASIN_CROSSING=1 node "$QA/browser-basin.mjs"
 GAME_URL=http://127.0.0.1:5173 PREVIEW_URL=http://127.0.0.1:4173 node "$QA/browser-stream.mjs"
 GAME_URL=http://127.0.0.1:5173 PREVIEW_URL=http://127.0.0.1:4173 node "$QA/browser-world.mjs"
 ```
 
 Set `BASIN_GALLERY` to save gameplay captures. Omit `BASIN_CROSSING` to skip the longer west-to-east glide. Set `STREAM_GALLERY` to a directory for the range screenshots. Set `WORLD_GALLERY` to an output directory to capture all three atlas views. The browser test checks the region selector, route layer, labels, bounds, local survey and absence of discovery writes or GLB downloads in the atlas. With a preview URL it also verifies that the same path serves the game in production.
+
+### Phase 5.5E results
+
+60 Node tests and the production build passed. Chrome checked map controls across four forms, flight, minimap sizes, unavailable terrain, waypoint replacement and removal, compass direction and reload persistence. Production preview checked the baked chart, minimap button and wheel zoom. No new browser errors appeared. The existing Rapier initialization and Vite chunk warnings remain.
+
+Headless local Chrome, 1440 × 900 High, development server, before and after with the default minimap enabled in the latter run. After relocation, a 7.98 s human sprint near Silverfen and 17.20 s eagle launch and flight near the Strand both held 60 FPS in both builds. Ground p95 was 16.7 ms and flight p95 was 16.8 ms. Both p99 values were 16.8 ms. Tree counts now thin gradually over 100–300 m. Mesh swaps remain discrete.
+
+Across three fresh pages per version through 40 tile installations, the worst frames were 185.6, 148.9 and 153.5 ms before and 168.9, 153.9 and 146.1 ms after. Median startup p95 changed from 25.6 to 23.2 ms. Profiling implicated first-use material and shadow setup, with individual baseline tile installs at most 4.1 ms. Delaying the first lake reflection gave inconsistent results and was reverted. The startup hitch remains. Short samples do not establish a sustained speedup.
 
 ### Phase 5.5D results
 

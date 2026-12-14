@@ -36,6 +36,21 @@ export class GameInput {
           return
         e.preventDefault()
       }
+      if (state().mapOpen) {
+        if (!e.repeat && (e.code === 'KeyM' || e.code === 'Escape'))
+          state().set({ mapOpen: false, paused: false })
+        return
+      }
+      if (
+        e.code === 'KeyM' &&
+        !e.repeat &&
+        !state().paused &&
+        !state().choosing &&
+        document.getElementById('navigation')
+      ) {
+        state().set({ mapOpen: true, paused: true })
+        return
+      }
       if (e.code === 'Escape' && !e.repeat) {
         if (state().choosing) state().set({ choosing: false })
         else if (state().paused) state().set({ paused: false })
