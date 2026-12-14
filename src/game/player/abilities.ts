@@ -1,17 +1,18 @@
+import { price, exert, type Vitals } from '../resources/model.ts'
 import { bindings, costs, tracking } from './tuning.ts'
 import { notify, type Motion, type MovementInput } from './form.ts'
 
-export function wolfAbilities(m: Motion, input: MovementInput, resources: { stamina: number }) {
-  const spend = (price: number) => {
-    if (resources.stamina < price) {
+export function wolfAbilities(m: Motion, input: MovementInput, resources: Vitals) {
+  const spend = (base: number) => {
+    if (resources.exhausted || resources.stamina < price(resources, base)) {
       notify(m, 'Rest to restore stamina')
       return false
     }
-    resources.stamina -= price
+    exert(resources, base, costs.abilityDelay)
     return true
   }
   if (input.pressed.has(bindings.vision)) {
-    m.vision = !m.vision && resources.stamina > 0
+    m.vision = !m.vision && !resources.exhausted && resources.stamina > 0
     notify(m, m.vision ? 'Night vision on' : 'Night vision off')
   }
   if (!m.grounded) return

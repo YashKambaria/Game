@@ -8,19 +8,7 @@ export const bindings = {
   lower: 'KeyC',
   stretch: 'KeyX',
 }
-export const costs = {
-  rabbit: 7,
-  wolf: 9,
-  scent: 9,
-  howl: 5,
-  vision: 1.25,
-  launch: 5,
-  flight: 2.2,
-  boost: 5.5,
-  climb: 1.8,
-  glide: 0,
-  recover: 13,
-}
+export { costs } from '../resources/config.ts'
 export const tracking = { duration: 14, cooldown: 19, howlCooldown: 6 }
 export const flight = {
   launchTime: 1.06,

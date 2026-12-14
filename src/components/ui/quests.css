@@ -15,7 +15,7 @@
 }
 .quest-link {
   display: block;
-  top: calc(var(--edge) + 150px);
+  top: calc(var(--edge) + 175px);
   left: var(--edge);
   max-width: 280px;
 }
@@ -30,7 +30,7 @@
   margin-right: 8px;
 }
 .quest-note {
-  top: calc(var(--edge) + 238px);
+  top: calc(var(--edge) + 263px);
   left: var(--edge);
   max-width: min(350px, 34vw);
   font: 14px/1.6 system-ui;

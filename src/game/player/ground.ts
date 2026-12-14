@@ -1,7 +1,15 @@
+import { exert, recover, impact, type Vitals } from '../resources/model.ts'
 import { STEP as dt } from '../../config/game.ts'
 import { ease } from '../../utils/math.ts'
 import { skin } from '../transformations/clearance.ts'
-import { newMotion, type Movement, type MovementInput, type Physics, type Surface } from './form.ts'
+import {
+  notify,
+  newMotion,
+  type Movement,
+  type MovementInput,
+  type Physics,
+  type Surface,
+} from './form.ts'
 import { bindings, costs, lower, sprint } from './tuning.ts'
 import { timers, wolfAbilities } from './abilities.ts'
 import { airborne, createFlight } from './flight.ts'
@@ -22,7 +30,7 @@ const humanoid: Profile = {
   steerAir: 4.5,
   gravity: 21.5,
   turn: 17,
-  drain: 0,
+  drain: costs.human,
   launch: (vx, vz) => [vx, vz],
 }
 const hopping: Profile = {
@@ -50,16 +58,12 @@ export const profiles: Record<CreatureDefinition['category'], Profile> = {
   humanoid,
   hopping,
   quadruped,
-  flying: { ...humanoid, acceleration: 8, turn: 12 },
+  flying: { ...humanoid, drain: 0, acceleration: 8, turn: 12 },
 }
 
 // One motor owns velocity, grounding and the Rapier controller for the full session.
 // Strategies share contact resolution but own their gait, launch and steering laws.
-export function createMovement(
-  physics: Physics,
-  surface: Surface,
-  resources: { stamina: number },
-): Movement {
+export function createMovement(physics: Physics, surface: Surface, resources: Vitals): Movement {
   const { world } = physics
   const controller = world.createCharacterController(skin)
   controller.setMaxSlopeClimbAngle(Math.PI * 0.26)
@@ -69,9 +73,7 @@ export function createMovement(
   const flight = createFlight(physics, surface, m, resources)
   let vx = 0,
     vz = 0,
-    coyote = 0,
-    rest = 0,
-    winded = false
+    coyote = 0
   function stop() {
     vx = vz = coyote = 0
     m.speed = m.vertical = m.landing = m.actionTime = m.idle = 0
@@ -92,9 +94,7 @@ export function createMovement(
     const moving = !!(x || z)
     const rabbit = form.category === 'hopping',
       wolf = form.category === 'quadruped'
-    const prior = resources.stamina
     if (wolf) wolfAbilities(m, input, resources)
-    if (resources.stamina < prior) rest = 1.8
     if (moving || input.jumpBuffer) m.actionTime = 0
     m.crouch = rabbit && lower(keys) && m.grounded
     const sprinting =
@@ -102,20 +102,12 @@ export function createMovement(
       !m.crouch &&
       form.ground.sprint &&
       sprint(keys) &&
-      (!mode.drain || (!winded && resources.stamina > 0))
+      (!mode.drain || (!resources.exhausted && resources.stamina > 0))
     const drain = (sprinting ? mode.drain : 0) + (m.vision ? costs.vision : 0)
     if (drain > 0) {
-      resources.stamina = Math.max(0, resources.stamina - drain * dt)
-      rest = 0.65
-      if (!resources.stamina) {
-        winded = true
-        m.vision = false
-      }
-    } else if (m.grounded) {
-      rest = Math.max(0, rest - dt)
-      if (!rest) resources.stamina = Math.min(100, resources.stamina + costs.recover * dt)
-      if (resources.stamina >= 20) winded = false
-    }
+      exert(resources, drain * dt)
+      if (resources.exhausted) m.vision = false
+    } else if (m.grounded) recover(resources, dt)
     const speed =
       (m.crouch ? 1.1 : sprinting ? form.sprint : form.speed) / Math.max(1, Math.hypot(x, z))
     const sin = Math.sin(yaw),
@@ -167,7 +159,6 @@ export function createMovement(
           flight.launch(body, collider, input)
         ) {
           vx = vz = coyote = 0
-          rest = 1
         }
         if (airborne(m)) {
           flight.step(body, collider, input)
@@ -182,6 +173,10 @@ export function createMovement(
       controller.computeColliderMovement(collider, { x: vx * dt, y: m.vertical * dt, z: vz * dt })
       const delta = controller.computedMovement()
       const grounded = controller.computedGrounded() && m.vertical <= 0
+      if (grounded && !m.grounded) {
+        const damage = impact(resources, -m.vertical)
+        if (damage) notify(m, 'Hard landing · −' + Math.ceil(damage) + ' health')
+      }
       if (grounded && !m.grounded && m.vertical < -3)
         m.landing = form.category === 'humanoid' ? 0.12 : 0.17
       if (grounded || (m.vertical > 0 && delta.y < 0.001)) m.vertical = 0

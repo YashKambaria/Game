@@ -1,4 +1,6 @@
-import { controller, useTrial } from '../../stores/trials'
+import { resourceSession } from '../resources/session'
+import { survival } from '../resources/config'
+import { controller, useTrial, type Port } from '../../stores/trials'
 import { observe } from '../../stores/quests'
 import { pose } from '../world/navigation/pose'
 import type { PlaySurface } from './form'
@@ -66,6 +68,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
   const aura = useMemo(createAura, [])
   const debug = useMemo(() => ({ position, distance: 0, yaw: 0, pitch: 0 }), [position])
   const transferring = useRef(false)
+  const session = useRef<ReturnType<typeof resourceSession> | null>(null)
   const trial = useRef<ReturnType<typeof controller> | null>(null)
   const motor = useRef<ReturnType<typeof createMovement> | null>(null)
   const engine = useRef<ShiftEngine | null>(null)
@@ -117,38 +120,43 @@ export function Player({ surface }: { surface: PlaySurface }) {
         if (state().sounds) audio.play(event)
       },
     })
-    trial.current = surface.visit
-      ? controller({
-          ground,
-          yaw: () => input.yaw,
-          move(id, pos, yaw, restore) {
-            const b = body.current,
-              c = collider.current,
-              def = species[id]
-            // Only restore to the verified, stationary shrine snapshot in resident terrain.
-            const target = restore
-              ? { shape: shapeFor(physics, def), height: def.centerHeight, y: pos.y }
-              : placement(physics, b, def, pos)
-            if (!target) return false
-            const next = rigs.get(id)!
-            installShape(b, c, target, () => {
-              next.animator.play('idle', { force: true, restart: true, fade: 0 })
-              next.animator.update(0)
-              movement.activate()
-              movement.motion.facing = yaw
-              movement.motion.grounded = false
-              facing.current.rotation.y = input.yaw = yaw
-              input.clear()
-              state().set({ form: id, choosing: false, notice: undefined })
-            })
-            const foot = { ...pos, y: target.y }
-            b.setTranslation(foot, true)
-            b.setNextKinematicTranslation(foot)
-            transferring.current = true
-            return true
-          },
+    const transfer: Port = {
+      ground,
+      yaw: () => input.yaw,
+      move(id, pos, yaw, restore) {
+        const b = body.current,
+          c = collider.current,
+          def = species[id]
+        // Direct restores use the stationary shrine snapshot or the resident starting checkpoint.
+        const target = restore
+          ? { shape: shapeFor(physics, def), height: def.centerHeight, y: pos.y }
+          : placement(physics, b, def, pos)
+        if (!target) return false
+        const next = rigs.get(id)!
+        installShape(b, c, target, () => {
+          next.animator.play('idle', { force: true, restart: true, fade: 0 })
+          next.animator.update(0)
+          movement.activate()
+          movement.motion.facing = yaw
+          movement.motion.grounded = false
+          facing.current.rotation.y = input.yaw = yaw
+          input.clear()
+          state().set({ form: id, choosing: false, notice: undefined })
         })
-      : null
+        const foot = { ...pos, y: target.y }
+        b.setTranslation(foot, true)
+        b.setNextKinematicTranslation(foot)
+        transferring.current = true
+        return true
+      },
+    }
+    if (surface.visit) {
+      trial.current = controller(transfer)
+      session.current = resourceSession(() => {
+        const { x, z } = survival.checkpoint
+        return transfer.move('human', { x, z, y: ground(x, z) + 0.025 }, 0, true)
+      })
+    }
     engine.current = shifts
     const requestForm = (id: Species) => {
       if (!state().paused && useTrial.getState().phase !== 'running') shifts.request(id)
@@ -166,7 +174,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
               c = collider.current
             return {
               form: player.form,
-              stamina: player.resources.stamina,
+              ...player.resources,
               energy: player.energy,
               phase: shifts.phase,
               progress: shifts.progress,
@@ -203,6 +211,9 @@ export function Player({ surface }: { surface: PlaySurface }) {
       if (import.meta.env.DEV) Reflect.deleteProperty(window, 'primal')
       state().set({ requestForm: undefined })
       motor.current = engine.current = null
+      session.current?.dispose()
+      session.current = null
+      trial.current = null
       movement.dispose()
       stopListening()
       audio.dispose()
@@ -223,6 +234,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
       trial.current?.(body.current.translation(), motor.current.motion, shifts.phase === 'stable')
     )
       return
+    const rest = input.pressed.has('KeyK')
     if (shifts.phase !== 'stable') {
       input.clear()
       body.current.setNextKinematicTranslation(body.current.translation())
@@ -235,6 +247,12 @@ export function Player({ surface }: { surface: PlaySurface }) {
         orbit.yaw,
       )
     shifts.step(STEP)
+    session.current?.tick(
+      motor.current.motion,
+      body.current.translation(),
+      rest,
+      shifts.phase === 'stable',
+    )
   })
   useFrame(({ camera }, delta) => {
     const shifts = engine.current,
@@ -251,7 +269,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
     animate(form, rig.animator, m, dt)
     instruments(
       m,
-      state.resources.stamina,
+      state.resources,
       gl.domElement,
       climate.day,
       state.reduced,

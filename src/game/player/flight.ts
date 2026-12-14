@@ -1,3 +1,4 @@
+import { price, exert, type Vitals } from '../resources/model.ts'
 import { STEP as dt } from '../../config/game.ts'
 import { clamp, ease } from '../../utils/math.ts'
 import { skin } from '../transformations/clearance.ts'
@@ -19,7 +20,7 @@ export function createFlight(
   { world, rapier }: Physics,
   surface: Surface,
   m: Motion,
-  resources: { stamina: number },
+  resources: Vitals,
 ) {
   const { border, ceiling } = surface.flight ?? cfg
   let speed = 0,
@@ -78,7 +79,7 @@ export function createFlight(
     const p = c.translation()
     yawRotation.y = Math.sin(m.facing / 2)
     yawRotation.w = Math.cos(m.facing / 2)
-    if (resources.stamina < costs.launch + 2) {
+    if (resources.exhausted || resources.stamina < price(resources, costs.launch) + 2) {
       notify(m, 'Rest before takeoff')
       return false
     }
@@ -98,7 +99,7 @@ export function createFlight(
       notify(m, 'Find more room to spread your wings')
       return false
     }
-    resources.stamina -= costs.launch
+    exert(resources, costs.launch)
     speed = Math.min(2, m.speed)
     turn = 0
     glide = false
@@ -113,7 +114,7 @@ export function createFlight(
     const { keys, pressed } = input
     const pos = body.translation()
     const center = c.translation()
-    const exhausted = resources.stamina <= 0
+    const exhausted = resources.exhausted || resources.stamina <= 0
     m.airTime += dt
     input.jumpBuffer = 0
     if (m.flight === 'takeoff' && m.airTime >= cfg.launchTime) m.flight = 'flapping'
@@ -144,7 +145,8 @@ export function createFlight(
       landing || coasting
         ? costs.glide
         : costs.flight + (boost ? costs.boost : 0) + (climb ? costs.climb : 0)
-    resources.stamina = Math.max(0, resources.stamina - drain * dt)
+    if (drain > 0) exert(resources, drain * dt)
+    else resources.delay = Math.max(0, resources.delay - dt)
     // Turn through an arc. Gradually steer back toward the interior near the outer ridge.
     const radial = Math.hypot(pos.x, pos.z)
     const outward = -(Math.sin(m.facing) * pos.x + Math.cos(m.facing) * pos.z)

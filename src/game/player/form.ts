@@ -39,6 +39,7 @@ export function newMotion() {
     landing: 0,
     facing: 0,
     crouch: false,
+    camp: false,
     idle: 0,
     flight: 'grounded' as FlightState,
     airTime: 0,

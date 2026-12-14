@@ -829,3 +829,32 @@ select {
     visibility: hidden;
   }
 }
+
+.needs {
+  display: flex;
+  gap: 10px;
+  width: clamp(184px, 15.2vw, 252px);
+}
+.needs .gauge {
+  flex: 1;
+  margin: 0;
+  gap: 6px;
+}
+.needs .track {
+  height: 9px;
+}
+.grain {
+  color: #ffdc83;
+  --deep: #d79136;
+}
+.needs .water {
+  color: #99f4ed;
+  --deep: #2caaa9;
+}
+#needs-status {
+  display: block;
+  margin-top: 4px;
+  color: #ffe1a0;
+  font: bold 13px Georgia, serif;
+  text-shadow: 0 1px 4px #00140f, 0 0 3px #00140f;
+}

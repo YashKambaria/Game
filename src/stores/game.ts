@@ -1,7 +1,9 @@
 import { create } from 'zustand'
 import type { Quality } from '../config/game'
 import type { Species } from '../game/creatures/registry'
-import { rules, type Cue, type Identity } from '../game/transformations/engine'
+import { loadResources } from '../game/resources/save'
+import type { Vitals } from '../game/resources/model'
+import type { Cue, Identity } from '../game/transformations/engine'
 import { loadJournal, persist } from '../game/progression/save'
 import { grant, standing, type Reward } from '../game/progression/rewards'
 
@@ -16,8 +18,7 @@ interface GameState extends Identity {
   fps: boolean
   sensitivity: number
   quality: Quality
-  hp: number
-  resources: { stamina: number }
+  resources: Vitals
   xp: number
   total: number
   gain?: { amount: number; from: number; source: string }
@@ -38,9 +39,7 @@ export const useGame = create<GameState>((set) => ({
   sensitivity: 1,
   quality: 'high',
   ...standing(journal),
-  hp: 100,
-  resources: { stamina: 100 },
-  energy: rules.maximum,
+  ...loadResources(),
   form: 'human',
   discoveredCreatures: [],
   unlockAll: false,

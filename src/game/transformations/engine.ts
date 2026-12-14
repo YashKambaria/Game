@@ -1,7 +1,8 @@
+import { maximum } from '../resources/config.ts'
 import { species, type Species } from '../creatures/registry.ts'
 
 export const forms = Object.keys(species) as Species[]
-export const rules = { duration: 0.9, cooldown: 1, maximum: 100, groundedOnly: true }
+export const rules = { duration: 0.9, cooldown: 1, maximum: maximum.energy, groundedOnly: true }
 export type Phase =
   | 'stable'
   | 'validating'

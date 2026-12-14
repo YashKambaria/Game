@@ -1,3 +1,5 @@
+import { saveResources } from '../game/resources/save'
+import { fullVitals, type Vitals } from '../game/resources/model'
 import { create } from 'zustand'
 import { award, journal, useGame } from './game'
 import { attempt, eligible, ring, type Course } from '../game/trials/course'
@@ -41,23 +43,22 @@ export function trialGoal(s: TrialState) {
       : null
 }
 
-interface Port {
+export interface Port {
   move: (form: Species, pos: Position, yaw: number, restore: boolean) => boolean
   yaw: () => number
   ground: (x: number, z: number) => number
 }
 export function controller(port: Port) {
   let home:
-    | { pos: Position; yaw: number; stamina: number; energy: number; hp: number; motion: Motion }
-    | undefined
+    { pos: Position; yaw: number; resources: Vitals; energy: number; motion: Motion } | undefined
   let run: ReturnType<typeof attempt> | undefined
   function finish(course: Course, m: Motion, result: 'complete' | 'failed' | 'cancel') {
     if (!home) return
     if (!port.move('human', home.pos, home.yaw, true)) return
     const player = useGame.getState()
     Object.assign(m, home.motion)
-    player.resources.stamina = home.stamina
-    player.set({ energy: home.energy, hp: home.hp })
+    Object.assign(player.resources, home.resources)
+    player.set({ energy: home.energy })
     home = run = undefined
     if (
       result === 'complete' &&
@@ -112,12 +113,12 @@ export function controller(port: Port) {
           set({ message: 'Stand beside the ring as Human, then press E' })
           return false
         }
+        saveResources(player)
         home = {
           pos: { ...pos },
           yaw: port.yaw(),
-          stamina: player.resources.stamina,
+          resources: { ...player.resources },
           energy: player.energy,
-          hp: player.hp,
           motion: { ...m },
         }
       }
@@ -130,7 +131,7 @@ export function controller(port: Port) {
         }
         return false
       }
-      player.resources.stamina = 100
+      Object.assign(player.resources, fullVitals())
       m.scentCooldown = m.howlCooldown = 0
       run = attempt(course)
       set({ phase: 'running', index: 0, remaining: run.remaining, message: undefined, near: false })

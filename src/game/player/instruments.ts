@@ -1,3 +1,5 @@
+import { maximum } from '../resources/config'
+import { warning, type Vitals } from '../resources/model'
 import type { Motion } from './form'
 import { airborne } from './flight'
 
@@ -7,18 +9,22 @@ function write(el: Element | null, value: string) {
 
 export function instruments(
   m: Motion,
-  stamina: number,
+  v: Vitals,
   canvas: HTMLCanvasElement,
   day: number,
   reduced: boolean,
   wolf: boolean,
 ) {
-  const meter = document.querySelector('.gauge.bolt')
-  const percent = Math.ceil(stamina)
-  if (meter && meter.getAttribute('aria-valuenow') !== String(percent)) {
-    meter.setAttribute('aria-valuenow', String(percent))
-    meter.querySelector<HTMLElement>('.track div')!.style.width = percent + '%'
-  }
+  const percent = Math.ceil((v.stamina * 100) / maximum.stamina)
+  gauge('bolt', percent)
+  gauge('heart', Math.ceil((v.hp * 100) / maximum.hp))
+  gauge('grain', Math.ceil((v.satiety * 100) / maximum.satiety))
+  gauge('water', Math.ceil((v.hydration * 100) / maximum.hydration))
+  const status = warning(v)
+  write(
+    document.getElementById('needs-status'),
+    status + (m.camp ? (status ? ' · ' : '') + 'K Rest' : ''),
+  )
   const view = m.vision ? (1 - day) * (reduced ? 0.46 : 0.84) : 0
   const filter = view > 0.01 ? 'brightness(' + (1 + view).toFixed(2) + ') saturate(.85)' : ''
   if (canvas.style.filter !== filter) canvas.style.filter = filter
@@ -54,4 +60,12 @@ export function instruments(
         .join('   ·   ')
   write(panel.firstElementChild, title)
   write(panel.lastElementChild, data)
+}
+
+function gauge(symbol: string, percent: number) {
+  const meter = document.querySelector('.gauge.' + symbol)
+  if (meter && meter.getAttribute('aria-valuenow') !== String(percent)) {
+    meter.setAttribute('aria-valuenow', String(percent))
+    meter.querySelector<HTMLElement>('.track div')!.style.width = percent + '%'
+  }
 }

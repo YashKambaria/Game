@@ -1,3 +1,4 @@
+import { fullVitals } from '../src/game/resources/model.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
@@ -19,7 +20,7 @@ function arena(t, id = 'human') {
     return c
   }
   solid(0, -1, 0, 100, 1, 100)
-  const resources = { stamina: 100 }
+  const resources = fullVitals()
   const player = { form: id, energy: 100, level: 1, hp: 56, xp: 15, unlockAll: true }
   const motor = createMovement(physics, ground, resources),
     m = motor.motion
@@ -99,7 +100,7 @@ for (const [id, speed, sprint, high, clip] of [
     a.tick(58)
     assert(Math.abs(a.m.speed - sprint) < 0.1)
     assert(a.pos().z < -(speed + sprint) * 0.75)
-    if (id !== 'human') assert(a.resources.stamina < 100)
+    assert(a.resources.stamina < 100)
     a.press('Space')
     let peak = 0
     for (let i = 0; i < 80; i++) {
@@ -332,4 +333,39 @@ test('shoreline clearance rejects a landing that would stall at the water floor'
   a.tick(22)
   assert.equal(a.m.flight, 'flapping')
   assert.equal(a.m.canLand, false)
+})
+
+test('Rapier landing applies damage once after a long drop and none on ordinary jumps', (t) => {
+  const a = arena(t)
+  a.press('Space')
+  a.tick(90)
+  assert(a.m.grounded)
+  assert.equal(a.resources.hp, 100)
+  a.body.setTranslation({ x: 0, y: 9, z: 0 }, true)
+  a.world.step()
+  a.tick(90)
+  assert(a.m.grounded)
+  const hp = a.resources.hp
+  assert(hp > 0 && hp < 80)
+  a.tick(90)
+  assert.equal(a.resources.hp, hp)
+})
+
+test('exhaustion survives shifting and blocks sprint until recovery', (t) => {
+  const a = arena(t)
+  a.resources.stamina = 0.01
+  a.press('KeyW')
+  a.press('ShiftLeft')
+  a.tick(2)
+  assert(a.resources.exhausted)
+  assert.equal(a.shift.request('rabbit'), undefined)
+  a.shift.step(0.91)
+  a.world.step()
+  a.tick(60)
+  assert.equal(a.resources.stamina, 0)
+  assert(a.m.speed <= 5.01)
+  a.tick(130)
+  assert(a.resources.exhausted && a.resources.stamina > 0)
+  a.tick(42)
+  assert(!a.resources.exhausted && a.m.speed > 9)
 })

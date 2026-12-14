@@ -223,7 +223,7 @@ try {
   await until(() => primal.position.z > 148, 32000)
   await info('meadow')
   let left = false
-  for (let i = 0; i < 350; i++) {
+  for (let i = 0; i < 520; i++) {
     const [x, , z] = await status()
     if (z >= 353) break
     const goal = z < 258 ? -(z - 148) * 0.6 : 192 - z
@@ -237,7 +237,7 @@ try {
   await up('s')
   if (!left) await down('a')
   // Approach the inscription down the aisle between the two outer colonnades.
-  await until(() => primal.position.x < -175.6)
+  await until(() => primal.position.x < -175.6, 9000)
   await up('a')
   await wait(320)
   await down('s')
@@ -251,6 +251,9 @@ try {
   await paid('quest:oath')
   await camp()
   await paid('quest:courier')
+  // Recover after the cross-country sprint using the normal camp action.
+  await key('k')
+  await until(() => primal.inspect().stamina === 100)
   await shrine()
   const home = await status()
   const prior = await save()
@@ -259,6 +262,8 @@ try {
       const { energy, stamina, body, collider } = primal.inspect()
       return { energy, stamina, body, collider }
     })
+  // Let normal sprint recovery finish before comparing the borrowed form snapshot.
+  await until(() => primal.inspect().stamina === 100, 12000)
   const resources = await stats()
   await trial('Freedom')
   // Overshoot the rings and leave the course. Check the automatic return before retrying.

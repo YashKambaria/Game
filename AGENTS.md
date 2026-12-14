@@ -105,3 +105,8 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Configure observer relationships and activity in `creatures/ecosystem.ts`. Query nearby active agents through spatial buckets. Preserve the territory leash, cooldowns and collision checks. Keep encounters non-damaging.
 - Record **O** sightings through `stores/observations.ts` with one wildlife receipt per species. Keep **J → Wildlife** independent of quest selection. Preserve preview, relocation and trial guards. Run `tests/browser-ecosystem.mjs` as described in the [wildlife guide](docs/wildlife/README.md).
+
+## Phase 9A · Player resources
+
+- Keep rates in `game/resources/config.ts`, calculations in `model.ts` and versioned persistence in `save.ts`. Mutate the shared vitals in place. Preserve atomic energy debits, exhaustion across shifts and safe glide at zero stamina.
+- Keep borrowed trial resources out of storage. Reuse the existing body and resident checkpoint on defeat. Run the [resource checks](docs/resources/README.md#checks) and fresh-save trial route after tuning movement costs.
