@@ -1,5 +1,6 @@
 import { createSurface } from './stream/runtime'
 import { Field } from './stream/Field'
+import { footprint } from './plan/frontiers'
 import { targets } from './plan/coordinates'
 import { world } from './plan/registry'
 import { waterLevel } from './basin/field'
@@ -27,7 +28,7 @@ function valleyArea() {
       size,
       basin: true,
       seed: world.seed,
-      limit: world.expansion[2],
+      limit: Math.max(...footprint.map(Math.abs)) + 3,
       render: 3 * size,
       physics: 0.8 * size,
       simulation: 0.42 * size,

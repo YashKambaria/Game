@@ -9,7 +9,11 @@ export function silverflow(z: number) {
 }
 export const brook = (z: number) => 542 + 53 * Math.sin(z * 0.012) + 9 * Math.sin(z * 0.037)
 export const outlet = (x: number) =>
-  60 + (x - 500) * 0.63 + 25 * Math.sin(x * 0.022) + 6 * Math.sin(x * 0.062)
+  60 +
+  (x - 500) * 0.63 -
+  smooth(950, 1200, x) * (x - 950) * 0.49 +
+  25 * Math.sin(x * 0.022) +
+  6 * Math.sin(x * 0.062)
 export const crossing = Math.round(silverflow(-320))
 export const sites = [
   { id: 'waystones', name: 'Waystone Meadow', x: 0, z: 148, r: 15, kind: 'stones' },
@@ -50,9 +54,42 @@ export const sites = [
     kind: 'tower',
   },
   { id: 'haven', name: 'Haven of Stars', x: 818, z: -121, r: 12, kind: 'cave' },
+  { id: 'rootway', name: 'Alder Rootway', x: -1650, z: 510, r: 10, kind: 'tunnel' },
+  { id: 'lantern-fen', name: 'Lantern Fen', x: 1550, z: 320, r: 18, kind: 'tower' },
+  { id: 'tidewatch', name: 'Tidewatch Roost', x: -200, z: 1550, r: 12, kind: 'perch' },
 ] as const
 export type Site = (typeof sites)[number]
 export const paths: Point[][] = [
+  [
+    [-545, 550],
+    [-800, 478],
+    [-1050, 540],
+    [-1360, 530],
+    [-1650, 530],
+    [-1650, 490],
+    [-1710, 436],
+  ],
+  [
+    [800, 145],
+    [966, 232],
+    [1140, 286],
+    [1380, 320],
+    [1500, 320],
+    [1550, 336],
+    [1610, 362],
+  ],
+  [
+    [-8, 680],
+    [-108, 915],
+    [-168, 1070],
+    [-180, 1190],
+    [-180, 1550],
+    [-137, 1605],
+  ],
+  [
+    [1550, 336],
+    [1550, 320],
+  ],
   [
     [0, 32],
     [0, 148],

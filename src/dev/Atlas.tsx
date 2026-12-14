@@ -1,3 +1,4 @@
+import { footprint, perimeter } from '../game/world/plan/frontiers'
 import { BasinRelief, markers } from './BasinRelief'
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { randomStream } from '../utils/math'
@@ -103,7 +104,7 @@ export function Atlas() {
   const local = view === valley.name
   const wide = view === 'Playable basin'
   const bounds = wide
-    ? world.expansion
+    ? footprint
     : local
       ? valley.bounds
       : view === 'Overview'
@@ -316,6 +317,18 @@ function Geography({
           strokeWidth={unit}
           strokeDasharray={unit * 4 + ' ' + unit * 3}
         />
+        {land
+          .filter((r) => r.status === 'partial')
+          .map((r) => (
+            <polygon
+              key={r.id}
+              points={r.polygon.join(' ')}
+              fill="none"
+              stroke="#fff1aa"
+              strokeDasharray={unit * 4 + ' ' + unit * 2}
+              strokeWidth={unit * 1.7}
+            />
+          ))}
         {symbols}
         {world.features
           .filter((f) => f.kind === 'river')
@@ -385,7 +398,13 @@ function Geography({
             </text>
           ))}
       </g>
-      <rect {...box(world.expansion)} fill="#75ffba55" stroke="#87ffcf" strokeWidth={unit * 1.2} />
+      <polygon
+        points={perimeter.join(' ')}
+        pointerEvents="none"
+        fill="#75ffba55"
+        stroke="#87ffcf"
+        strokeWidth={unit * 1.2}
+      />
       <rect {...box(valley.bounds)} fill="#65ffcc" />
       <g
         className="pin"
@@ -469,7 +488,7 @@ function Inspector({
       </small>
       <h2>{wide ? 'Playable basin' : local ? valley.name : current.name}</h2>
       <div className={'status ' + (local ? valley.status : current.status)}>
-        {local ? valley.status : current.status}
+        {local ? 'Playable' : current.status === 'partial' ? 'Partially implemented' : 'Planned'}
       </div>
       {local ? (
         <>
@@ -497,13 +516,15 @@ function Inspector({
           </dl>
           <h3>Terrain footprint</h3>
           <p>
-            {wide ? targets.expansion : valley.bounds[2] - valley.bounds[0]} m square •{' '}
-            {targets.chunk} m grid
+            {wide
+              ? footprint[2] - footprint[0] + ' × ' + (footprint[3] - footprint[1]) + ' m extent'
+              : '136 m square'}{' '}
+            • {targets.chunk} m grid
           </p>
           {wide ? (
             <p>
-              EV opens Emerald Valley. Gold lines trace paths. Amber markers indicate traversal
-              opportunities. Relief follows the live height field and water levels.
+              EV opens Emerald Valley. Gold paths cross dotted regional borders. Amber markers
+              indicate traversal opportunities.
             </p>
           ) : (
             <p>
@@ -569,12 +590,12 @@ function Inspector({
           </details>
           <h3>Map key</h3>
           <div className="key">
-            <span>◆ Existing valley</span>
-            <span>◎ Planned region</span>
+            <span>◆ Valley · Other regions planned</span>
+            <span>┈ Partial region</span>
             <span>▲ Range</span>
             <span>∿ River</span>
             <span>┄ Route</span>
-            <span>□ {targets.expansion / 1000} km playable</span>
+            <span>■ Playable area</span>
           </div>
           <details>
             <summary>Biome colours</summary>

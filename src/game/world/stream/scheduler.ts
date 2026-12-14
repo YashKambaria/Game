@@ -1,3 +1,4 @@
+import { outside } from '../plan/frontiers.ts'
 import { chunkAt, chunkBounds, type Point } from '../plan/coordinates.ts'
 import type { ChunkSource } from '../plan/model.ts'
 import { idOf, type Job, type Recipe, type Tile } from './generate.ts'
@@ -48,7 +49,12 @@ export function demandAt(
     for (let b = j - ring; b <= j + ring; b++) {
       const cell: Point = [a, b]
       const [w, n, e, s] = chunkBounds(cell, size)
-      if (w >= limit || n >= limit || e <= -limit || s <= -limit) continue
+      if (
+        config.basin
+          ? outside((w + e) / 2, (n + s) / 2) > size / 2 + 3
+          : w >= limit || n >= limit || e <= -limit || s <= -limit
+      )
+        continue
       const distanceTo = (u: number, v: number) =>
         Math.hypot(Math.max(w - u, 0, u - e), Math.max(n - v, 0, v - s))
       const distance = distanceTo(x, z)

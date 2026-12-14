@@ -46,6 +46,36 @@ export function architecture(cell: Cell, size: number, seed: number, rocks: Floa
       s.clump(at(a + 0.32, h + 0.72, b), [0.91, 0.24, 0.9], moss)
       s.add(gem, at(a, 1.98, b + 0.78), [0.26, 0.63, 0.11], brass)
     }
+    if (site.id === 'rootway') {
+      // A split alder grows over the low stone passage. Roots frame both mouths.
+      for (const side of [-1, 1]) {
+        s.branch(at(side * 2, 1, 0), at(side * 0.7, 9, 0), 1.4, 0.62, '#624a36', 8)
+        for (const end of [-1, 1]) {
+          s.branch(at(side * 2, 4, 0), at(side * 1.8, 0, end * 6), 0.84, 0.32, '#796047', 6)
+          s.clump(
+            at(side * 2, 9 + side, end * 2),
+            [4.4, 3.1, 3.6],
+            end < 0 ? '#377551' : '#679948',
+            1,
+          )
+        }
+      }
+    }
+    if (site.id === 'lantern-fen') {
+      for (const side of [-1, 1]) {
+        const p = side * 3.38
+        s.branch(at(p, 16, 0), at(p, 19, 0), 0.21, 0.16, brass)
+        s.add(gem, at(p, 20, 0), [1.12, 2, 1.12], '#ffcc54')
+      }
+    }
+    if (site.id === 'tidewatch') {
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 4; i++)
+          s.clump(at(side * (4 + i * 1.55), 1, i - 2), [1.8, 9 - 2 * i, 2.2], i % 2 ? stone : pale)
+        block(at(side * 3, 8, 4.2), 1.3, 6, 0.12, '#267983')
+        s.add(gem, at(side * 3, 8, 4.3), [0.54, 1.2, 0.08], brass)
+      }
+    }
     if (kind === 'temple' || kind === 'tower') {
       const h = kind === 'tower' ? 15 : 8
       for (const side of [-1, 1]) {

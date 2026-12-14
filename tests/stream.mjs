@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { world } from '../src/game/world/plan/registry.ts'
+import { climateAt, outside, perimeter } from '../src/game/world/plan/frontiers.ts'
+import { regionAt, world } from '../src/game/world/plan/registry.ts'
 import { chunkAt, targets } from '../src/game/world/plan/coordinates.ts'
 import {
   generate,
@@ -19,7 +20,7 @@ import {
   waterLevel,
 } from '../src/game/world/basin/field.ts'
 import { stitch } from '../src/game/world/basin/stitch.ts'
-import { sites, silverflow, brook, outlet } from '../src/game/world/basin/routes.ts'
+import { paths, sites, silverflow, brook, outlet } from '../src/game/world/basin/routes.ts'
 
 const size = targets.chunk
 const policy = {
@@ -324,10 +325,96 @@ test('discoveries map one-to-one to stable basin landmarks within the playable l
   const points = world.landmarks.filter((p) => p.subregion === 'basin')
   assert.equal(points.length, 17)
   for (const s of sites) {
-    const p = points.find((p) => p.id === s.id)
+    const p = world.landmarks.find((p) => p.id === s.id)
     assert.deepEqual(p.point, [s.x, s.z])
     assert.equal(p.radius, s.r)
     assert.equal(p.status, 'existing')
-    assert(Math.max(Math.abs(s.x), Math.abs(s.z)) + s.r < basinRecipe.limit - 3)
+    assert.equal(outside(s.x, s.z), 0)
+  }
+})
+
+test('three linked approaches cross actual atlas borders gradually on dry paths', () => {
+  for (const [x, z, dx, dz, id, key] of [
+    [-1420, 530, -1, 0, 'greenwood', 'forest'],
+    [1350, 320, 1, 0, 'fen', 'marsh'],
+    [-180, 1390, 0, 1, 'strand', 'coast'],
+  ]) {
+    assert.equal(regionAt([x, z]).id, 'heartlands')
+    assert.equal(regionAt([x + 160 * dx, z + 160 * dz]).id, id)
+    let weight = 0,
+      prior
+    for (let i = 0; i <= 160; i++) {
+      const a = x + i * dx,
+        b = z + i * dz,
+        h = basinGround(a, b),
+        c = climateAt(a, b, h)
+      assert.equal(outside(a, b), 0)
+      assert(h > waterLevel(a, b))
+      if (i) {
+        assert(Math.abs(h - prior) < 0.7)
+        assert(Math.abs(c[key] - weight) < 0.01)
+      }
+      prior = h
+      weight = c[key]
+    }
+    assert(weight > 0.9)
+  }
+  for (let x = 960; x <= 1664; x += 2) assert(elevation(x, outlet(x)) < waterLevel(x, outlet(x)))
+})
+test('all perimeter segments retain a complete collision apron', () => {
+  perimeter.forEach(([x, z], i) => {
+    const [u, v] = perimeter[(i + 1) % perimeter.length]
+    for (let j = 0; j < 32; j++) {
+      const a = x + ((u - x) * j) / 32,
+        b = z + ((v - z) * j) / 32
+      const demand = demandAt(basinRecipe, a, b, 0, 0)
+      for (const dx of [-2, 2])
+        for (const dz of [-2, 2]) {
+          const key = idOf(chunkAt([a + dx, b + dz]))
+          assert(
+            demand.some((d) => d.collision && idOf(d.cell) === key),
+            key,
+          )
+        }
+    }
+  })
+})
+test('frontier ecology regenerates deterministically with matching terrain edges', () => {
+  for (const cell of [
+    [-13, 4],
+    [11, 2],
+    [-2, 11],
+  ]) {
+    const a = generate(cell, basinRecipe)
+    assert.deepEqual(a, generate(cell, basinRecipe))
+    const south = cell[1] === 11
+    const b = generate([cell[0] + Number(!south), cell[1] + Number(south)], basinRecipe)
+    for (let i = 0; i <= n; i++) {
+      const k = south ? i : i * stride,
+        end = k + n * (south ? stride : 1)
+      assert.equal(a.positions[end * 3 + 1], b.positions[k * 3 + 1])
+      for (const attr of ['colors', 'normals'])
+        assert.deepEqual(a[attr].slice(end * 3, end * 3 + 3), b[attr].slice(k * 3, k * 3 + 3))
+    }
+  }
+})
+
+test('approach trails stay above water and below the motor climb limit', () => {
+  for (const trail of paths.slice(0, 4)) {
+    for (let i = 1; i < trail.length; i++) {
+      const [x, z] = trail[i - 1],
+        [u, v] = trail[i]
+      const length = Math.hypot(u - x, v - z)
+      const steps = Math.ceil(length)
+      let prior = basinGround(x, z)
+      for (let j = 1; j <= steps; j++) {
+        const a = x + ((u - x) * j) / steps,
+          b = z + ((v - z) * j) / steps,
+          y = basinGround(a, b)
+        assert(y > waterLevel(a, b) + 0.4)
+        assert((Math.abs(y - prior) * steps) / length < 0.9)
+        prior = y
+      }
+    }
   }
 })

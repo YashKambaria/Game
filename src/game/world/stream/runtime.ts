@@ -62,7 +62,7 @@ export type Area = ReturnType<typeof createSurface>
 export function startStream(area: Area, group: T.Group, physics: Physics) {
   const { focus, link, config } = area
   const pool = createPool(area.terrainHandles, config)
-  const relief = config.basin ? backdrop(group, config, pool.soil) : null
+  const relief = config.basin ? backdrop(group, config, pool.soil, pool.water) : null
   const frame: Frame = { grid: false, installs: 1, density: 1, range: 49, dt: 0 }
   const worker = new Worker(new URL('./terrain.worker.ts', import.meta.url), { type: 'module' })
   const generation = new Samples(),

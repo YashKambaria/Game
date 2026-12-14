@@ -18,7 +18,7 @@ export const biomes = {
   ocean: ['Open ocean', '#13364a'],
 } as const
 export type Biome = keyof typeof biomes
-export type Status = 'existing' | 'planned'
+export type Status = 'existing' | 'partial' | 'planned'
 export interface Territory {
   id: string
   name: string

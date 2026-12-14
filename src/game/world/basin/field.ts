@@ -1,3 +1,4 @@
+import { climateAt, outside } from '../plan/frontiers.ts'
 import { smooth, clamp } from '../../../utils/math.ts'
 import { brook, outlet, road, silverflow, sites, wood } from './routes.ts'
 import { targets } from '../plan/coordinates.ts'
@@ -5,6 +6,9 @@ import { targets } from '../plan/coordinates.ts'
 const { sin, cos, abs, max, min, hypot, exp } = Math
 export const inset = 72
 export const inPatch = (x: number, z: number) => max(abs(x), abs(z)) < inset
+// The final coastal tile extends a full cell beyond the collision wall.
+export const inletEdge = 1664 + targets.chunk
+export const seaLevel = 1
 export const lakeLevel = 4
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const basin = (x: number, z: number) =>
@@ -20,6 +24,7 @@ const head = (z: number) =>
 export function waterLevel(x: number, z: number) {
   // Both headwaters descend the same basalt shelf into the lake.
   if (z < -50 && flowDistance(x, z) < 15) return head(z)
+  if (z > 1120 && Math.abs(x + 200) < 550) return seaLevel
   if ((x > 80 && x < 728 && z > -235 && z < 305) || (x > 380 && z > -60 && z < 810))
     return lakeLevel
   return -Infinity
@@ -69,6 +74,18 @@ export function elevation(x: number, z: number) {
       )
     }
   }
+  if (x > 825 && z > 30) {
+    const fen = smooth(825, 1270, x) * smooth(330, 120, abs(z - 380))
+    const floodplain = 4.9 + 1.26 * sin(x * 0.042 + z * 0.014) + 1.18 * cos(z * 0.058) + detail
+    y = mix(y, mix(floodplain, 6.45 + detail * 0.25, smooth(24, 5, road(x, z))), fen)
+  }
+  if (z > 940) {
+    // Sheltered tidal inlet on the inland side of the Strand.
+    const beach = 1610 + 23 * sin(0.023 * x) + 14 * cos(0.041 * x)
+    const dune =
+      seaLevel + clamp((beach - z) * 0.066, -6, 13) + detail + 0.74 * cos(0.046 * x + 0.021 * z)
+    y = mix(y, dune, smooth(940, 1280, z) * smooth(510, 225, abs(x + 200)))
+  }
   if (x > 474) {
     const d = abs(z - outlet(x))
     y = mix(
@@ -91,11 +108,15 @@ export function elevation(x: number, z: number) {
     if (t > 0) y = mix(y, pads[p.id], t)
   }
   // Scenery beyond the boundary closes the horizon from above.
-  const rim = smooth(1010, 1290, max(abs(x), abs(z)))
+  const rim =
+    smooth(13, 293, outside(x, z)) * (1 - smooth(1450, 1630, z) * smooth(480, 190, abs(x + 200)))
   return y + rim * (60 + 106 * ridged + 36 * crags)
 }
 type GradedSite = Exclude<(typeof sites)[number], { kind: 'bridge' | 'arch' }>
 const pads: Record<GradedSite['id'], number> = {
+  rootway: 32,
+  'lantern-fen': 7,
+  tidewatch: 8,
   waystones: 11,
   court: 14,
   beacon: 54,
@@ -127,7 +148,8 @@ export function basinGround(x: number, z: number) {
     : b * (1 - v) + c * (1 - u) + Math.fround(elevation(i + step, j + step)) * (u + v - 1)
 }
 export function paint(x: number, z: number, y: number, ny: number, far = false) {
-  const trees = wood(x, z)
+  const c = climateAt(x, z, y)
+  const trees = wood(x, z) * (1 - c.coast) * (1 - c.marsh)
   const sun =
     0.46 +
     0.19 * sin(x * 0.063 + z * 0.027) +
@@ -152,6 +174,10 @@ export function paint(x: number, z: number, y: number, ny: number, far = false) 
     0.27 + 0.09 * sun,
     max(smooth(0.88, 0.62, ny), smooth(81, 111, y)),
   )
+  tint(0.047, 0.21 + 0.11 * sun, 0.124, c.forest)
+  tint(0.156, 0.316 + 0.13 * sun, 0.185, c.marsh)
+  tint(0.74, 0.52 + 0.18 * sun, 0.255, c.coast * smooth(19, 4, y))
+  tint(0.285, 0.335, 0.265, c.upland * 0.6)
   const level = waterLevel(x, z)
   if (Number.isFinite(level)) tint(0.65, 0.55, 0.31, smooth(2, 0.15, y - level))
   if (!far) tint(0.72, 0.49, 0.21, smooth(3.1, 1, road(x, z) + sin(0.26 * x + 0.13 * z) * 0.27))

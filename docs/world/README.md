@@ -1,16 +1,26 @@
-# World architecture · Phases 5.5A–C
+# World architecture · Phases 5.5A–D
 
 Run `npm run dev` and open **/world** on the Vite URL. Select a coloured region or use the menu to inspect its climate, seed, borders and connections. Toggle names and routes, switch to **World bounds** to see the entire envelope, or click the emerald marker for a [local survey](valley.png). The atlas is a development tool. It neither mounts the player nor writes discoveries.
 
 ![Registry-derived world atlas with the Verdant Basin selected](atlas.png)
 
-The green square marks the playable basin. The diamond marks Emerald Valley. Dashed links between regions show proposed travel routes. The overview's coastlines and rivers are planning sketches. Choose **Playable basin** to sample today's outer terrain, vegetation masks and water levels on a 4 m grid. Select a site to inspect its ID, position, discovery radius and ability hint. Click EV for the separate, finer valley survey.
+The green outline marks the playable footprint. Dotted borders on the local survey show where the trails leave Verdant Basin. The diamond marks Emerald Valley. Dashed links between regions show proposed travel routes. The overview's coastlines and rivers are planning sketches. Choose **Playable basin** to sample today's outer terrain, vegetation masks and water levels on a 640 × 640 raster. Select a site to inspect its ID, position, discovery radius and ability hint. Click EV for the separate, finer valley survey.
 
 ## Playable Verdant Basin
 
-[![Basin relief with roads, crossings and 17 new locations](basin.png)](basin.png)
+[![Basin relief with roads, crossings and 20 outer locations](basin.png)](basin.png)
 
-The normal game at `/` streams a 2,000 × 2,000 m footprint in Aetheria's Heartlands. The original `emerald` subregion stays at the centre of the larger `basin` footprint. The two sets of discovery IDs are disjoint. The square spans 16 × 16 possible 128 m cells. Full cells extend to ±1,024 m. The physical perimeter at X/Z ±997 m leaves **1,994 × 1,994 m** between walls, with body clearance, terrain and deep water further constraining travel. The absolute flight ceiling is Y 205 m.
+The original 1,994 m square remains centred on Emerald Valley. Three 384 m wide corridors now cross the actual Aetheria borders. The irregular perimeter spans **3,456 × 2,661 m** from X −1,792 to 1,664 and Z −997 to 1,664. Its enclosed area is **4.794 km²** including water and steep slopes, up from 3.976 km². The flight ceiling remains Y 205 m.
+
+| Trail | Crossing X/Z (m) | Destination X/Z (m) |
+| --- | --- | --- |
+| West to Rainwood | −1,517 / 530 | Alder Rootway (−1,650 / 510), a rabbit tunnel under a split tree |
+| East to Silverfen | 1,431 / 320 | Lantern Fen (1,550 / 320), a gold-tipped tower above the reed beds |
+| South to Sunlit Strand | −180 / 1,478 | Tidewatch Roost (−200 / 1,550), a landing platform overlooking a sheltered inlet |
+
+`plan/frontiers.ts` reads the shared polygon edges and links from the Aetheria registry. Signed edge distance blends reference temperature and moisture over 420 m inside the basin and 130 m beyond. Elevation cools the uplands. The same samples inform soil colours, forest density and the oak/pine mix. Silverflow continues through the fen below a raised trail. The tidal inlet uses a separate fixed water level. The day clock and weather remain global.
+
+The polygon supplies the atlas and segmented wall collider. The scheduler measures distance to the union of the basin and corridors and includes a collision margin. Keep `outside` and `perimeter` aligned when moving walls. The 2,000 m planning square still defines the original basin and the independent streaming range. All four regions are partial. Only the highlighted footprint is playable.
 
 ### Routes and discoveries
 
@@ -30,7 +40,7 @@ The north trail starts at X −8 beyond the shrine. The south trail follows X 0 
 - `populate.ts` samples vegetation and rocks by slope, moisture, elevation and local seed. It reserves roads and landmarks. It derives water triangles and wading fences at 0.47 m depth from the fine bed. `current.ts` shades water using depth, flow, sky, weather and fog. The original lake reflector stops refreshing beyond 135 m.
 - Each site belongs to the cell containing its anchor. `architecture.ts` batches nearby rocks and structures into shared render and collision geometry. The 68 m jetty is the longest extension from an anchor and fits the 102.4 m physics radius. Static tree hulls and wading fences retain their own query groups. Assets are original procedural geometry with no remote downloads.
 - The normal game uses the scheduler below with **384 m rendering, 102.4 m physics, 53.76 m simulation** and a two-second prediction window. The resident core permits immediate movement inside ±64 m. Outside it the normal collision gate applies. Presets adjust vegetation, shadow and particle detail. **B** toggles the grid and diagnostics in development.
-- A second worker builds coarse relief at 16 m spacing out to ±1,920 m. The main thread removes matching index ranges as cells arrive and restores them on eviction. The far plane is 1,580 m. Height-dependent fog, simplified distant water and terrain silhouettes extend the view beyond the detailed stream. Distant scenery has no collision.
+- A second worker builds coarse relief at 16 m spacing out to ±2,816 m. The main thread removes matching index ranges as cells arrive and restores them on eviction. The far plane is 1,580 m. Height-dependent fog, simplified distant water and terrain silhouettes extend the view beyond the detailed stream. Distant scenery has no collision.
 
 ## Measured baseline
 
@@ -127,6 +137,16 @@ GAME_URL=http://127.0.0.1:5173 PREVIEW_URL=http://127.0.0.1:4173 node "$QA/brows
 ```
 
 Set `BASIN_GALLERY` to save gameplay captures. Omit `BASIN_CROSSING` to skip the longer west-to-east glide. Set `STREAM_GALLERY` to a directory for the range screenshots. Set `WORLD_GALLERY` to an output directory to capture all three atlas views. The browser test checks the region selector, route layer, labels, bounds, local survey and absence of discovery writes or GLB downloads in the atlas. With a preview URL it also verifies that the same path serves the game in production.
+
+### Phase 5.5D results
+
+All 58 Node tests and the production build passed. Checks include deterministic regeneration, matching edge samples, regional ownership, slope and water along the approach trails, river depth and collision coverage around the perimeter. The atlas browser test verified region status, all 20 outer markers and route isolation.
+
+Local headless Chrome at 1440 × 900 High used development relocation to position each run, then actual movement controls across each border. Each sprint lasted 10.48 seconds. Flights lasted 12.98 s into Rainwood, 13.00 s into Silverfen and 17.27 s into Sunlit Strand. All six runs measured 60 FPS, p95 16.7–16.8 ms and p99 16.8 ms. No collision waits occurred during crossings. The three-sprint and coastal flight session generated 137 tiles and retired 109. Worker compute p50/p95 measured 6.3/12.8 ms. Forced setup relocations incurred 13 held ticks. Samples exclude initial loading and do not establish sustained performance on other hardware.
+
+The rabbit crossed Alder Rootway and the eagle perched at Tidewatch. All three new visits registered. The existing Rapier initialization and Vite bundle-size warnings remain. The regional paths are short previews. The wider regions, dynamic tides and swimming remain outside the playable scope.
+
+[Rainwood canopy](rainwood.jpg) · [Silverfen ground view](lantern-fen.jpg) · [Sunlit Strand inlet](strand.jpg)
 
 ### Phase 5.5C results
 

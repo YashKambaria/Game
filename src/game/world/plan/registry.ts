@@ -1,3 +1,4 @@
+import { approaches } from './frontiers.ts'
 import { sites } from '../basin/routes.ts'
 import {
   fire,
@@ -36,7 +37,12 @@ const ocean: Region = {
     [west, south],
   ],
 }
-const regions = [...lands.flatMap((l) => l.regions), ocean]
+const regions: Region[] = [...lands.flatMap((l) => l.regions), ocean].map((r) =>
+  r.id === 'heartlands' || approaches.some((a) => a.region === r.id)
+    ? { ...r, status: 'partial' }
+    : r,
+)
+const passes = approaches.map((p) => subregion(p.id, p.name, p.region, [p.x, p.z], 100, 'existing'))
 function subregion(
   id: string,
   name: string,
@@ -77,7 +83,7 @@ const landmarks: Landmark[] = [
     ({ id, name, x, z, r, kind }): Landmark => ({
       id,
       name,
-      subregion: basin.id,
+      subregion: approaches.find((a) => a.x === x && a.z === z)?.id ?? basin.id,
       point: [x, z],
       radius: r,
       status: 'existing',
@@ -129,7 +135,12 @@ export const world: World = {
   ],
   regions,
   landmarks,
-  subregions: [valley, basin, subregion('rift', 'Twilight Rift', 'deep', ocean.anchor, 900)],
+  subregions: [
+    valley,
+    basin,
+    ...passes,
+    subregion('rift', 'Twilight Rift', 'deep', ocean.anchor, 900),
+  ],
   connections: [
     ...lands.flatMap((l) => l.connections),
     { from: 'caldera', to: 'greenwood', kind: 'sea' },

@@ -1,3 +1,4 @@
+import { climateAt } from '../plan/frontiers.ts'
 import { randomStream } from '../../../utils/math.ts'
 import { seedFor, type Point } from '../plan/coordinates.ts'
 import { inset, inPatch, waterLevel } from './field.ts'
@@ -54,7 +55,10 @@ export function populate(
       const y = sample(u / step, v / step),
         ny = normals[(Math.floor(v / step) * stride + Math.floor(u / step)) * 3 + 1]
       if (y < waterLevel(x, z) + 0.35) continue
-      const forest = wood(x, z),
+      const c = climateAt(x, z, y)
+      const forest =
+          Math.max(wood(x, z) * (1 - 0.8 * c.coast), c.forest * c.moisture, 0.19 * c.marsh) *
+          (1 - 0.6 * c.upland),
         cliffs = ny < 0.82 || y > 80
       if (rand() < (cliffs ? 0.27 : y > 40 ? 0.099 : 0.019)) {
         const scale = (cliffs ? 3.4 : 1.24) * (0.55 + rand() ** 2 * 1.3)
@@ -63,7 +67,8 @@ export function populate(
         !cliffs &&
         rand() < 0.035 + forest * 0.81 + 0.053 * Math.cos(0.063 * x + 0.084 * z)
       ) {
-        const oak = rand() < (y > 42 ? 0.08 : 0.6)
+        const oak =
+          rand() < 0.6 - 0.5 * c.upland + 0.29 * c.marsh + 0.24 * c.coast - 0.29 * c.forest
         const scale = (oak ? 0.96 : 1.17) * (0.82 + 0.75 * rand())
         ;(oak ? oaks : pines).push(u, y, v, scale, rand() * 6.28)
       }
@@ -89,11 +94,12 @@ export function populate(
     if (inPatch(x, z) || road(x, z) < 1.95) continue
     const y = sample(u / step, v / step),
       depth = waterLevel(x, z) - y
-    if (depth > -0.69 && depth < 0.28) {
+    if (depth > -0.69 - (x > 980 ? 1.2 : 0) && depth < 0.28) {
       reeds.push(u, y, v, 0.8 + blade(), blade() * 6.28)
       continue
     }
     if (
+      (z > 1180 && y < 6 + 2 * Math.sin(x * 0.071)) ||
       depth > 0 ||
       y > 78 ||
       normals[(Math.floor(v / step) * stride + Math.floor(u / step)) * 3 + 1] < 0.78

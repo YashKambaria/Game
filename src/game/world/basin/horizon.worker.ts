@@ -1,4 +1,4 @@
-import { elevation, paint, waterLevel } from './field'
+import { inletEdge, elevation, paint, waterLevel } from './field'
 import { topology, resolution } from '../stream/generate'
 
 // Static, collision-free relief at 16 m spacing, with full boundary samples
@@ -34,7 +34,7 @@ self.onmessage = ({ data: { size, limit } }: MessageEvent<{ size: number; limit:
           map[k] = positions.length / 3
           // At the far scenery boundary, interpolate the inner fan's edge onto
           // the neighbouring 16 m segment, including the original end vertices.
-          let h = Math.max(y, level)
+          let h = z >= inletEdge ? y : Math.max(y, level)
           const seam = (radius + 1) * size
           if (cell < radius + 1 && (Math.abs(x) === seam || Math.abs(z) === seam)) {
             const sx = Math.abs(z) === seam ? 1 : 0,

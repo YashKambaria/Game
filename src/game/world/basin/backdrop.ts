@@ -1,12 +1,19 @@
 import * as T from 'three'
+import { inletEdge, seaLevel } from './field'
 import type { Policy } from '../stream/scheduler'
 
 // Only rebuild the index when cells enter or leave. No z-fighting between
 // the playable mesh and its inexpensive horizon representation.
-export function backdrop(parent: T.Group, policy: Policy, material: T.Material) {
+export function backdrop(parent: T.Group, policy: Policy, material: T.Material, water: T.Material) {
   const worker = new Worker(new URL('./horizon.worker.ts', import.meta.url), { type: 'module' })
   const geo = new T.BufferGeometry(),
     mesh = new T.Mesh(geo, material)
+  // Carry the animated inlet beyond the last streamed cell into distant relief.
+  const sheet = new T.PlaneGeometry(1080, 1280).rotateX(-Math.PI / 2)
+  sheet.setAttribute('depth', new T.BufferAttribute(new Float32Array(4).fill(7), 1))
+  const inlet = new T.Mesh(sheet, water)
+  inlet.position.set(-200, seaLevel, inletEdge + 640)
+  parent.add(inlet)
   let data:
     | {
         normals: Float32Array
@@ -47,6 +54,8 @@ export function backdrop(parent: T.Group, policy: Policy, material: T.Material) 
     },
     dispose() {
       worker.terminate()
+      inlet.removeFromParent()
+      sheet.dispose()
       mesh.removeFromParent()
       geo.dispose()
       data = undefined

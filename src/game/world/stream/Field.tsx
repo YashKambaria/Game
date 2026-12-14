@@ -2,31 +2,37 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { RigidBody, TrimeshCollider, useAfterPhysicsStep, useRapier } from '@react-three/rapier'
 import type { Group, FogExp2 } from 'three'
+import { perimeter as outline } from '../plan/frontiers'
 import { Horizon } from '../Horizon'
 import { useGame } from '../../../stores/game'
 import { startStream, type Area, type Stream } from './runtime'
 // A single persistent perimeter. Short faces keep convex queries accurate
 // at large extents and avoid rebuilding walls during a cold relocation.
-function perimeter({ limit, size }: Area['config']) {
-  const radius = limit - 3,
-    segments = Math.ceil((2 * radius) / size)
+function perimeter({ limit, size, basin }: Area['config']) {
+  const r = limit - 3
+  const points = basin
+    ? outline
+    : [
+        [-r, -r],
+        [r, -r],
+        [r, r],
+        [-r, r],
+      ]
   const vertices: number[] = [],
     indices: number[] = []
-  for (let i = 0; i < segments; i++) {
-    const from = -radius + i * ((2 * radius) / segments),
-      to = -radius + (i + 1) * ((2 * radius) / segments)
-    for (const sign of [-1, 1]) {
-      for (const axis of [0, 1]) {
-        const index = vertices.length / 3
-        for (const distance of [from, to]) {
-          const x = axis ? sign * radius : distance,
-            z = axis ? distance : sign * radius
-          vertices.push(x, -70, z, x, 230, z)
-        }
-        indices.push(index, index + 1, index + 2, index + 1, index + 3, index + 2)
+  points.forEach(([x, z], i) => {
+    const [u, v] = points[(i + 1) % points.length]
+    const steps = Math.ceil(Math.hypot(u - x, v - z) / size)
+    for (let j = 0; j < steps; j++) {
+      const k = vertices.length / 3
+      for (const t of [j / steps, (j + 1) / steps]) {
+        const a = x + (u - x) * t,
+          b = z + (v - z) * t
+        vertices.push(a, -70, b, a, 230, b)
       }
+      indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
     }
-  }
+  })
   return [new Float32Array(vertices), new Uint32Array(indices)] as [Float32Array, Uint32Array]
 }
 

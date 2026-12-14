@@ -1,13 +1,16 @@
 import { useMemo } from 'react'
+import { climateAt, footprint, perimeter, approaches } from '../game/world/plan/frontiers'
 import { basin, world, valley } from '../game/world/plan/registry'
 import { elevation, waterLevel } from '../game/world/basin/field'
 import { wood, paths } from '../game/world/basin/routes'
 import type { Landmark } from '../game/world/plan/model'
 
-const [west, north, east, south] = basin.bounds
-export const markers = world.landmarks.filter((p) => p.subregion === basin.id)
+const [west, north, east, south] = footprint
+export const markers = world.landmarks.filter(
+  (p) => p.subregion === basin.id || approaches.some((a) => a.id === p.subregion),
+)
 function relief() {
-  const n = 500,
+  const n = 640,
     step = (east - west) / n
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = n
@@ -17,7 +20,7 @@ function relief() {
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
       const x = west + step * i,
-        z = north + step * j,
+        z = north + ((south - north) * j) / n,
         y = elevation(x, z)
       const k = j * n + i
       heights[k] = y
@@ -27,14 +30,19 @@ function relief() {
           -0.42,
           Math.min(0.35, ((i ? y - heights[k - 1] : 0) + (j ? y - heights[k - n] : 0)) * 0.11),
         )
-      const forest = wood(x, z)
+      const c = climateAt(x, z, y),
+        forest = Math.max(c.forest, wood(x, z)) * (1 - c.coast) * (1 - c.marsh)
       const level = waterLevel(x, z)
       const color =
         y < level
           ? [41, 144, 171]
-          : y > 62
-            ? [148, 145, 129]
-            : [152 - 91 * forest, 171 - 68 * forest, 90 - 22 * forest]
+          : c.coast > 0.45 && y < 15
+            ? [218, 192, 119]
+            : c.marsh > 0.4
+              ? [93, 152, 127]
+              : y > 62
+                ? [148, 145, 129]
+                : [152 - 91 * forest, 171 - 68 * forest, 90 - 22 * forest]
       image.data.set([...color.map((c) => c * (y < level ? 1 : light)), 255], k * 4)
     }
   ctx.putImageData(image, 0, 0)
@@ -55,16 +63,45 @@ export function BasinRelief({
   const rect = { x: west, y: north, width: east - west, height: south - north }
   return (
     <g>
-      <image {...rect} href={href} />
-      <rect {...rect} fill="url(#grid)" stroke="#88ffdf" strokeWidth={2 * unit} />
-      {paths.map((line, i) => (
-        <polyline
-          key={i}
-          points={line.join(' ')}
+      <defs>
+        <clipPath id="playable">
+          <polygon points={perimeter.join(' ')} />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#playable)">
+        <image {...rect} preserveAspectRatio="none" href={href} />
+        <polygon
+          points={world.regions.find((r) => r.id === basin.region)!.polygon.join(' ')}
           fill="none"
-          stroke="#ffe0a1"
-          strokeWidth={unit * 1.35}
+          stroke="#ffffff"
+          strokeDasharray={unit * 4 + ' ' + unit * 3}
+          strokeWidth={unit * 2}
         />
+        <rect {...rect} fill="url(#grid)" stroke="#88ffdf" strokeWidth={2 * unit} />
+        {paths.map((line, i) => (
+          <polyline
+            key={i}
+            points={line.join(' ')}
+            fill="none"
+            stroke="#ffe0a1"
+            strokeWidth={unit * 1.35}
+          />
+        ))}
+      </g>
+      <polygon points={perimeter.join(' ')} fill="none" stroke="#9effd7" strokeWidth={unit * 2} />
+      {approaches.map((a) => (
+        <text
+          key={a.id}
+          x={a.x}
+          y={a.z - 70}
+          textAnchor="middle"
+          fontSize={unit * 13}
+          fill="#fff1c1"
+          className="letters"
+          strokeWidth={unit * 3}
+        >
+          {world.regions.find((r) => r.id === a.region)?.name}
+        </text>
       ))}
       <g className="pin" onClick={open}>
         <rect

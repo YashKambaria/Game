@@ -50,15 +50,17 @@ npm run dev
 
 Open the local address printed by Vite, usually [localhost:5173](http://localhost:5173). Click the landscape to capture the pointer. You can move before capturing it.
 
-## Beyond the valley · Phase 5.5C
+## Beyond the valley · Phases 5.5C–D
 
-The normal game now covers roughly **2 × 2 km** with **23 discoveries**, including the original six. From camp, head south to Waystone Meadow. Fork southwest for the Court of the Sun or northeast for Lake Mirrorglass. Cross the outlet at Sedge Crossing to explore the wetlands.
+The **2 × 2 km** basin and three adjoining trails contain **26 discoveries**, including the original six. From camp, head south to Waystone Meadow. Fork southwest for the Court of the Sun or northeast for Lake Mirrorglass. Cross the outlet at Sedge Crossing to explore the wetlands.
 
 North of the old shrine, use Wolf scent to find the rabbit passage. Follow the river upstream from Silverflow Arch to Ravensong Falls. Eagles can land on the two high platforms along the northern skyline.
 
 | Sedge Crossing | Flying over the Silverflow |
 | --- | --- |
 | [![Crossing the wetland bridge](docs/world/crossing.jpg)](docs/world/crossing.jpg) | [![Eagle above the northern trails](docs/world/overlook.jpg)](docs/world/overlook.jpg) |
+
+Head west from the Westwatch fork to Rainwood’s Alder Rootway. East of Sedge Crossing the path passes through [Lantern Fen](docs/world/lantern-fen.jpg) in Silverfen. Turn south before the Honeyfields to reach [Sunlit Strand](docs/world/strand.jpg) and Tidewatch Roost. Only the approaches to these three regions are open.
 
 In development, open `/world` and choose **Playable basin** for the [survey](docs/world/basin.png). Click **EV** for the [valley detail](docs/world/valley.png). The separate `/stream?half=1000&ceiling=125` range still tests synthetic terrain. See the [world guide](docs/world/README.md) for streaming settings, verification and measurements.
 
