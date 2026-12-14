@@ -17,7 +17,7 @@ const interact = { kind: 'interact', object: 'shrine', point: [-8, -15] }
 const position = (x, z) => ({ kind: 'position', point: [x, z] })
 const [ring, echoes] = quests
 
-test('stable IDs, reachable targets, valid prerequisites and human access', () => {
+test('stable IDs, reachable targets, valid prerequisites and creature access', () => {
   const ids = new Set()
   for (const q of quests) {
     assert(!ids.has(q.id))
@@ -115,9 +115,9 @@ test('form and ability conditions gate events independently', () => {
 test('campaign XP and trial eligibility thresholds', () => {
   const threshold = (level) =>
     Array.from({ length: level - 1 }, (_, i) => requiredXP(i + 1)).reduce((a, b) => a + b, 0)
-  assert.deepEqual([2, 5, 10].map(threshold), [100, 1703, 11106])
+  assert.deepEqual([2, 5, 10].map(threshold), [100, 1000, 4500])
   assert.equal(
     quests.reduce((sum, q) => sum + q.xp, 0),
-    2300,
+    4750,
   )
 })

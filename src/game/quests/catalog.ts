@@ -180,4 +180,80 @@ export const quests: Quest[] = [
       [pass('east', site('span', 34), 'Step onto the east bank')],
     ],
   },
+
+  {
+    id: 'roots',
+    title: 'The Smallest Scout',
+    kind: 'Exploration',
+    level: 2,
+    trial: 'rabbit',
+    xp: 750,
+    intro:
+      'After earning Rabbit, scout the western forest. Take cover among the roots, then report back at camp.',
+    stages: [
+      [pass('edge', [-24, 9], 'Find the west trail beneath the trees', 5)],
+      [
+        {
+          kind: 'ability',
+          id: 'hide',
+          form: 'rabbit',
+          ability: 'crouch',
+          text: 'As Rabbit, crouch with C on the west trail',
+          point: [-24, 9],
+          radius: 6,
+        },
+      ],
+      [pass('home', [0, 14], 'Return to camp')],
+    ],
+  },
+  {
+    id: 'chorus',
+    title: 'The Pack’s Reply',
+    kind: 'Exploration',
+    level: 5,
+    trial: 'wolf',
+    xp: 800,
+    intro:
+      'After earning Wolf, pick up the trail by the fire. Search the woodland and call to the pack from the ancient ruins.',
+    stages: [
+      [
+        {
+          kind: 'ability',
+          id: 'track',
+          form: 'wolf',
+          ability: 'sniff',
+          text: 'As Wolf, stand still and press E at camp',
+          point: [0, 14],
+          radius: 6,
+        },
+      ],
+      [pass('glade', [-26, 9], 'Trace the scent into the western forest', 5)],
+      [
+        {
+          kind: 'ability',
+          id: 'call',
+          form: 'wolf',
+          ability: 'howl',
+          text: 'Stop at the ruins and howl with R',
+          point: site('ruins'),
+          radius: 8,
+        },
+      ],
+    ],
+  },
+  {
+    id: 'courier',
+    title: 'The Long Road Home',
+    kind: 'Exploration',
+    level: 3,
+    xp: 900,
+    intro:
+      'Retrace the sun court courier route. Follow the southwest fork past the meadow, then return with news of the southern pass.',
+    stages: [
+      [pass('fork', site('waystones'), 'Find the southern fork', 14)],
+      [pass('bend', [-66, 258], 'Follow the southwest bend', 16)],
+      [pass('court', site('court'), 'Pass between the pillars', 5)],
+      [pass('home', [0, 14], 'Return to the clearing', 7)],
+    ],
+  },
 ]

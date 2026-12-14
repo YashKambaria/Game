@@ -144,7 +144,7 @@ try {
   await p.reload()
   await ready()
   await press('j')
-  await book.getByText('7 of 7 complete').waitFor()
+  await book.getByText('7 of 10 complete').waitFor()
   assert.deepEqual(await save(), finished)
   if (process.env.PREVIEW_URL) {
     await p.goto(process.env.PREVIEW_URL)

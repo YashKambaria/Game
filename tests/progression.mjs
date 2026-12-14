@@ -19,7 +19,7 @@ test('new game starts with zero XP and a single permanent form', () => {
     trials: [],
     unlocked: ['human'],
   })
-  assert.deepEqual([1, 2, 3, 10].map(requiredXP), [100, 283, 520, 3162])
+  assert.deepEqual([1, 2, 3, 10].map(requiredXP), [100, 200, 300, 1000])
 })
 
 test('exact levels, overflow and multi-level rewards retain the remainder', () => {
@@ -29,7 +29,7 @@ test('exact levels, overflow and multi-level rewards retain the remainder', () =
   assert.equal(standing(book).xp, 0)
   grant(book, { kind: 'challenge', id: 'two', amount: 820 })
   const { xp, level, total } = standing(book)
-  assert.deepEqual([xp, level, total], [17, 4, 920])
+  assert.deepEqual([xp, level, total], [320, 4, 920])
 })
 
 test('one receipt per event across reloads even when retried with a new amount', () => {

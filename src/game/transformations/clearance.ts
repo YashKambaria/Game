@@ -17,10 +17,15 @@ export function shapeFor({ rapier }: Physics, def: CreatureDefinition) {
 
 // The body origin stays at sole level plus controller skin, independent of form.
 // Sweep only within a small vertical tolerance. Never search sideways or above a wall.
-export function placement(physics: Physics, body: RapierRigidBody, def: CreatureDefinition) {
+export function placement(
+  physics: Physics,
+  body: RapierRigidBody,
+  def: CreatureDefinition,
+  foot = body.translation(),
+) {
   const { world } = physics
   const shape = shapeFor(physics, def)
-  const foot = body.translation()
+
   if (!Number.isFinite(foot.x + foot.y + foot.z)) return null
   const center = { x: foot.x, y: foot.y + def.centerHeight, z: foot.z }
   for (const lift of [0.14, 0.035, 0.006]) {

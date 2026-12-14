@@ -1,3 +1,4 @@
+import { Beacons } from '../trials/Beacons'
 import { createSurface } from './stream/runtime'
 import { Field } from './stream/Field'
 import { footprint } from './plan/frontiers'
@@ -67,6 +68,7 @@ export function Emerald() {
           </Suspense>
         }
       >
+        <Beacons />
         <Valley terrainHandles={area.terrainHandles} />
         <Field area={area} />
         <Sparkles

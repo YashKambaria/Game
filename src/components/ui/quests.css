@@ -267,3 +267,19 @@
 .quest-index header {
   justify-content: flex-start;
 }
+.quest-index nav {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b19969 transparent;
+}
+.quest-index button {
+  padding-block: 8px;
+}
+.trial-link {
+  border-color: #efc46e;
+  background: linear-gradient(110deg, #102c32f5, #1b443de6);
+  max-width: 304px;
+}
+.trial-link span:last-child {
+  color: #ffdc95;
+}

@@ -1,3 +1,4 @@
+import { useTrial, trialGoal } from '../../stores/trials'
 import { tracked, useQuests } from '../../stores/quests'
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../../stores/game'
@@ -221,7 +222,7 @@ export function Navigation() {
   const [chart, setChart] = useState<ReturnType<typeof createChart>>()
   const canvas = useRef<HTMLCanvasElement>(null)
   const objective = tracked(useQuests((s) => s.log))?.objective
-  const goal = objective && 'point' in objective ? objective.point : null
+  const goal = useTrial(trialGoal) ?? objective?.point ?? null
   const questNeedle = useRef<HTMLDivElement>(null)
   const needle = useRef<HTMLDivElement>(null)
   const seen = useDiscovery((s) => s.seen)

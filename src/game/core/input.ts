@@ -1,3 +1,4 @@
+import { useTrial, command } from '../../stores/trials'
 import { interact } from '../../stores/quests'
 import { forms } from '../transformations/engine'
 import { clamp } from '../../utils/math'
@@ -52,7 +53,21 @@ export class GameInput {
           state().set({ journalOpen: true, paused: true })
           return
         }
-        if (e.code === 'KeyE' && state().form === 'human') interact()
+        const trial = useTrial.getState()
+        if (e.code === 'KeyV' && trial.course) {
+          command('cancel')
+          return
+        }
+        if (e.code === 'KeyT' && trial.phase === 'running') {
+          command('retry')
+          return
+        }
+        if (e.code === 'KeyE' && state().form === 'human') {
+          if (trial.course && (trial.phase === 'seeking' || trial.phase === 'failed'))
+            command('start')
+          else interact()
+          return
+        }
       }
       if (state().mapOpen) {
         if (!e.repeat && (e.code === 'KeyM' || e.code === 'Escape'))

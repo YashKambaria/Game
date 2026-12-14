@@ -1,3 +1,4 @@
+import { controller, useTrial } from '../../stores/trials'
 import { observe } from '../../stores/quests'
 import { pose } from '../world/navigation/pose'
 import type { PlaySurface } from './form'
@@ -28,7 +29,7 @@ import { STEP, presets } from '../../config/game'
 import { forms, ShiftEngine } from '../transformations/engine'
 import { createAura } from '../transformations/aura'
 import { chimes } from '../transformations/sound'
-import { installShape, placement, skin } from '../transformations/clearance'
+import { installShape, placement, skin, shapeFor } from '../transformations/clearance'
 
 type Rigs = Map<Species, ReturnType<typeof useCreature>>
 type Aura = ReturnType<typeof createAura>
@@ -64,6 +65,8 @@ export function Player({ surface }: { surface: PlaySurface }) {
   const rigs = useMemo<Rigs>(() => new Map(), [])
   const aura = useMemo(createAura, [])
   const debug = useMemo(() => ({ position, distance: 0, yaw: 0, pitch: 0 }), [position])
+  const transferring = useRef(false)
+  const trial = useRef<ReturnType<typeof controller> | null>(null)
   const motor = useRef<ReturnType<typeof createMovement> | null>(null)
   const engine = useRef<ShiftEngine | null>(null)
   const offset = useMemo<[number, number, number]>(() => [...species.human.camera.offset], [])
@@ -114,9 +117,41 @@ export function Player({ surface }: { surface: PlaySurface }) {
         if (state().sounds) audio.play(event)
       },
     })
+    trial.current = surface.visit
+      ? controller({
+          ground,
+          yaw: () => input.yaw,
+          move(id, pos, yaw, restore) {
+            const b = body.current,
+              c = collider.current,
+              def = species[id]
+            // Only restore to the verified, stationary shrine snapshot in resident terrain.
+            const target = restore
+              ? { shape: shapeFor(physics, def), height: def.centerHeight, y: pos.y }
+              : placement(physics, b, def, pos)
+            if (!target) return false
+            const next = rigs.get(id)!
+            installShape(b, c, target, () => {
+              next.animator.play('idle', { force: true, restart: true, fade: 0 })
+              next.animator.update(0)
+              movement.activate()
+              movement.motion.facing = yaw
+              movement.motion.grounded = false
+              facing.current.rotation.y = input.yaw = yaw
+              input.clear()
+              state().set({ form: id, choosing: false, notice: undefined })
+            })
+            const foot = { ...pos, y: target.y }
+            b.setTranslation(foot, true)
+            b.setNextKinematicTranslation(foot)
+            transferring.current = true
+            return true
+          },
+        })
+      : null
     engine.current = shifts
     const requestForm = (id: Species) => {
-      if (!state().paused) shifts.request(id)
+      if (!state().paused && useTrial.getState().phase !== 'running') shifts.request(id)
     }
     state().set({ requestForm })
     if (import.meta.env.DEV)
@@ -151,7 +186,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
             }
           },
           relocate(x: number, z: number, yaw = 0, pitch = 0.12) {
-            if (shifts.phase !== 'stable') return
+            if (shifts.phase !== 'stable' || useTrial.getState().phase === 'running') return
             movement.activate()
             movement.motion.grounded = false
             const pos = { x, y: ground(x, z) + 0.045, z }
@@ -182,6 +217,11 @@ export function Player({ surface }: { surface: PlaySurface }) {
         return
       }
     }
+    if (
+      useTrial.getState().course &&
+      trial.current?.(body.current.translation(), motor.current.motion, shifts.phase === 'stable')
+    )
+      return
     if (shifts.phase !== 'stable') {
       input.clear()
       body.current.setNextKinematicTranslation(body.current.translation())
@@ -223,7 +263,14 @@ export function Player({ surface }: { surface: PlaySurface }) {
         facing.current.rotation.x) *
       ease(7, dt)
     feet.current.getWorldPosition(position)
-    if (!flying) surface.visit?.(position.x, position.z)
+    // Rapier can interpolate the rendered feet across the valley for one frame.
+    // Keep the camera, discoveries and quest zones at the real destination.
+    if (transferring.current) {
+      const { x, y, z } = body.current.translation()
+      transferring.current = Math.hypot(position.x - x, position.z - z) > 0.2
+      position.set(x, y - skin, z)
+    }
+    if (!flying && useTrial.getState().phase !== 'running') surface.visit?.(position.x, position.z)
     const shifting = shifts.phase !== 'stable'
     const from = shifting ? shifts.origin : id
     const to = shifting && shifts.phase !== 'failed' ? shifts.target : id
@@ -276,10 +323,11 @@ export function Player({ surface }: { surface: PlaySurface }) {
       pose.yaw = orbit.yaw
       pose.flying = flying
       pose.ready = true
-      observe(
-        m.grounded && !shifting && !flying,
-        m.actionTime > 0 ? m.action : m.crouch ? 'crouch' : flying ? m.flight : '',
-      )
+      if (useTrial.getState().phase !== 'running')
+        observe(
+          m.grounded && !shifting && !flying,
+          m.actionTime > 0 ? m.action : m.crouch ? 'crouch' : flying ? m.flight : '',
+        )
     }
     const compass = document.getElementById('bearings')
     if (compass)

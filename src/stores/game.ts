@@ -54,10 +54,13 @@ export const useGame = create<GameState>((set) => ({
 export function award(rewards: Reward[], source: string) {
   const latest = loadJournal()
   Object.assign(journal.receipts, latest.receipts)
+  // A second tab opened before a trial must not discard an earned form.
+  journal.trials = [...new Set([...journal.trials, ...latest.trials])]
+  journal.unlocked = [...new Set([...journal.unlocked, ...latest.unlocked])]
   const from = useGame.getState().level
   let amount = 0
   for (const reward of rewards) amount += grant(journal, reward)
   persist(journal)
   if (amount) useGame.setState({ ...standing(journal), gain: { amount, from, source } })
-  else if (standing(journal).total !== useGame.getState().total) useGame.setState(standing(journal))
+  else useGame.setState(standing(journal))
 }

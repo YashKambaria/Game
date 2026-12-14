@@ -6,7 +6,7 @@ export type Objective = { id: string; text: string } & (
   | ({ kind: 'reach' | 'checkpoint' } & Zone)
   | ({ kind: 'discover'; landmark: string } & Zone)
   | ({ kind: 'interact'; object: string; dialogue: string } & Zone)
-  | { kind: 'ability'; ability: string; form: Species }
+  | ({ kind: 'ability'; ability: string; form: Species } & Partial<Zone>)
 )
 export interface Quest {
   id: string
@@ -15,6 +15,7 @@ export interface Quest {
   intro: string
   level: number
   requires?: string[]
+  trial?: Species
   form?: Species
   xp: number
   // Stages run in order. All objectives in a stage can be completed in any order.
@@ -28,13 +29,14 @@ export type Event =
   | { kind: 'position'; point: Point }
   | { kind: 'discover'; landmark: string }
   | { kind: 'interact'; object: string; point: Point }
-  | { kind: 'ability'; ability: string }
+  | { kind: 'ability'; ability: string; point?: Point }
 
 export function status(q: Quest, log: Log, c: Context) {
   if (c.has('quest:' + q.id)) return 'Completed'
   if (log.active[q.id]) return 'Active'
   if (
     c.level < q.level ||
+    (q.trial && !c.has('trial:' + q.trial)) ||
     (q.form && q.form !== c.form) ||
     q.requires?.some((id) => !c.has('quest:' + id))
   )
@@ -54,7 +56,13 @@ export function within(zone: Zone, p: Point) {
 function matches(o: Objective, event: Event, c: Context) {
   switch (o.kind) {
     case 'ability':
-      return event.kind === 'ability' && c.form === o.form && o.ability === event.ability
+      return (
+        event.kind === 'ability' &&
+        c.form === o.form &&
+        o.ability === event.ability &&
+        (!o.point ||
+          (!!event.point && within({ point: o.point, radius: o.radius ?? 3 }, event.point)))
+      )
     case 'interact':
       return event.kind === 'interact' && event.object === o.object && within(o, event.point)
     case 'discover':
@@ -76,6 +84,7 @@ export function readLog(quests: Quest[], saved: unknown, c: Context): Log {
       !Array.isArray(ids) ||
       c.has('quest:' + q.id) ||
       c.level < q.level ||
+      (q.trial && !c.has('trial:' + q.trial)) ||
       q.requires?.some((id) => !c.has('quest:' + id))
     )
       continue

@@ -1,3 +1,5 @@
+import { useTrial, selectCourse } from '../../stores/trials'
+import { courses } from '../../game/trials/course'
 import { requiredXP } from '../../game/progression/rewards'
 import { useGame } from '../../stores/game'
 import { species, type Species } from '../../game/creatures/registry'
@@ -18,6 +20,7 @@ function Glyph({ id }: { id: Species }) {
   )
 }
 export function ShiftSettings() {
+  const running = useTrial((s) => s.phase === 'running')
   const { reduced, sounds, unlockAll, set } = useGame()
   return (
     <>
@@ -35,11 +38,14 @@ export function ShiftSettings() {
             Unlock all forms (dev)
             <input
               type="checkbox"
+              disabled={running}
               checked={unlockAll}
               onChange={() => set({ unlockAll: !unlockAll })}
             />
           </label>
-          <button onClick={() => set({ energy: rules.maximum })}>Reset energy</button>
+          <button disabled={running} onClick={() => set({ energy: rules.maximum })}>
+            Reset energy
+          </button>
         </div>
       )}
     </>
@@ -48,6 +54,7 @@ export function ShiftSettings() {
 
 export function FormHud() {
   const state = useGame()
+  const running = useTrial((s) => s.phase === 'running')
   const { form, energy, choosing, notice, set } = state
   const name = notice && Object.hasOwn(species, notice.id) ? species[notice.id].name : ''
   const message =
@@ -130,7 +137,18 @@ export function FormHud() {
                         ? 'Low energy'
                         : 'Available'
                 return (
-                  <button key={id} data-status={status} onClick={() => state.requestForm?.(id)}>
+                  <button
+                    key={id}
+                    data-status={status}
+                    disabled={running}
+                    onClick={() => {
+                      const course = courses.find((c) => c.form === id)
+                      if (course && status === 'Locked' && state.level >= def.level) {
+                        selectCourse(course)
+                        set({ choosing: false, journalOpen: true, paused: true })
+                      } else state.requestForm?.(id)
+                    }}
+                  >
                     <kbd>{i + 1}</kbd>
                     <Glyph id={id} />
                     <strong>{def.name}</strong>
@@ -143,9 +161,11 @@ export function FormHud() {
               })}
             </div>
             <p className="trial-guide">
-              {state.unlockAll
-                ? 'Developer preview · XP paused · Permanent unlocks unchanged'
-                : 'Levels grant trial eligibility. Animal trials are not yet available.'}
+              {running
+                ? 'Trial form · V to return to the shrine'
+                : state.unlockAll
+                  ? 'Developer preview · XP paused · Permanent unlocks unchanged'
+                  : 'Select an eligible locked form to view its shrine trial.'}
             </p>
             <footer>
               <span>

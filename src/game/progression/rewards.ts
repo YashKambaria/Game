@@ -2,7 +2,7 @@ import { readLog, type Log } from '../quests/engine.ts'
 import { quests } from '../quests/catalog.ts'
 import { species, type Species } from '../creatures/registry.ts'
 
-export const progression = { base: 100, exponent: 1.5, landmark: 50, region: 150 }
+export const progression = { base: 100, landmark: 50, region: 150 }
 
 export type Reward =
   | { kind: 'landmark' | 'region'; id: string }
@@ -16,8 +16,7 @@ export type Journal = {
   unlocked: Species[]
 }
 
-export const requiredXP = (level: number) =>
-  Math.round(progression.base * level ** progression.exponent)
+export const requiredXP = (level: number) => progression.base * level
 
 export function standing(journal: Journal) {
   const total = Object.values(journal.receipts).reduce((sum, item) => sum + item.amount, 0)

@@ -70,7 +70,8 @@ let lastX = Infinity,
   lastAbility = ''
 export function observe(grounded: boolean, ability: string) {
   const { log, prompt } = useQuests.getState()
-  if (ability && lastAbility !== ability) dispatch({ kind: 'ability', ability })
+  if (ability && lastAbility !== ability)
+    dispatch({ kind: 'ability', ability, point: [pose.x, pose.z] })
   lastAbility = ability
   if (!grounded || previewing()) {
     previous = undefined

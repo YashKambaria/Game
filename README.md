@@ -41,7 +41,7 @@ The first visit to each location displays its name. Open the Verdant Basin secti
 
 New players begin with **0 XP**. Discovering Adventurer’s Clearing immediately grants 50 XP. Each new landmark earns 50 XP and each major region earns 150 XP once. Step beyond Emerald Valley to discover Verdant Basin. The other regional rewards follow the borders of Rainwood, Silverfen and Sunlit Strand.
 
-Press **Q** to see total XP, progress toward the next level and form requirements. Each level costs `round(100 × level^1.5)` XP. Extra XP carries forward. Rabbit, Wolf and Eagle become eligible for trials at levels 2, 5 and 10. Animal forms remain locked until their trials and permanent unlocks are implemented.
+Press **Q** to see total XP, progress toward the next level and form requirements. Each level costs `100 × current level` XP. Extra XP carries forward. Rabbit, Wolf and Eagle become eligible for trials at levels 2, 5 and 10. Complete the matching trial to keep the form. Existing saves recalculate level from lifetime XP and keep their reward history.
 
 Returning players receive credit once for saved landmarks and the outer regions those locations establish. Saves stay in this browser. [Level-up screenshot](docs/progression/level-up.jpg) · [Progression panel](docs/progression/progression.jpg)
 
@@ -50,6 +50,18 @@ Returning players receive credit once for saved landmarks and the outer regions 
 Press **J**, accept **The Silent Ring** and follow the trail north from camp. Pass under the arch and press **E** beside the ring. Four main quests, two side quests and a bridge challenge can all be completed as Human. Track one quest at a time. The gold star guides you alongside your personal waypoint. Developer preview pauses quest progress.
 
 [Quest guide and XP budget](docs/quests/README.md) · [Journal](docs/quests/journal.jpg) · [Shrine](docs/quests/shrine.jpg) · [Objective map](docs/quests/map.jpg)
+
+## Phase 7B · Transformation trials
+
+Open **J**, select a trial and choose **Track trial**. Follow the gold star north of camp to the Ancient Ruins. Approach the ring as **Human** and press **E**. The shrine lends you the animal for two minutes. **T** retries, **V** cancels and **E** restarts after failure. You return to the ring as Human. Press **2**, **3** or **4** to use an earned form.
+
+| Trial | Eligibility | Course | Permanent reward |
+| --- | --- | --- | --- |
+| [Agility](docs/trials/Agility.jpg) | Level 2 · 100 XP | Sprint, leap the log, crouch through the root tunnel | Rabbit + 250 XP |
+| [Instinct](docs/trials/scent.jpg) | Level 5 · 1,000 XP | Follow scent, find three fragments and clear the log | Wolf + 500 XP |
+| [Freedom](docs/trials/glide.jpg) | Level 10 · 4,500 XP | Launch, fly through two rings, glide and perch at Sunspire | Eagle + 750 XP |
+
+The journal adds three one-time challenges. See the [route to level 10](docs/quests/README.md#progression-budget) and [trial controls and verification](docs/trials/README.md).
 
 ## Run locally
 
@@ -179,8 +191,8 @@ Emerald Valley stays resident. Its 136 m square joins streamed 128 m chunks thro
 
 - Adjust `presets` in `src/config/game.ts` to tune pixel ratio, shadows, grass, vegetation range, reflection size and particle budget. Distant trees use simplified models. Grass density falls with distance.
 - Edit `cycle` in `src/game/environment/climate.ts` to change the initial hour, day duration in seconds or automatic weather interval. The default interval is 155 seconds. Each weather entry supplies cloud, rain and mist targets.
-- Add outer sites in `basin/routes.ts` and valley sites in `region.ts` with a stable ID, centre and discovery radius. The opportunity records describe a burrow, high roost, submerged passage, cliff ledge, blocked cave and hidden trail. The burrow and ridge are accessible in the right form. They have no quest or unlock logic.
-- Ground travel respects the wading boundary. Eagles can cross water in flight and must land on dry surfaces. Swimming, climbing, combat and transformation trials remain future work.
+- Add outer sites in `basin/routes.ts` and valley sites in `region.ts` with a stable ID, centre and discovery radius. The opportunity records describe a burrow, high roost, submerged passage, cliff ledge, blocked cave and hidden trail. The Agility course uses the original burrow, and Freedom ends on the elevated shrine.
+- Ground travel respects the wading boundary. Eagles can cross water in flight and must land on dry surfaces. Swimming, climbing and combat remain future work.
 
 ## Gameplay checks
 

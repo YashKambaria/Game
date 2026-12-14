@@ -1,3 +1,7 @@
+import { species } from '../../game/creatures/registry'
+import { courses } from '../../game/trials/course'
+import { TrialPage, TrialTracker } from './TrialPage'
+import { useTrial, selectCourse } from '../../stores/trials'
 import { useEffect, useState } from 'react'
 import { quests } from '../../game/quests/catalog'
 import { status, current } from '../../game/quests/engine'
@@ -43,6 +47,9 @@ function ValleyInk() {
 function Book() {
   const { log } = useQuests()
   const player = context()
+  const trial = useTrial()
+  const [selected, setSelected] = useState(trial.course)
+  const unlocked = useGame((s) => s.unlocked)
   const [id, select] = useState(
     log.tracked ?? quests.find((q) => status(q, log, player) === 'Available')?.id ?? quests[0].id,
   )
@@ -56,6 +63,7 @@ function Book() {
   const requirements = [
     'Level ' + q.level,
     ...(q.requires ?? []).map((key) => quests.find((entry) => entry.id === key)!.title),
+    ...(q.trial ? [courses.find((c) => c.form === q.trial)?.title] : []),
     ...(q.form ? [q.form] : []),
   ]
   return (
@@ -72,10 +80,39 @@ function Book() {
             <span>✥</span> Quest Journal
           </header>
           <nav>
+            {courses.map((c) => (
+              <button
+                disabled={trial.phase === 'running' && trial.course !== c}
+                key={c.form}
+                aria-pressed={selected === c}
+                onClick={() => setSelected(c)}
+              >
+                <b>{unlocked.includes(c.form) ? '✓' : '✧'}</b>
+                <span>
+                  {c.title}
+                  <small>
+                    {c.form} ·{' '}
+                    {unlocked.includes(c.form)
+                      ? 'Unlocked'
+                      : trial.course === c
+                        ? trial.phase
+                        : 'Level ' + species[c.form].level}
+                  </small>
+                </span>
+              </button>
+            ))}
             {quests.map((item, i) => {
               const s = status(item, log, player)
               return (
-                <button key={item.id} aria-pressed={item.id === id} onClick={() => select(item.id)}>
+                <button
+                  disabled={trial.phase === 'running'}
+                  key={item.id}
+                  aria-pressed={!selected && item.id === id}
+                  onClick={() => {
+                    select(item.id)
+                    setSelected(undefined)
+                  }}
+                >
                   <b>
                     {s === 'Completed'
                       ? '✓'
@@ -98,59 +135,64 @@ function Book() {
             {quests.length} complete
           </footer>
         </div>
-        <article>
-          <button className="close-book" onClick={close} aria-label="Close journal">
-            ×
-          </button>
-          <small>
-            {q.kind}　 /　 {state}
-          </small>
-          <h2>{q.title}</h2>
-          <ValleyInk />
-          <p>{complete && inscription?.kind === 'interact' ? inscription.dialogue : q.intro}</p>
-          <small>Objectives</small>
-          <ol>
-            {q.stages.flat().map((o) => {
-              const checked = complete || done.includes(o.id)
-              return (
-                <li
-                  key={o.id}
-                  className={checked ? 'checked' : pending.includes(o) ? 'pending' : ''}
+        {selected ? (
+          <TrialPage course={selected} close={close} />
+        ) : (
+          <article>
+            <button className="close-book" onClick={close} aria-label="Close journal">
+              ×
+            </button>
+            <small>
+              {q.kind}　 /　 {state}
+            </small>
+            <h2>{q.title}</h2>
+            <ValleyInk />
+            <p>{complete && inscription?.kind === 'interact' ? inscription.dialogue : q.intro}</p>
+            <small>Objectives</small>
+            <ol>
+              {q.stages.flat().map((o) => {
+                const checked = complete || done.includes(o.id)
+                return (
+                  <li
+                    key={o.id}
+                    className={checked ? 'checked' : pending.includes(o) ? 'pending' : ''}
+                  >
+                    <b>{checked ? '✓' : pending.includes(o) ? '◆' : '◇'}</b>
+                    {o.text}
+                    {o.kind === 'interact' && !checked ? ' (E)' : ''}
+                  </li>
+                )
+              })}
+            </ol>
+            <div className="requirements">Requires {requirements.join(' · ')}</div>
+            <footer>
+              <strong>
+                {complete ? 'Earned' : 'Reward'}　{q.xp} XP
+              </strong>
+              {previewing() ? (
+                <span>Preview · Quests paused</span>
+              ) : complete ? (
+                <span>✓ Completed</span>
+              ) : state === 'Locked' ? (
+                <span>Locked</span>
+              ) : (
+                <button
+                  onClick={() => {
+                    selectCourse()
+                    dispatch({ kind: state === 'Available' ? 'accept' : 'track', id })
+                    close()
+                  }}
                 >
-                  <b>{checked ? '✓' : pending.includes(o) ? '◆' : '◇'}</b>
-                  {o.text}
-                  {o.kind === 'interact' && !checked ? ' (E)' : ''}
-                </li>
-              )
-            })}
-          </ol>
-          <div className="requirements">Requires {requirements.join(' · ')}</div>
-          <footer>
-            <strong>
-              {complete ? 'Earned' : 'Reward'}　{q.xp} XP
-            </strong>
-            {previewing() ? (
-              <span>Preview · Quests paused</span>
-            ) : complete ? (
-              <span>✓ Completed</span>
-            ) : state === 'Locked' ? (
-              <span>Locked</span>
-            ) : (
-              <button
-                onClick={() => {
-                  dispatch({ kind: state === 'Available' ? 'accept' : 'track', id })
-                  close()
-                }}
-              >
-                {state === 'Available'
-                  ? 'Accept quest'
-                  : log.tracked === q.id
-                    ? 'Stop tracking'
-                    : 'Track quest'}
-              </button>
-            )}
-          </footer>
-        </article>
+                  {state === 'Available'
+                    ? 'Accept quest'
+                    : log.tracked === q.id
+                      ? 'Stop tracking'
+                      : 'Track quest'}
+                </button>
+              )}
+            </footer>
+          </article>
+        )}
       </section>
     </div>
   )
@@ -164,7 +206,14 @@ export function QuestJournal() {
     return () => clearTimeout(timer)
   }, [notice])
   const target = tracked(log)
+  const trial = useTrial()
+  useEffect(() => {
+    if (trial.phase !== 'won') return
+    const timer = setTimeout(() => selectCourse(), 5500)
+    return () => clearTimeout(timer)
+  }, [trial.phase])
   if (journalOpen) return <Book />
+  if (trial.course) return <TrialTracker />
   return (
     <>
       <button

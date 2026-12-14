@@ -15,19 +15,31 @@ Accepting a quest tracks it. All accepted quests advance even when untracked. Th
 | The River’s Memory | Level 1 | Falls → campfire | 200 |
 | Under the Elderwood | Level 2 and The Silent Ring | Western grove → cavern → crystals | 400 |
 | Above the Silverflow | Level 2 | West approach → arch deck → east bank | 350 |
+| The Smallest Scout | Level 2 and Agility | West trail → crouch as Rabbit → camp | 750 |
+| The Pack’s Reply | Level 5 and Instinct | Track as Wolf at camp → west trail → howl at the ruins | 800 |
+| The Long Road Home | Level 3 | Waystone Meadow → southwest bend → Court of the Sun → camp | 900 |
 
 ## Progression budget
 
-The cumulative thresholds are 100 XP for level 2, 1,703 for level 5 and 11,106 for level 10. With a fresh save, the clearing and ruins earn 100 before the first interaction. The main story pays 1,350 XP. Its seven landmarks including the clearing plus Verdant Basin add 500, reaching 1,850. No animal form is necessary.
+Each step costs `progression.base × current level`. With the default base of 100, cumulative XP at level L is 50 × L × (L − 1). The ten quests pay 4,750 XP in total. This shorter route needs six quests, six landmarks, one major region and the first two trials to qualify for Eagle.
 
-All seven quests pay 2,300. With 11 distinct route landmarks and the Basin, the route yields 3,000 before incidental discoveries. Even counting all 26 landmarks and four regions, the current theoretical ceiling is 4,200, leaving 6,906 to level 10.
+| Milestone | Additional XP | Lifetime XP |
+| --- | ---: | ---: |
+| Discover the clearing and ruins, qualifying for Rabbit | 2 × 50 | 100 |
+| The Silent Ring and Agility | 150 + 250 | 500 |
+| Ancient Forest and The Smallest Scout, qualifying for Wolf | 50 + 750 | 1,300 |
+| Crystal Lake, A Borrowed Heartbeat and Instinct | 50 + 250 + 500 | 2,100 |
+| The Pack’s Reply | 800 | 2,900 |
+| Verdant Basin, Waystone Meadow and Court of the Sun | 150 + 2 × 50 | 3,150 |
+| The Sunward Oath and The Long Road Home, qualifying for Eagle | 450 + 900 | 4,500 |
+| Freedom | 750 | 5,250 |
 
-There are no configured trial rewards yet. One future budget would give the Rabbit and Wolf trials 250 and 500 XP respectively. That would still leave 6,156 XP at full exploration, or 7,356 on the seven-quest route. Ten further pre-Eagle adventures averaging 750 XP would bring that route to 11,250. Tune these future rewards in their definitions and exclude the Eagle trial itself from eligibility calculations. Phase 7A leaves the curve, trials and form gates unchanged.
+Accept A Borrowed Heartbeat before scouting. Take both southern quests before leaving camp. Follow the southwest bend, enter the court between the pillars and read the inscription with **E** before returning home. The other four quests offer alternative XP. No reward needs repeating.
 
 ## Implementation
 
 - `src/game/quests/catalog.ts` uses stable quest and objective IDs. Stages execute in sequence. Within a stage, objectives run in parallel. Reuse world anchors and specify interaction radii in metres.
-- `engine.ts` handles accept, track, discovery, position, interaction and ability events. A stage can require a fresh visit or checkpoint. Only discovery objectives credit older landmark receipts. Creature requirements check the current form. No trial definitions ship here.
+- `engine.ts` handles accept, track, discovery, position, interaction and ability events. A stage can require a fresh visit or checkpoint. Only discovery objectives credit older landmark receipts. Creature requirements check the current form. A challenge can also require a completed [shrine trial](../trials/README.md).
 - `src/stores/quests.ts` binds events to the game. Grounded movement checks only live zones. Successful action changes supply ability events. Developer unlocks pause quest progress and XP.
 - `primal.progression.v1` stores active objective IDs and one optional tracked quest. Completion comes from the existing `quest:<id>` XP receipt, written alongside the updated log. Pre-quest saves start with an empty log and keep all existing records. Use a single tab. Browser storage is local and simultaneous edits from multiple tabs can overwrite active progress.
 
