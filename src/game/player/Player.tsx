@@ -187,6 +187,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
           },
           relocate(x: number, z: number, yaw = 0, pitch = 0.12) {
             if (shifts.phase !== 'stable' || useTrial.getState().phase === 'running') return
+            pose.relocated = true
             movement.activate()
             movement.motion.grounded = false
             const pos = { x, y: ground(x, z) + 0.045, z }

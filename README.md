@@ -63,9 +63,11 @@ Open **J**, select a trial and choose **Track trial**. Follow the gold star nort
 
 The journal adds three one-time challenges. See the [route to level 10](docs/quests/README.md#progression-budget) and [trial controls and verification](docs/trials/README.md).
 
-## Phase 8A · Wildlife
+## Phase 8B · Wildlife and field notes
 
-Look for [Rabbits near camp](docs/wildlife/clearing.jpg), [Wolves in the Ancient Forest](docs/wildlife/forest.jpg) and [Eagles above Sunspire](docs/wildlife/flight.jpg). Watch from a distance to see animals forage, patrol or return to a perch. Approaching can draw their attention. Wildlife cannot hurt you or block trials.
+Look for [Rabbits near camp](docs/wildlife/clearing.jpg), [Wolves in the Ancient Forest](docs/wildlife/forest.jpg) and [Eagles above Sunspire](docs/wildlife/flight.jpg). Watch from a distance to see animals forage, patrol or return to a perch. Your form changes their response. Try approaching the forest pack as Rabbit and then Wolf. Wildlife cannot hurt you or block trials.
+
+Face a visible animal and press **O** when prompted. Open **J → Wildlife** for [field notes](docs/wildlife/notes.jpg). Each first species observation grants 25 XP, up to 75 XP. Repeat observations add behaviours. Trial attempts and temporary developer forms cannot earn observation XP.
 
 In development press **B** to inspect active animals, AI states and population limits. See the [wildlife guide](docs/wildlife/README.md) for tuning and measurements.
 

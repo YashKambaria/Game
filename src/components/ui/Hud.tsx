@@ -1,3 +1,4 @@
+import { ObserveHint } from './FieldNotes'
 import { QuestJournal } from './QuestJournal'
 import { requiredXP } from '../../game/progression/rewards'
 import { forms } from '../../game/transformations/engine'
@@ -356,7 +357,12 @@ export function Hud({
       <Help />
       <FormHud />
       {navigation && <Navigation />}
-      {navigation && <QuestJournal />}
+      {navigation && (
+        <>
+          <QuestJournal />
+          <ObserveHint />
+        </>
+      )}
       {paused && !mapOpen && !journalOpen && <Pause navigation={navigation} />}
     </div>
   )

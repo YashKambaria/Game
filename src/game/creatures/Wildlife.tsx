@@ -1,3 +1,7 @@
+import { sense, spatial, shelter, type Sight } from './ecosystem'
+import { bushes } from '../world/flora'
+import { climate } from '../environment/climate'
+import { useObservation } from '../../stores/observations'
 import { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useRapier } from '@react-three/rapier'
@@ -100,6 +104,29 @@ export function Wildlife({ area }: { area: Area }) {
   const animals = useMemo(population, [])
   const screen = useMemo(() => new Vector3(), [])
   const clock = useRef(1)
+  const cover = useMemo(() => spatial(bushes, (p) => p), [])
+  const nearby = useRef(spatial<Agent>([], (agent) => agent.a))
+  const sight = useMemo<Sight>(
+    () => (a, b) => {
+      const ray = new rapier.Ray(
+        { x: a.x, y: a.y + 0.38, z: a.z },
+        { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z },
+      )
+      return !world.castRay(
+        ray,
+        1,
+        true,
+        rapier.QueryFilterFlags.ONLY_FIXED,
+        undefined,
+        undefined,
+        undefined,
+        (c) => c.collisionGroups() !== 0x00020001,
+      )
+    },
+    [world, rapier],
+  )
+  const previousForm = useRef('')
+  useEffect(() => () => useObservation.setState({ candidate: undefined }), [])
   const habitat = useMemo<Habitat>(() => {
     const balls = new Map<number, InstanceType<typeof rapier.Ball>>()
     const rotation = { x: 0, y: 0, z: 0, w: 1 }
@@ -112,7 +139,7 @@ export function Wildlife({ area }: { area: Area }) {
         if (walking && distance(pose, b) < r + 0.5 && distance(pose, b) < distance(pose, a))
           return false
         if (walking)
-          for (const other of animals.live.values()) {
+          for (const other of nearby.current(a, 3)) {
             if (
               other.a !== a &&
               distance(other.a, b) < r + ecology[other.n.kind].radius &&
@@ -155,6 +182,12 @@ export function Wildlife({ area }: { area: Area }) {
       },
     }
   }, [world, rapier, area, animals])
+  useEffect(
+    () => () => {
+      useObservation.setState({ candidate: undefined, note: undefined })
+    },
+    [],
+  )
   useEffect(() => {
     if (!import.meta.env.DEV) return
     Object.assign(window, {
@@ -171,7 +204,9 @@ export function Wildlife({ area }: { area: Area }) {
     const scheduler = area.link.stream
     if (!scheduler || useGame.getState().paused) return
     clock.current += dt
-    if (clock.current < 0.32) return
+    const form = useGame.getState().form
+    if (clock.current < 0.25 && previousForm.current === form) return
+    previousForm.current = form
     clock.current = 0
     if (Math.max(Math.abs(pose.x), Math.abs(pose.z)) < 32 && !scheduler.supported(0, 0)) return
     const owners = new Map<string, Point>()
@@ -187,6 +222,46 @@ export function Wildlife({ area }: { area: Area }) {
       const slot = slots.find((s) => s.kind === agent.n.kind && !s.agent)
       if (slot) slot.agent = agent
     }
+    const active = slots.flatMap((s) =>
+      s.agent && distance(s.agent.a, camera.position) < ecology[s.kind].range ? [s.agent] : [],
+    )
+    nearby.current = spatial(active, (v) => v.a)
+    let candidate: Agent | undefined,
+      closest = Infinity
+    for (const agent of active) {
+      const { a, n } = agent
+      const signal = sense(
+        agent,
+        nearby.current(a, n.kind === 'eagle' ? 23 : 12),
+        pose,
+        form,
+        sight,
+        climate.day,
+      )
+      agent.perceive(
+        signal,
+        climate.day,
+        signal?.role === 'prey'
+          ? shelter(a, signal.target, cover(a, 8), habitat.height)
+          : undefined,
+        form,
+      )
+      if (a.state === 'hide' || distance(a, pose) > (n.kind === 'eagle' ? 34 : 15)) continue
+      screen.set(a.x, a.y + 0.38, a.z).project(camera)
+      const score = Math.hypot(screen.x, screen.y)
+      if (
+        screen.z > 0 &&
+        screen.z < 1 &&
+        score < 0.86 &&
+        score < closest &&
+        sight(pose, a) &&
+        sight(camera.position, a)
+      ) {
+        closest = score
+        candidate = agent
+      }
+    }
+    if (candidate !== useObservation.getState().candidate) useObservation.setState({ candidate })
     if (import.meta.env.DEV) {
       const panel = document.getElementById('wildlife-stats')
       if (panel)

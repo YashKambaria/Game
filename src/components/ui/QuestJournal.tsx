@@ -1,3 +1,4 @@
+import { FieldNotes } from './FieldNotes'
 import { species } from '../../game/creatures/registry'
 import { courses } from '../../game/trials/course'
 import { TrialPage, TrialTracker } from './TrialPage'
@@ -48,6 +49,7 @@ function Book() {
   const { log } = useQuests()
   const player = context()
   const trial = useTrial()
+  const [notes, showNotes] = useState(false)
   const [selected, setSelected] = useState(trial.course)
   const unlocked = useGame((s) => s.unlocked)
   const [id, select] = useState(
@@ -79,13 +81,19 @@ function Book() {
           <header>
             <span>✥</span> Quest Journal
           </header>
+          <button className="field-tab" aria-pressed={notes} onClick={() => showNotes(true)}>
+            ✧　Wildlife
+          </button>
           <nav>
             {courses.map((c) => (
               <button
                 disabled={trial.phase === 'running' && trial.course !== c}
                 key={c.form}
-                aria-pressed={selected === c}
-                onClick={() => setSelected(c)}
+                aria-pressed={!notes && selected === c}
+                onClick={() => {
+                  showNotes(false)
+                  setSelected(c)
+                }}
               >
                 <b>{unlocked.includes(c.form) ? '✓' : '✧'}</b>
                 <span>
@@ -107,8 +115,9 @@ function Book() {
                 <button
                   disabled={trial.phase === 'running'}
                   key={item.id}
-                  aria-pressed={!selected && item.id === id}
+                  aria-pressed={!notes && !selected && item.id === id}
                   onClick={() => {
+                    showNotes(false)
                     select(item.id)
                     setSelected(undefined)
                   }}
@@ -135,7 +144,9 @@ function Book() {
             {quests.length} complete
           </footer>
         </div>
-        {selected ? (
+        {notes ? (
+          <FieldNotes close={close} />
+        ) : selected ? (
           <TrialPage course={selected} close={close} />
         ) : (
           <article>

@@ -100,3 +100,8 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Keep habitat rules, limits and decisions in `creatures/wildlifeAI.ts`. Use a stable tile ID and seed per candidate. Keep active wildlife separate from the player, quests and saves.
 - `Wildlife.tsx` owns the bounded rig pool, simulation distance and static collision queries. Keep B diagnostics in development. Run `npm test` and follow the [wildlife checks](docs/wildlife/README.md) after changing lifecycle or movement.
+
+## Phase 8B · Ecosystem and observations
+
+- Configure observer relationships and activity in `creatures/ecosystem.ts`. Query nearby active agents through spatial buckets. Preserve the territory leash, cooldowns and collision checks. Keep encounters non-damaging.
+- Record **O** sightings through `stores/observations.ts` with one wildlife receipt per species. Keep **J → Wildlife** independent of quest selection. Preserve preview, relocation and trial guards. Run `tests/browser-ecosystem.mjs` as described in the [wildlife guide](docs/wildlife/README.md).

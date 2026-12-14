@@ -1,3 +1,4 @@
+import { observeAnimal } from '../../stores/observations'
 import { useTrial, command } from '../../stores/trials'
 import { interact } from '../../stores/quests'
 import { forms } from '../transformations/engine'
@@ -49,6 +50,10 @@ export class GameInput {
         !state().choosing &&
         document.getElementById('navigation')
       ) {
+        if (e.code === 'KeyO') {
+          observeAnimal()
+          return
+        }
         if (e.code === 'KeyJ') {
           state().set({ journalOpen: true, paused: true })
           return

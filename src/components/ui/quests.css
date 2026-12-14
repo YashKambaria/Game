@@ -283,3 +283,37 @@
 .trial-link span:last-child {
   color: #ffdc95;
 }
+.observe-hint {
+  position: absolute;
+  bottom: calc(var(--edge) + 68px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  color: #ffe5aa;
+  border-radius: 16px;
+  pointer-events: none;
+  font: 15px Georgia;
+}
+.quest-index .field-tab {
+  color: #ffda8e;
+  margin-top: 8px;
+}
+.field-notes section {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 0;
+  border-top: 1px solid #99743e56;
+  font: 15px/1.4 Georgia;
+}
+.field-notes svg {
+  width: 48px;
+  flex: none;
+  color: #356353;
+}
+.field-notes strong {
+  font-size: 21px;
+}
+.field-notes small {
+  margin-top: 6px;
+}

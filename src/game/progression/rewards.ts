@@ -2,14 +2,16 @@ import { readLog, type Log } from '../quests/engine.ts'
 import { quests } from '../quests/catalog.ts'
 import { species, type Species } from '../creatures/registry.ts'
 
-export const progression = { base: 100, landmark: 50, region: 150 }
+export const progression = { base: 100, landmark: 50, region: 150, wildlife: 25 }
 
 export type Reward =
+  | { kind: 'wildlife'; id: Exclude<Species, 'human'> }
   | { kind: 'landmark' | 'region'; id: string }
   | { kind: 'quest' | 'combat' | 'trial' | 'challenge'; id: string; amount: number }
 
 type Receipt = { amount: number; at: number }
 export type Journal = {
+  observations?: Partial<Record<Species, string[]>>
   quests?: Log
   receipts: Record<string, Receipt>
   trials: Species[]
@@ -52,7 +54,7 @@ export function restore(raw: string | null): Journal {
   try {
     const data = JSON.parse(raw)
     for (const [key, value] of Object.entries(data?.receipts ?? {})) {
-      if (!/^(landmark|region|challenge|combat|quest|trial):.+$/.test(key)) continue
+      if (!/^(landmark|region|challenge|combat|quest|trial|wildlife):.+$/.test(key)) continue
       const item = value as Receipt
       if (
         Number.isSafeInteger(item?.amount) &&
@@ -70,6 +72,13 @@ export function restore(raw: string | null): Journal {
       })
     for (const id of Object.keys(species) as Species[]) {
       if (id === 'human') continue
+      const notes = data.observations?.[id]
+      if (empty.receipts['wildlife:' + id] && Array.isArray(notes)) {
+        empty.observations ??= {}
+        empty.observations[id] = notes
+          .filter((s) => typeof s === 'string' && /^[a-z]{1,20}$/.test(s))
+          .slice(0, 32)
+      }
       if (Array.isArray(data?.trials) && data.trials.includes(id)) empty.trials.push(id)
       if (Array.isArray(data?.unlocked) && data.unlocked.includes(id)) empty.unlocked.push(id)
     }

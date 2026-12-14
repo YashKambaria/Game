@@ -54,6 +54,12 @@ export const useGame = create<GameState>((set) => ({
 export function award(rewards: Reward[], source: string) {
   const latest = loadJournal()
   Object.assign(journal.receipts, latest.receipts)
+  for (const id of ['rabbit', 'wolf', 'eagle'] as const) {
+    const notes = latest.observations?.[id]
+    if (!notes) continue
+    journal.observations ??= {}
+    journal.observations[id] = [...new Set([...notes, ...(journal.observations[id] ?? [])])]
+  }
   // A second tab opened before a trial must not discard an earned form.
   journal.trials = [...new Set([...journal.trials, ...latest.trials])]
   journal.unlocked = [...new Set([...journal.unlocked, ...latest.unlocked])]
