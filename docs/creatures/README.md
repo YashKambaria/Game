@@ -8,6 +8,10 @@
 
 All four meshes, rigs, vertex colours and actions are original project artwork. The human recipe builds on the previous Emerald Valley adventurer. No third-party meshes, textures, motion libraries or remote asset services are used. There is no separate license grant for these assets. Blender is an offline authoring tool. The game ships the resulting GLBs.
 
+## Phase 11A · Combat actions
+
+The original Blender recipes now export Human Strike, Rabbit Kick and Eagle Talon. Wolf reuses Attack for bite and lunge. These additions bring the library to 48 clips. The [combat session](../combat/README.md) drives contact timing in play. Studio playback remains independent.
+
 ## Rebuild
 
 The tracked files in `public/models` work directly after `npm ci`. To edit the models, start at the repository root with Node 22.12+ and Python 3.11. The verified export used the Blender 4.5.17 Python module on Apple silicon. Run in an isolated Python process because the exporter resets the Blender scene.

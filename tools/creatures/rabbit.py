@@ -125,6 +125,7 @@ def build():
             Crouch=52,
             Sniff=36,
             Sit=78,
+            Kick=15,
         ),
         pose,
     )
@@ -174,4 +175,12 @@ def pose(name, t):
             rot["Paw" + leg] = (-spread * (0.62 if flight else 1), 0, 0)
             # Compress the flank over planted feet instead of sinking the haunch.
             off[leg] = (0, compress - 0.004 * sin(p), 0)
+    if name == "Kick":
+        off["Body"] = (0, 0.075 * a, 0)
+        rot["Body"] = (0.46 * a, 0, 0)
+        rot["Head"] = (-0.38 * a, 0, 0)
+        for s, k in sides:
+            rot["Haunch" + k] = (0.67 * a, 0, 0)
+            rot["PawHaunch" + k] = (-0.6 * a, 0, 0)
+            rot["Fore" + k] = (0.28 * a, 0, 0)
     return off, rot

@@ -1,3 +1,4 @@
+import { arena, recoil, striking } from '../combat/session'
 import { resourceSession } from '../resources/session'
 import type { Camp } from '../resources/forage'
 import { controller, useTrial, type Port } from '../../stores/trials'
@@ -62,6 +63,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
   const feet = useRef<T.Group>(null!),
     facing = useRef<T.Group>(null!)
   const position = useMemo(() => new T.Vector3(), [])
+  const combat = arena(surface)
   const input = useMemo(() => new GameInput(species.human.camera.distance), [])
   const orbit = useMemo(() => chaseCamera(physics, input), [physics, input])
   const rigs = useMemo<Rigs>(() => new Map(), [])
@@ -93,6 +95,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
         input.jumpBuffer <= 0 &&
         !airborne(movement.motion),
       restriction(id) {
+        if (combat.player.move || movement.motion.drive) return 'busy'
         if (!rigs.has(id) || !body.current.isValid() || !collider.current.isValid())
           return 'invalid'
         return surface.restrict?.(body.current.translation(), id)
@@ -137,6 +140,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
           next.animator.play('idle', { force: true, restart: true, fade: 0 })
           next.animator.update(0)
           movement.activate()
+          combat.reset(movement.motion)
           movement.motion.facing = yaw
           movement.motion.grounded = false
           facing.current.rotation.y = input.yaw = yaw
@@ -186,6 +190,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
               c = collider.current
             return {
               form: player.form,
+              combat: { ...combat.player },
               ...player.resources,
               energy: player.energy,
               phase: shifts.phase,
@@ -215,6 +220,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
             body.current.setNextKinematicTranslation(pos)
             input.yaw = yaw
             input.pitch = pitch
+            combat.reset(movement.motion)
             movement.motion.facing = yaw
           },
         }),
@@ -250,6 +256,13 @@ export function Player({ surface }: { surface: PlaySurface }) {
       trial.current?.(body.current.translation(), motor.current.motion, shifts.phase === 'stable')
     )
       return
+    if (surface.visit)
+      combat.tick(
+        motor.current.motion,
+        body.current.translation(),
+        input,
+        shifts.phase === 'stable',
+      )
     const action = input.pressed.has('KeyK')
       ? 'rest'
       : input.pressed.has('KeyY')
@@ -288,7 +301,9 @@ export function Player({ surface }: { surface: PlaySurface }) {
     const diff = m.facing - facing.current.rotation.y
     facing.current.rotation.y +=
       Math.atan2(Math.sin(diff), Math.cos(diff)) * ease(profiles[form.category].turn, dt)
-    animate(form, rig.animator, m, dt)
+    if (!striking(combat.player, rig.animator, dt)) animate(form, rig.animator, m, dt)
+    facing.current.rotation.z = state.reduced ? 0 : recoil(combat.player)
+    combat.hud(dt)
     instruments(
       m,
       state.resources,

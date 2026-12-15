@@ -369,3 +369,41 @@ test('exhaustion survives shifting and blocks sprint until recovery', (t) => {
   a.tick(42)
   assert(!a.resources.exhausted && a.m.speed > 9)
 })
+
+test('evasion and lunges respect terrain obstacles', async (t) => {
+  const { attacks, defense } = await import('../src/game/combat/model.ts')
+  for (const id of ['human', 'rabbit', 'wolf']) {
+    const a = arena(t, id)
+    const sign = id === 'wolf' ? -1 : 1
+    a.solid(0, 1, sign * 1.35, 1, 1, 0.1)
+    a.m.drive = id === 'wolf' ? attacks.lunge.drive : -defense[id].speed
+    a.tick(14)
+    assert(a.pos().z * sign > 0.4 && a.pos().z * sign < 1.25)
+    assert(a.m.grounded)
+  }
+})
+
+test('a timed dive hits once along a real Rapier flight path and keeps descending', async (t) => {
+  const { attacks, advance, begin, connects, impact, fighter } = await import('../src/game/combat/model.ts')
+  const a = arena(t, 'eagle')
+  a.press('Space')
+  a.tick(155)
+  a.release('Space')
+  a.press('KeyW')
+  a.press('KeyC')
+  a.tick(57)
+  const start = a.pos(), target = { x: 0, y: start.y - 3, z: start.z - 6 }
+  const bird = fighter(), other = fighter()
+  assert(begin(bird, attacks.dive, a.resources))
+  let damage = 0
+  for (let i = 0; i < 32; i++) {
+    a.tick()
+    advance(bird, 1 / 60)
+    if (connects(attacks.dive, a.pos(), a.m.facing, target, () => true))
+      damage += impact(bird, other, 'wolf')
+  }
+  assert.equal(damage, 28)
+  assert.equal(a.m.flight, 'diving')
+  assert(a.pos().y < start.y && a.pos().y > 0)
+  assert.equal(a.shift.request('human'), 'air')
+})

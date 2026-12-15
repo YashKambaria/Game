@@ -81,17 +81,20 @@ function Help() {
         ['Move', 'W', 'A', 'S', 'D'],
         ['Sprint', 'Shift'],
         ['Jump', 'Space'],
+        ['Strike / evade', 'Z', 'X'],
       ],
       rabbit: [
         ['Hop', 'WASD'],
         ['Sprint', 'Shift'],
         ['High jump', 'Space'],
         ['Crouch', 'Ctrl / C'],
+        ['Kick / escape', 'Z', 'X'],
       ],
       wolf: [
         ['Run', 'WASD'],
         ['Sprint', 'Shift'],
         ['Leap', 'Space'],
+        ['Bite / lunge', 'Z', 'Shift + Z'],
         ['Scent', 'E'],
         ['Howl', 'R'],
         ['Night vision', 'N'],
@@ -102,6 +105,7 @@ function Help() {
         ['Take off / rise', 'Space'],
         ['Descend', 'Ctrl / C'],
         ['Dive', 'W + C'],
+        ['Talons / dive strike', 'Z'],
         ['Accelerate', 'Shift'],
         ['Glide', 'G'],
         ['Land / perch', 'L'],
@@ -327,7 +331,19 @@ export function Hud({
   title?: string
   navigation?: boolean
 }) {
-  const { collectionOpen, journalOpen, mapOpen, paused, set, level, energy, resources, xp, total, fps } = useGame()
+  const {
+    collectionOpen,
+    journalOpen,
+    mapOpen,
+    paused,
+    set,
+    level,
+    energy,
+    resources,
+    xp,
+    total,
+    fps,
+  } = useGame()
   return (
     <div className="hud">
       <div className="vitals">
@@ -364,6 +380,12 @@ export function Hud({
         <span id="needs-status" role="status" />
       </div>
       <Compass />
+      <div id="hurt" aria-hidden />
+      <section id="encounter" className="glass" hidden>
+        <strong />
+        <progress aria-label="Target health" />
+        <span />
+      </section>
       {navigation && <div id="thermal-warning" className="glass" />}
       {navigation && import.meta.env.DEV && <output className="glass" id="climate-stats" hidden />}
       <section id="skills" hidden>

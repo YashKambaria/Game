@@ -34,6 +34,7 @@ export type FlightState =
   | 'perched'
 export function newMotion() {
   return {
+    drive: 0,
     speed: 0,
     grounded: false,
     vertical: 0,

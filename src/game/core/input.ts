@@ -67,7 +67,7 @@ export class GameInput {
       if (e.ctrlKey && e.code !== 'Escape') {
         if (
           !['rabbit', 'eagle'].includes(state().form) ||
-          !/^(Control|Shift|Key[WASDGL]|Space)/.test(e.code)
+          !/^(Control|Shift|Key[WASDGLZ]|Space)/.test(e.code)
         )
           return
         e.preventDefault()
@@ -154,6 +154,7 @@ export class GameInput {
         if (!e.repeat) this.jumpBuffer = 0.15
       }
       if (e.repeat) return
+      if (e.code === 'KeyZ' && e.shiftKey) this.pressed.add('Lunge')
       this.pressed.add(e.code)
       this.keys.add(e.code)
     }

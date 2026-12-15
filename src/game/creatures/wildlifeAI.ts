@@ -368,7 +368,15 @@ export function animal(n: Nest) {
     }
     Object.assign(a, p)
   }
-  return { n, a, update, perceive }
+  function disengage(delay: number) {
+    if (n.kind === 'eagle') return // Resume the collision-checked circuit.
+    reacting = false
+    cooldown = delay
+    heading = a.yaw
+    goal = heading + Math.PI
+    set('withdraw', cfg.travel, 1.1, cfg.speed)
+  }
+  return { n, a, update, perceive, disengage }
 }
 
 export type Agent = ReturnType<typeof animal>

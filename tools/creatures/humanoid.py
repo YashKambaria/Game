@@ -34,6 +34,7 @@ def build():
             Turn=22,
             Crouch=60,
             Interact=37,
+            Strike=21,
         ),
         pose,
     )
@@ -106,4 +107,11 @@ def pose(name, t):
             0,
             0,
         )
+    if name == "Strike":
+        wind = sin(2 * pi * t) * action
+        rotations["Chest"] = (-0.025 - 0.27 * action, 0.64 * wind, 0)
+        rotations["ArmR"] = (-0.12 + 1.55 * action - 0.74 * wind, 0, 0.12 + 0.28 * action)
+        rotations["ElbowR"] = (0.22 + 0.77 * max(0, wind), 0, 0)
+        rotations["ArmL"] = (-0.12 + 0.4 * action, 0, -0.12)
+        rotations["ElbowL"] = (0.22 + action, 0, 0)
     return offsets, rotations

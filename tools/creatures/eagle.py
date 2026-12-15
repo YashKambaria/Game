@@ -164,6 +164,7 @@ def build():
             Dive=44,
             Land=34,
             Perch=75,
+            Talon=18,
         ),
         pose,
     )
@@ -225,4 +226,11 @@ def pose(name, t):
             0.074 * max(0, s * sin(p)) * walk + max(0, -0.15 * sin(toe) - 0.27 * (1 - cos(toe))),
             0,
         )
+    if name == "Talon":
+        strike = sin(pi * t) ** 2
+        off["Body"] = (0, 0.075 * strike, 0)
+        rot["Body"] = (-0.21 * strike, 0, 0)
+        for s, k in sides:
+            rot["Leg" + k] = (1.34 * strike, 0, 0)
+            rot["Wing" + k] = (0.51, 0, s * (0.18 + sin(p) * 0.48))
     return off, rot, {"Wing" + k: (0.65 + 0.35 * spread, 0.59 + 0.41 * spread, 1) for _, k in sides}

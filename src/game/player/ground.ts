@@ -125,7 +125,7 @@ export function createMovement(physics: Physics, surface: Surface, resources: Vi
     vx += ((x * cos + z * sin) * speed - vx) * accel
     vz += ((z * cos - x * sin) * speed - vz) * accel
     if (Math.hypot(vx, vz) < 0.025) vx = vz = 0
-    if (moving)
+    if (moving && !m.drive)
       m.facing = wolf && Math.hypot(vx, vz) > 0.2 ? Math.atan2(-vx, -vz) : yaw + Math.atan2(-x, -z)
     coyote = m.grounded ? 0.095 : coyote - dt
     if (form.jump.enabled && form.ground.jump && input.jumpBuffer > 0 && coyote > 0) {
@@ -170,7 +170,10 @@ export function createMovement(physics: Physics, surface: Surface, resources: Vi
       groundIntent(form, input, yaw)
       input.pressed.clear()
       const pos = body.translation()
-      controller.computeColliderMovement(collider, { x: vx * dt, y: m.vertical * dt, z: vz * dt })
+      // Bursts use the same swept collider and ground snap as normal locomotion.
+      const dx = m.drive ? -Math.sin(m.facing) * m.drive : vx
+      const dz = m.drive ? -Math.cos(m.facing) * m.drive : vz
+      controller.computeColliderMovement(collider, { x: dx * dt, y: m.vertical * dt, z: dz * dt })
       const delta = controller.computedMovement()
       const grounded = controller.computedGrounded() && m.vertical <= 0
       if (grounded && !m.grounded) {
@@ -181,7 +184,7 @@ export function createMovement(physics: Physics, surface: Surface, resources: Vi
         m.landing = form.category === 'humanoid' ? 0.12 : 0.17
       if (grounded || (m.vertical > 0 && delta.y < 0.001)) m.vertical = 0
       m.grounded = grounded
-      if (grounded && !vx && !vz) delta.x = delta.z = 0
+      if (grounded && !dx && !dz) delta.x = delta.z = 0
       m.speed = Math.hypot(delta.x, delta.z) / dt
       m.idle = grounded && m.speed < 0.08 ? m.idle + dt : 0
       body.setNextKinematicTranslation({

@@ -1,3 +1,4 @@
+import { arena, recoil, striking } from '../combat/session'
 import { sense, spatial, shelter, type Sight } from './ecosystem'
 import { bushes } from '../world/flora'
 import { climate } from '../environment/climate'
@@ -25,7 +26,15 @@ import type { Point } from '../world/plan/coordinates'
 
 type Slot = { kind: Kind; agent?: Agent; active: boolean }
 const up = new Vector3(0, 1, 0)
-function Resident({ slot, habitat }: { slot: Slot; habitat: Habitat }) {
+function Resident({
+  slot,
+  habitat,
+  combat,
+}: {
+  slot: Slot
+  habitat: Habitat
+  combat: ReturnType<typeof arena>
+}) {
   const { root, animator } = useCreature(species[slot.kind], true)
   const group = useRef<Group>(null!)
   const timer = useMemo(
@@ -51,10 +60,11 @@ function Resident({ slot, habitat }: { slot: Slot; habitat: Habitat }) {
       t.agent = undefined
       return
     }
+    const w = combat.residents.get(agent)
     const { a } = agent
     const d = distance(a, camera.position)
     const cfg = ecology[slot.kind]
-    obj.visible = slot.active = d < cfg.range
+    obj.visible = slot.active = d < cfg.range && w?.hp !== 0
     if (!obj.visible) return
     const dt = Math.min(delta, 0.09)
     if (t.agent !== agent) {
@@ -68,18 +78,20 @@ function Resident({ slot, habitat }: { slot: Slot; habitat: Habitat }) {
     t.t += dt
     while (t.t >= t.interval) {
       t.from.set(a.x, a.y, a.z)
-      agent.update(habitat, pose, t.interval)
+      if (!w?.warning && !w?.move && !w?.reaction) agent.update(habitat, pose, t.interval)
       t.t -= t.interval
       t.interval = cadence(d)
-      if (animator.state !== a.clip) animator.play(a.clip, { next: null })
-      if (a.speed) animator.matchSpeed(a.speed)
     }
     obj.position.lerpVectors(t.from, a, Math.min(1, t.t / t.interval))
     t.normal.set(a.dx, 1, a.dz).normalize()
     t.target.setFromUnitVectors(up, t.normal).multiply(t.turn.setFromAxisAngle(up, a.yaw))
     obj.quaternion.slerp(t.target, 1 - Math.exp(-dt * 12))
     root.rotation.x = a.pitch
-    root.rotation.z = a.roll
+    root.rotation.z = a.roll + (w && !useGame.getState().reduced ? recoil(w) : 0)
+    if (w && striking(w, animator, dt)) return
+    const clip = w?.warning ? (slot.kind === 'wolf' ? 'idle' : 'stretch') : a.clip
+    if (animator.state !== clip) animator.play(clip, { next: null, force: true })
+    if (a.speed) animator.matchSpeed(a.speed)
     t.animation += dt
     if (d < 25 || t.animation > 0.05) {
       animator.update(t.animation)
@@ -94,6 +106,7 @@ function Resident({ slot, habitat }: { slot: Slot; habitat: Habitat }) {
 }
 export function Wildlife({ area }: { area: Area }) {
   const { world, rapier } = useRapier()
+  const combat = arena(area.surface)
   const slots = useMemo<Slot[]>(
     () =>
       kinds.flatMap((kind) =>
@@ -193,7 +206,17 @@ export function Wildlife({ area }: { area: Area }) {
     Object.assign(window, {
       wildlife: () =>
         slots.flatMap((s) =>
-          s.agent ? [{ ...s.agent.a, id: s.agent.n.id, kind: s.kind, active: s.active }] : [],
+          s.agent
+            ? [
+                {
+                  ...s.agent.a,
+                  combat: combat.residents.get(s.agent),
+                  id: s.agent.n.id,
+                  kind: s.kind,
+                  active: s.active,
+                },
+              ]
+            : [],
         ),
     })
     return () => {
@@ -225,10 +248,12 @@ export function Wildlife({ area }: { area: Area }) {
     const active = slots.flatMap((s) =>
       s.agent && distance(s.agent.a, camera.position) < ecology[s.kind].range ? [s.agent] : [],
     )
-    nearby.current = spatial(active, (v) => v.a)
+    combat.sync(active, sight)
+    const awake = active.filter((agent) => combat.residents.get(agent)?.hp)
+    nearby.current = spatial(awake, (v) => v.a)
     let candidate: Agent | undefined,
       closest = Infinity
-    for (const agent of active) {
+    for (const agent of awake) {
       const { a, n } = agent
       const signal = sense(
         agent,
@@ -287,5 +312,5 @@ export function Wildlife({ area }: { area: Area }) {
             .join('\n')
     }
   })
-  return slots.map((slot, i) => <Resident key={i} slot={slot} habitat={habitat} />)
+  return slots.map((slot, i) => <Resident key={i} slot={slot} habitat={habitat} combat={combat} />)
 }

@@ -772,15 +772,21 @@ select {
   display: block;
   margin-top: 4px;
   color: #ffe1a0;
-  font: bold 13px Georgia, serif;
-  text-shadow: 0 1px 4px #00140f, 0 0 3px #00140f;
+  font:
+    bold 13px Georgia,
+    serif;
+  text-shadow:
+    0 1px 4px #00140f,
+    0 0 3px #00140f;
 }
 #thermal-warning,
 #climate-stats {
   position: absolute;
   pointer-events: none;
   color: #ffe1a0;
-  font: 14px/1.55 system-ui, sans-serif;
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
   font-variant-numeric: tabular-nums;
   border-radius: 8px;
   padding: 7px 13px;
@@ -808,9 +814,45 @@ select {
   color: #fff1c5;
   border-radius: 18px;
   padding: 8px 16px;
-  font: 15px Georgia, serif;
+  font:
+    15px Georgia,
+    serif;
   pointer-events: none;
 }
 #forage-hint:empty {
   display: none;
+}
+
+#hurt {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse, transparent 48%, #d2604770);
+}
+#encounter {
+  position: absolute;
+  top: max(217px, 29vh);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  padding: 9px 18px;
+  border-radius: 12px;
+  color: var(--gold);
+  font: 16px Georgia;
+  pointer-events: none;
+}
+#encounter progress:not([hidden]) {
+  display: block;
+  height: 7px;
+  margin: 5px auto;
+  accent-color: #f6b86a;
+}
+#encounter span {
+  color: #d3efde;
+  font: 13px system-ui;
+}
+#encounter[data-danger='true'] {
+  border-color: #ffa680;
+  background: #592c24ed;
 }

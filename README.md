@@ -24,6 +24,10 @@ Start with 100 energy. Shifts take 0.9 seconds, require stable ground and suffic
 
 [Transformation wheel](docs/shifting/wheel.jpg) · [Creature collection](docs/shifting/collection.jpg) · [Shift stages, architecture and test results](docs/shifting/README.md) · [Creature assets](docs/creatures/README.md)
 
+## Phase 11A · Core combat
+
+Face wildlife and press **Z** to strike. Watch for the incoming attack warning. Human and Rabbit can evade with **X**, Wolf can lunge with **Shift + Z**, and Eagle can strike during a dive. Camps, shrines and active trials are protected. [Controls, balance and verification](docs/combat/README.md)
+
 ## Phase 10 · Transformation wheel and collection
 
 Hold **Q** and point toward a form. The top slot is 1 and slots run clockwise to 8. While holding Q, you can also press a slot number. Release Q to confirm. The world keeps moving. Press **P** or click the current form to pause and inspect portraits, abilities, diets and resistances. Select an unlocked form and a slot to move or swap it. Select its own slot to clear it. Direct shortcuts **1–4** stay fixed.
@@ -136,6 +140,8 @@ Heights include hair and ears. Fetch times are individual Chrome Resource Timing
 | J / Escape | Open the quest journal / close it |
 | E | Read or interact at a quest prompt as Human |
 | Y / U | Eat compatible food / drink fresh water while stationary on the ground |
+| Z | Strike, kick, bite or use talons. Press during an Eagle dive for a stronger strike. |
+| X / Shift + Z | Human backstep or Rabbit escape / Wolf lunge |
 | K | Rest and set your checkpoint near a camp |
 | E / R / N | Wolf scent trails / howl / toggle night vision |
 | X / G / L | Eagle wing stretch on land / toggle glide / land or perch above a clear surface |
@@ -215,7 +221,7 @@ Emerald Valley stays resident. Its 136 m square joins streamed 128 m chunks thro
 - Adjust `presets` in `src/config/game.ts` to tune pixel ratio, shadows, grass, vegetation range, reflection size and particle budget. Distant trees use simplified models. Grass density falls with distance.
 - Edit `cycle` in `src/game/environment/climate.ts` to change the initial hour, day duration in seconds or automatic weather interval. The default interval is 155 seconds. Each weather entry supplies cloud, rain and mist targets.
 - Add outer sites in `basin/routes.ts` and valley sites in `region.ts` with a stable ID, centre and discovery radius. The opportunity records describe a burrow, high roost, submerged passage, cliff ledge, blocked cave and hidden trail. The Agility course uses the original burrow, and Freedom ends on the elevated shrine.
-- Ground travel respects the wading boundary. Eagles can cross water in flight and must land on dry surfaces. Swimming, climbing and combat remain future work.
+- Ground travel respects the wading boundary. Eagles can cross water in flight and must land on dry surfaces. Swimming and climbing remain future work.
 
 ## Gameplay checks
 

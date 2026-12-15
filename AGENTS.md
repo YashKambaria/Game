@@ -4,7 +4,7 @@
 
 This repository is a desktop browser exploration RPG. Phase 1 established camera-relative movement, fixed-step Rapier physics, the articulated human, the chase camera, the HUD and the original valley. Phase 2 adds Emerald Valley's six locations, paths, ecology, water, clock, weather, ambient life, discovery and future ability landmarks.
 
-Phase 4 added safe form changes. Phase 5 adds distinct ground movement, flight and exploration abilities. Production begins as Human with animal forms gated by trials. Keep the shrine readable during quests and water limited to wading. Leave combat, inventory and networking outside this phase.
+Phase 4 added safe form changes. Phase 5 adds distinct ground movement, flight and exploration abilities. Production begins as Human with animal forms gated by trials. Keep the shrine readable during quests and water limited to wading. Keep inventory and networking outside this phase.
 
 ## Design
 
@@ -103,7 +103,7 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 ## Phase 8B · Ecosystem and observations
 
-- Configure observer relationships and activity in `creatures/ecosystem.ts`. Query nearby active agents through spatial buckets. Preserve the territory leash, cooldowns and collision checks. Keep encounters non-damaging.
+- Configure observer relationships and activity in `creatures/ecosystem.ts`. Query nearby active agents through spatial buckets. Preserve the territory leash, cooldowns and collision checks. Keep wildlife-to-wildlife encounters non-damaging.
 - Record **O** sightings through `stores/observations.ts` with one wildlife receipt per species. Keep **J → Wildlife** independent of quest selection. Preserve preview, relocation and trial guards. Run `tests/browser-ecosystem.mjs` as described in the [wildlife guide](docs/wildlife/README.md).
 
 ## Phase 9A · Player resources
@@ -125,3 +125,8 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Keep Q selection in GameInput and pass the confirmed ID to requestForm on release. Preserve direct shortcuts, the running trial guard, live resource ticks and pointer lock. P opens the paused collection.
 - Keep slot IDs and preferences separate from progression. Validate assignments against permanent access. Use registry traits and local SVG portraits. Check tests/browser-wheel.mjs and the [shifting guide](docs/shifting/README.md).
+
+## Phase 11A · Core combat
+
+- Keep balance and contact rules in game/combat/model.ts. Use the fixed player step and shared wildlife pool in session.ts. Preserve normal Rapier sweeps, trial isolation, cooldowns across shifts and persistent vitals.
+- Rebuild changed clips with the local Blender recipes. Run npm test, npm run verify:creatures and the [combat browser checks](docs/combat/README.md#verification). Keep hunting rewards and loot outside this phase.
