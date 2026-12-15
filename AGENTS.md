@@ -145,3 +145,9 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Keep pursuit state in `combat/focus.ts` and authoritative movement in `player/flight.ts`. Preserve target identity, physical contact, sanctuary checks, recovery clearance and the one-time lock debit.
 - Store stamina as the shared 0–100 gauge. Convert Eagle points only at the resource boundary. Use the [earned-save browser route](docs/combat/README.md#verification) for hunting, with no relocation or unlock overrides.
+
+## WildMorph v0.1.1 Alpha
+
+- Keep every player storage key behind `core/mode.ts` → `profileKey`. Preserve the original Adventure keys. Mode switches reload the page. Gate in-game diagnostics with `testing`, keep standalone developer routes DEV-only and never grant Sandbox XP or trial rewards.
+- Save location and vitals together. In `player/resume.ts`, wait for streamed collision readiness, validate form and clearance, and reuse the existing transfer path. Never persist a borrowed trial body. See [alpha checks](docs/alpha.md) for isolated browser verification.
+- Keep Vercel Analytics limited to page views without player state or custom identifiers.

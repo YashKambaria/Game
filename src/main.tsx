@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/react'
 import { createRoot } from 'react-dom/client'
 
 const root = createRoot(document.getElementById('root')!)
@@ -17,6 +18,11 @@ if (import.meta.env.DEV && path === '/stream') {
           <div className="loading">Primal Ascension</div>
           <Emerald />
           <Hud />
+          {import.meta.env.PROD && location.protocol === 'https:' && (
+            <Analytics
+              beforeSend={(event) => ({ ...event, url: location.origin + location.pathname })}
+            />
+          )}
         </>,
       )
     },

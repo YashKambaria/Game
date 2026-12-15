@@ -1,3 +1,4 @@
+import { profileKey } from '../core/mode.ts'
 import type { Species } from '../creatures/registry.ts'
 import type { Kind, Position } from '../creatures/wildlifeAI.ts'
 import { eagleUnits, exert, price, type Vitals } from '../resources/model.ts'
@@ -256,7 +257,7 @@ export function impact(attacker: Fighter, defender: Fighter, form: Species) {
 }
 
 export type Wound = { hp: number; until: number }
-export const woundKey = 'primal.wildlife.hp.v1'
+export const woundKey = profileKey('primal.wildlife.hp.v1')
 export function wounds(raw: string | null, now: number) {
   const valid = new Map<string, Wound>()
   try {

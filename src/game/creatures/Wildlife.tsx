@@ -1,3 +1,4 @@
+import { testing } from '../core/mode.ts'
 import { arena, recoil, striking } from '../combat/session'
 import { sense, spatial, shelter, type Sight } from './ecosystem'
 import { bushes } from '../world/flora'
@@ -244,7 +245,7 @@ export function Wildlife({ area }: { area: Area }) {
     [],
   )
   useEffect(() => {
-    if (!import.meta.env.DEV) return
+    if (!testing) return
     Object.assign(window, {
       wildlife: () =>
         slots.flatMap((s) =>
@@ -329,7 +330,7 @@ export function Wildlife({ area }: { area: Area }) {
       }
     }
     if (candidate !== useObservation.getState().candidate) useObservation.setState({ candidate })
-    if (import.meta.env.DEV) {
+    if (testing) {
       const panel = document.getElementById('wildlife-stats')
       if (panel)
         panel.textContent =

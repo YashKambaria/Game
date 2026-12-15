@@ -1,3 +1,4 @@
+import { profileKey } from '../../core/mode.ts'
 import { world, regionAt } from '../plan/registry'
 import { footprint, perimeter, approaches } from '../plan/frontiers'
 import type { Point } from '../plan/coordinates'
@@ -6,7 +7,7 @@ import { locations, useDiscovery } from '../discovery'
 import { cell, cols, rows, west, north, Exploration, project, type View } from './grid'
 import { pose } from './pose'
 
-const saveKey = 'primal.exploration.v1'
+const saveKey = profileKey('primal.exploration.v1')
 type Layer = { bitmap: ImageBitmap; x0: number; z0: number; step: number; local: boolean }
 type Context = CanvasRenderingContext2D
 function path(ctx: Context, points: readonly Point[]) {

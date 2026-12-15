@@ -1,3 +1,4 @@
+import { testing } from '../core/mode.ts'
 import { Forage } from '../resources/ForageField'
 import { Beacons } from '../trials/Beacons'
 import { createSurface } from './stream/runtime'
@@ -18,7 +19,7 @@ import { visit } from './discovery'
 import { inDen } from './secrets'
 import { pondRadius, riverX, riverY, riverWidth } from './region'
 
-const Panel = import.meta.env.DEV
+const Panel = testing
   ? lazy(() => import('../../dev/StreamPanel').then((m) => ({ default: m.StreamPanel })))
   : null
 

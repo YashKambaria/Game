@@ -1,3 +1,4 @@
+import { testing, modeName, sandbox, switchMode } from '../../game/core/mode.ts'
 import { profiles, simulation, type Simulation } from '../../game/resources/exposure'
 import { maximum } from '../../game/resources/config'
 import { ObserveHint } from './FieldNotes'
@@ -253,7 +254,15 @@ function Pause({ navigation }: { navigation: boolean }) {
   return (
     <div className="overlay">
       <section className="menu glass" role="dialog" aria-label="Pause menu">
-        <h2>Game paused</h2>
+        <h2>{modeName} Mode</h2>
+        {navigation && (
+          <div className="mode-switch">
+            <button onClick={switchMode}>
+              {sandbox ? 'Return to Adventure Mode' : 'Enter Sandbox Mode'}
+            </button>
+            <small>Separate saves · Sandbox has all forms, no XP or trial rewards. Switching reloads the game.</small>
+          </div>
+        )}
         <details className="climate">
           <summary>
             Verdant Basin · {Object.keys(seen).length} / {locations.length}
@@ -288,7 +297,7 @@ function Pause({ navigation }: { navigation: boolean }) {
           Controls guide
           <input type="checkbox" checked={guide} onChange={() => set({ guide: !guide })} />
         </label>
-        {import.meta.env.DEV && (
+        {testing && (
           <label>
             Show FPS
             <input type="checkbox" checked={fps} onChange={() => set({ fps: !fps })} />
@@ -309,7 +318,7 @@ function Pause({ navigation }: { navigation: boolean }) {
           </label>
         )}
         <ShiftSettings />
-        {import.meta.env.DEV && <EnvironmentSettings />}
+        {testing && <EnvironmentSettings />}
         <button
           onClick={() => {
             set({ paused: false })
@@ -347,7 +356,7 @@ export function Hud({
   } = useGame()
   return (
     <div className="hud">
-      <small className="release-label">WildMorph v0.1 Alpha</small>
+      <small className="release-label">WildMorph v0.1.1 Alpha · {modeName}</small>
       <div className="vitals">
         <h1>
           <svg viewBox="0 0 48 54" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -394,7 +403,7 @@ export function Hud({
         <span />
       </section>
       {navigation && <div id="thermal-warning" className="glass" />}
-      {navigation && import.meta.env.DEV && <output className="glass" id="climate-stats" hidden />}
+      {navigation && testing && <output className="glass" id="climate-stats" hidden />}
       <section id="skills" hidden>
         <strong />
         <span />
@@ -418,7 +427,7 @@ export function Hud({
           <circle cx="12" cy="12" r="3.4" />
         </svg>
       </button>
-      {import.meta.env.DEV && fps && <output id="fps" />}
+      {testing && fps && <output id="fps" />}
       <ExperienceGain key={total} />
       <div className="level">
         <div className="badge">

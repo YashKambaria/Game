@@ -1,3 +1,4 @@
+import { testing } from '../../core/mode.ts'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { RigidBody, TrimeshCollider, useAfterPhysicsStep, useRapier } from '@react-three/rapier'
@@ -45,7 +46,7 @@ export function Field({ area }: { area: Area }) {
   useEffect(() => {
     const stream = startStream(area, root.current, { world, rapier })
     active.current = stream
-    if (!import.meta.env.DEV)
+    if (!testing)
       return () => {
         active.current = null
         stream.dispose()
@@ -70,7 +71,7 @@ export function Field({ area }: { area: Area }) {
     if (!stream) return
     const { paused, quality } = useGame.getState()
     stream.tick(dt, quality, paused, (scene.fog as FogExp2).density)
-    if (!import.meta.env.DEV) return
+    if (!testing) return
     const now = performance.now()
     if (now - last.current < 200) return
     last.current = now

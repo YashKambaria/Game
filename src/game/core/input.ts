@@ -1,3 +1,4 @@
+import { testing } from './mode.ts'
 import { useCollection } from '../../stores/collection'
 import { direction, slotCount } from '../transformations/wheel'
 import { observeAnimal } from '../../stores/observations'
@@ -163,7 +164,7 @@ export class GameInput {
       }
       if (state().choosing) return
       if (e.code === 'KeyH' && !e.repeat) state().set({ guide: !state().guide })
-      if (import.meta.env.DEV && e.code === 'KeyF' && !e.repeat) state().set({ fps: !state().fps })
+      if (testing && e.code === 'KeyF' && !e.repeat) state().set({ fps: !state().fps })
       if (e.code === 'Space') {
         e.preventDefault()
         if (!e.repeat) this.jumpBuffer = 0.15

@@ -1,3 +1,4 @@
+import { sandbox } from '../game/core/mode.ts'
 import { saveResources } from '../game/resources/save'
 import { fullVitals, type Vitals } from '../game/resources/model'
 import { create } from 'zustand'
@@ -62,7 +63,7 @@ export function controller(port: Port) {
     home = run = undefined
     if (
       result === 'complete' &&
-      eligible(course, player.level, player.unlocked, player.unlockAll)
+      eligible(course, player.level, player.unlocked, sandbox || player.unlockAll)
     ) {
       journal.trials = [...new Set([...journal.trials, course.form])]
       journal.unlocked = [...new Set([...journal.unlocked, course.form])]
@@ -100,7 +101,7 @@ export function controller(port: Port) {
       Math.hypot(pos.x - ring[0], pos.z - ring[1]) <= 4.2 &&
       pos.y < 8
     if (!run && state.near !== near) set({ near })
-    const allowed = eligible(course, player.level, player.unlocked, player.unlockAll)
+    const allowed = eligible(course, player.level, player.unlocked, sandbox || player.unlockAll)
     if (run && (state.command === 'cancel' || !allowed)) {
       finish(course, m, 'cancel')
       return true
@@ -113,7 +114,7 @@ export function controller(port: Port) {
           set({ message: 'Stand beside the ring as Human, then press E' })
           return false
         }
-        saveResources(player)
+        saveResources(player, true)
         home = {
           pos: { ...pos },
           yaw: port.yaw(),

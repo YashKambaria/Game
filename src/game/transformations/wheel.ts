@@ -1,7 +1,8 @@
+import { profileKey, sandbox } from '../core/mode.ts'
 import { forms, locked, type Identity } from './engine.ts'
 import type { Species } from '../creatures/registry.ts'
 
-export const wheelKey = 'primal.collection.v1'
+export const wheelKey = profileKey('primal.collection.v1')
 export const slotCount = 8
 export type Slots = (Species | null)[]
 export interface Preferences {
@@ -42,7 +43,7 @@ export function assign(slots: Slots, index: number, id: Species, player: Identit
     !Number.isInteger(index) ||
     index < 0 ||
     index >= slotCount ||
-    locked({ ...player, unlockAll: false }, id)
+    locked({ ...player, unlockAll: sandbox }, id)
   )
     return slots
   const next = slots.slice()

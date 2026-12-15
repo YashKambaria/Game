@@ -928,3 +928,13 @@ select {
   text-shadow: 0 1px 3px #081b19;
   pointer-events: none;
 }
+
+.menu .mode-switch button {
+  margin: 0 0 8px;
+  color: var(--gold);
+}
+.mode-switch {
+  margin-bottom: 12px;
+  line-height: 1.35;
+  color: #bfd7ca;
+}

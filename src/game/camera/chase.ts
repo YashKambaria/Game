@@ -50,6 +50,10 @@ export function chaseCamera(
           camera.updateProjectionMatrix()
         }
       }
+      if (!initialized) {
+        yaw = input.yaw
+        pitch = input.pitch
+      }
       yaw += (input.yaw - yaw) * ease(24, dt)
       const lift =
         T.MathUtils.smoothstep(1.1 - offset[1], 0, 0.6) * 0.14 +

@@ -1,3 +1,5 @@
+import { testing } from '../core/mode.ts'
+import { prepareResume } from './resume'
 import { arena, recoil, striking } from '../combat/session'
 import { resourceSession } from '../resources/session'
 import type { Camp } from '../resources/forage'
@@ -69,6 +71,8 @@ export function Player({ surface }: { surface: PlaySurface }) {
   const rigs = useMemo<Rigs>(() => new Map(), [])
   const aura = useMemo(createAura, [])
   const debug = useMemo(() => ({ position, distance: 0, yaw: 0, pitch: 0 }), [position])
+  const resume = useRef<ReturnType<typeof prepareResume> | null>(null)
+  const previousEvent = useRef('')
   const transferring = useRef(false)
   const session = useRef<ReturnType<typeof resourceSession> | null>(null)
   const trial = useRef<ReturnType<typeof controller> | null>(null)
@@ -130,7 +134,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
         const b = body.current,
           c = collider.current,
           def = species[id]
-        // Direct restores use the stationary shrine snapshot or the resident starting checkpoint.
+        // Direct moves are prevalidated (shrine, resident spawn or swept airborne resume).
         const target = restore
           ? { shape: shapeFor(physics, def), height: def.centerHeight, y: pos.y }
           : placement(physics, b, def, pos)
@@ -155,6 +159,13 @@ export function Player({ surface }: { surface: PlaySurface }) {
       },
     }
     if (surface.visit) {
+      const player = state()
+      if (player.resources.hp > 0 && (player.resume || player.supplies.checkpoint !== 'clearing')) {
+        resume.current = prepareResume(
+          physics, surface, player, player.resume, player.supplies.checkpoint,
+          transfer, movement.motion, input,
+        )
+      }
       trial.current = controller(transfer)
       const foot = ({ spawn: { x, z } }: Camp) => ({ x, z, y: ground(x, z) + 0.025 })
       const clear = (a: T.Vector3Like, b: T.Vector3Like) => {
@@ -173,11 +184,34 @@ export function Player({ surface }: { surface: PlaySurface }) {
     }
     engine.current = shifts
     const requestForm = (id: Species) => {
-      if (!state().paused && state().resources.hp > 0 && useTrial.getState().phase !== 'running')
+      if (
+        !resume.current &&
+        !state().paused &&
+        state().resources.hp > 0 &&
+        useTrial.getState().phase !== 'running'
+      )
         shifts.request(id)
     }
-    state().set({ requestForm })
-    if (import.meta.env.DEV)
+    state().set({
+      requestForm,
+      snapshot: () => {
+        if (resume.current || useTrial.getState().phase === 'running') return undefined
+        const m = movement.motion
+        const flying = airborne(m)
+        if (
+          !body.current?.isValid() || state().resources.hp <= 0 ||
+          combat.player.move || m.drive || combat.focus.phase !== 'Normal' ||
+          shifts.phase !== 'stable' || m.impactTime || (!m.grounded && !flying) ||
+          (flying && !['flapping', 'gliding', 'diving'].includes(m.flight))
+        ) return null
+        const { x, y, z } = body.current.translation()
+        return {
+          version: 1, x, y, z, form: state().form, facing: m.facing,
+          yaw: input.yaw, pitch: input.pitch, flying,
+        }
+      },
+    })
+    if (testing)
       Object.assign(window, {
         primal: Object.assign(debug, {
           motion: movement.motion,
@@ -231,10 +265,11 @@ export function Player({ surface }: { surface: PlaySurface }) {
         }),
       })
     return () => {
-      if (import.meta.env.DEV) Reflect.deleteProperty(window, 'primal')
+      if (testing) Reflect.deleteProperty(window, 'primal')
       state().set({ requestForm: undefined })
       motor.current = engine.current = null
       session.current?.dispose()
+      state().set({ snapshot: undefined })
       session.current = null
       trial.current = null
       movement.dispose()
@@ -245,6 +280,14 @@ export function Player({ surface }: { surface: PlaySurface }) {
   useBeforePhysicsStep(() => {
     const shifts = engine.current
     if (!shifts || !motor.current || !body.current || !collider.current) return
+    if (resume.current) {
+      if (resume.current(body.current)) {
+        resume.current = null
+        useGame.setState({ resume: null })
+        session.current?.flush()
+      }
+      return
+    }
     if (shifts.phase === 'stable' && session.current?.revive(motor.current.motion)) {
       input.clear()
       return
@@ -290,6 +333,17 @@ export function Player({ surface }: { surface: PlaySurface }) {
         orbit.yaw,
       )
     shifts.step(STEP)
+    if (session.current) {
+      const m = motor.current.motion
+      let event: string = m.flight === 'grounded' ? useGame.getState().form : m.flight
+      if (m.impactTime) event = 'impact'
+      if (shifts.phase !== 'stable') event = 'shifting'
+      if (combat.player.move || m.drive || combat.focus.phase !== 'Normal') event = 'combat'
+      if (previousEvent.current !== event) {
+        previousEvent.current = event
+        session.current.flush()
+      }
+    }
     session.current?.tick(
       motor.current.motion,
       body.current.translation(),
@@ -300,7 +354,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
   useFrame(({ camera }, delta) => {
     const shifts = engine.current,
       state = useGame.getState()
-    if (!body.current || !motor.current || !shifts || state.paused) return
+    if (resume.current || !body.current || !motor.current || !shifts || state.paused) return
     const dt = Math.min(delta, 0.08)
     const m = motor.current.motion
     const id = state.form,
@@ -401,7 +455,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
     const compass = document.getElementById('bearings')
     if (compass)
       compass.style.transform = 'translateX(' + ((orbit.yaw / (Math.PI * 2)) % 1) * 720 + 'px)'
-    if (import.meta.env.DEV) {
+    if (testing) {
       debug.distance = distance
       debug.yaw = orbit.yaw
       debug.pitch = input.pitch

@@ -1,10 +1,12 @@
+import { readLocation, type SavedLocation } from './location.ts'
+import { profileKey } from '../core/mode.ts'
 import { restoreHunt } from './hunt.ts'
 import { woundKey } from '../combat/model.ts'
 import { camps, type Supplies } from './forage.ts'
 import { maximum, costs } from './config.ts'
 import { fullVitals, type Vitals } from './model.ts'
 
-export const resourceKey = 'primal.resources.v1'
+export const resourceKey = profileKey('primal.resources.v1')
 // Earlier builds persisted progression only. Never infer resources from XP or a borrowed rig.
 export function restoreResources(raw: string | null) {
   const resources = fullVitals()
@@ -67,29 +69,39 @@ export function loadResources() {
     const raw = localStorage.getItem(resourceKey)
     return {
       ...restoreResources(raw),
+      resume: readLocation(raw),
       supplies: restoreSupplies(raw, Date.now(), localStorage.getItem(woundKey)),
     }
   } catch {
-    return { ...restoreResources(null), supplies: restoreSupplies(null) }
+    return { ...restoreResources(null), resume: null, supplies: restoreSupplies(null) }
   }
 }
-export function saveResources({
-  resources,
-  energy,
-  supplies,
-}: {
-  resources: Vitals
-  energy: number
-  supplies?: Supplies
-}) {
+export function saveResources(
+  {
+    resources,
+    energy,
+    supplies,
+    snapshot,
+  }: {
+    resources: Vitals
+    energy: number
+    supplies?: Supplies
+    snapshot?: () => SavedLocation | null | undefined
+  },
+  checkpointOnly = false,
+) {
   try {
+    // One write binds vitals and position. Never snapshot a borrowed body or
+    // replace a remote save with the temporary body used while chunks load.
+    const location = checkpointOnly ? null : snapshot?.()
+    if (snapshot && location === undefined) return
     const now = Date.now()
     if (supplies)
       for (const [id, end] of Object.entries(supplies.until))
         if (end <= now) delete supplies.until[id]
     localStorage.setItem(
       resourceKey,
-      JSON.stringify({ version: 1, ...resources, energy, ...supplies }),
+      JSON.stringify({ version: 1, ...resources, energy, ...supplies, location }),
     )
   } catch {
     /* Storage may be unavailable in private browsing. */

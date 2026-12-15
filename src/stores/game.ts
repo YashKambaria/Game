@@ -1,3 +1,4 @@
+import { sandbox } from '../game/core/mode.ts'
 import { create } from 'zustand'
 import type { Quality } from '../config/game'
 import type { Species } from '../game/creatures/registry'
@@ -19,6 +20,8 @@ interface GameState extends Identity {
   sensitivity: number
   quality: Quality
   supplies:import('../game/resources/forage').Supplies
+  resume: import('../game/resources/location').SavedLocation | null
+  snapshot?: () => import('../game/resources/location').SavedLocation | null | undefined
   resources: Vitals
   xp: number
   total: number
@@ -44,7 +47,7 @@ export const useGame = create<GameState>((set) => ({
   ...loadResources(),
   form: 'human',
   discoveredCreatures: [],
-  unlockAll: false,
+  unlockAll: sandbox,
   collectionOpen: false,
   choosing: false,
   reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -54,6 +57,7 @@ export const useGame = create<GameState>((set) => ({
 
 // Reconcile prior writes from other tabs before accepting an event.
 export function award(rewards: Reward[], source: string) {
+  if (sandbox) return
   const latest = loadJournal()
   Object.assign(journal.receipts, latest.receipts)
   for (const id of ['rabbit', 'wolf', 'eagle'] as const) {

@@ -1,6 +1,6 @@
 # Primal Ascension
 
-**WildMorph v0.1 Alpha** · [Vercel deployment and release notes](docs/alpha.md)
+**WildMorph v0.1.1 Alpha** · [Vercel deployment and release notes](docs/alpha.md)
 
 Start in Emerald Valley and explore the surrounding **Verdant Basin**. Follow forest scents as a wolf, squeeze through Amber Hollow as a rabbit or soar above the Silverflow as an eagle.
 
@@ -12,6 +12,8 @@ Start in Emerald Valley and explore the surrounding **Verdant Basin**. Follow fo
 [Gameplay highlights](#screenshot-gallery) · [Run locally](#run-locally) · [Controls](#controls)
 
 [Movement guide and verification](docs/locomotion/README.md) · [Rabbit jump](docs/locomotion/rabbit.webm) · [Wolf leap](docs/locomotion/wolf.webm) · [Eagle flight](docs/locomotion/eagle.webm)
+
+**Alpha Sandbox.** Press Escape and select **Enter Sandbox Mode** to test all four forms in a separate save without XP or trial rewards. Return to Adventure through the same menu. Both modes resume from the last safe location or checkpoint.
 
 **Try all four in development.** Start Vite, press Escape, check **Unlock all forms (dev)** and resume. Hold **Q** and release over a form or **1–4** to shift directly. New players start at level 1 with Human unlocked. Developer preview pauses XP and does not grant permanent forms.
 

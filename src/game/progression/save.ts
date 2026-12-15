@@ -1,11 +1,12 @@
+import { profileKey, sandbox } from '../core/mode.ts'
 import { regionAt } from '../world/plan/registry.ts'
 import { valleyRadius, locations as valley } from '../world/region.ts'
 import { sites } from '../world/basin/routes.ts'
 import { grant, restore, type Journal } from './rewards.ts'
 
 export const locations = [...valley, ...sites]
-export const progressKey = 'primal.progression.v1'
-export const legacyKey = 'primal.emerald.discoveries.v1'
+export const progressKey = profileKey('primal.progression.v1')
+export const legacyKey = profileKey('primal.emerald.discoveries.v1')
 
 // The starter clearing is inside the Basin. Discover the wider region on leaving the valley.
 export function majorRegion(x: number, z: number) {
@@ -50,7 +51,7 @@ export function loadJournal(storage?: StoragePort) {
     const raw = storage.getItem(progressKey)
     const journal = restore(raw)
     // After migration the map can also contain visits made with developer overrides.
-    if (raw) return journal
+    if (raw || sandbox) return journal
     migrate(journal, storage.getItem(legacyKey))
     if (Object.keys(journal.receipts).length > 0) persist(journal, storage)
     return journal

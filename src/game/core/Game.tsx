@@ -1,3 +1,4 @@
+import { testing } from './mode.ts'
 import type { ReactNode } from 'react'
 import type { PlaySurface } from '../player/form'
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
@@ -120,7 +121,7 @@ export function Game({
       <color attach="background" args={['#bee7fa']} />
       <fogExp2 attach="fog" args={['#b5dded', 0.012]} />
       <Sun expanded={!!surface.visit} />
-      {import.meta.env.DEV && <Counter />}
+      {testing && <Counter />}
       <Suspense fallback={null}>
         <Physics paused={paused} timeStep={STEP} interpolate updatePriority={-50}>
           {children}

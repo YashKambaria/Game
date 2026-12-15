@@ -1,3 +1,4 @@
+import { testing, sandbox } from '../../game/core/mode.ts'
 import { useLayoutEffect, useRef } from 'react'
 import { assign, preferences, slotCount } from '../../game/transformations/wheel'
 import { useCollection, customize } from '../../stores/collection'
@@ -41,13 +42,13 @@ export function ShiftSettings() {
         Transformation sounds
         <input type="checkbox" checked={sounds} onChange={() => set({ sounds: !sounds })} />
       </label>
-      {import.meta.env.DEV && (
+      {testing && (
         <div className="testing">
           <label>
             Unlock all forms (dev)
             <input
               type="checkbox"
-              disabled={running}
+              disabled={running || sandbox}
               checked={unlockAll}
               onChange={() => set({ unlockAll: !unlockAll })}
             />
@@ -223,7 +224,7 @@ function Collection() {
   const { portrait: id, slots, hints } = useCollection()
   const def = species[id],
     profile = def.adaptation
-  const permanent = { ...state, unlockAll: false }
+  const permanent = { ...state, unlockAll: sandbox }
   const blocked = locked(permanent, id)
   const course = courses.find((c) => c.form === id)
   const base = rates(fullVitals(), id, 0)

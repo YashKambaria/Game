@@ -1,3 +1,4 @@
+import { sandbox } from '../game/core/mode.ts'
 import { create } from 'zustand'
 import {
   advance,
@@ -15,7 +16,7 @@ import { award, journal, useGame } from './game'
 
 export function previewing() {
   const player = useGame.getState()
-  return import.meta.env.DEV && (player.unlockAll || !!locked(player, player.form))
+  return sandbox || (import.meta.env.DEV && (player.unlockAll || !!locked(player, player.form)))
 }
 export function context() {
   const { level, form } = useGame.getState()

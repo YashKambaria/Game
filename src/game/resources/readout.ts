@@ -1,3 +1,4 @@
+import { testing } from '../core/mode.ts'
 import { species, type Species } from '../creatures/registry'
 import { thermal, simulation, type conditions } from './exposure'
 import { price, rates, recoveryRate, type Vitals } from './model'
@@ -29,7 +30,7 @@ export function readout(
           (recoveryRate(v) / costs.recover).toFixed(2)
     if (alert.textContent !== warning) alert.textContent = warning
   }
-  if (import.meta.env.DEV) {
+  if (testing) {
     const panel = document.getElementById('climate-stats')
     if (!panel) return
     panel.hidden = !simulation.diagnostics

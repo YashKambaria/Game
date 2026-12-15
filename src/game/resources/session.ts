@@ -1,3 +1,4 @@
+import { testing } from '../core/mode.ts'
 import { campAt, camps, type Clear, type Position, type Camp } from './forage'
 import { interact, prompt, type Action } from './interactions'
 import type { PlaySurface } from '../player/form'
@@ -25,14 +26,16 @@ export function resourceSession(
     sample = 0
   let site: ReturnType<typeof conditions> | undefined
   const flush = () => {
+    elapsed = 0
     if (useTrial.getState().phase !== 'running') saveResources(useGame.getState())
   }
   const unsubscribe = useGame.subscribe((next, prev) => {
-    if (next.energy !== prev.energy || (next.paused && !prev.paused)) flush()
+    if (next.energy !== prev.energy || next.total !== prev.total || (next.paused && !prev.paused)) flush()
   })
   window.addEventListener('pagehide', flush)
   document.addEventListener('visibilitychange', flush)
   return {
+    flush,
     revive(m: Motion) {
       const player = useGame.getState()
       if (player.resources.hp > 0 || useTrial.getState().phase === 'running') return false
@@ -96,7 +99,7 @@ export function resourceSession(
           pos,
           climate,
           m.altitude,
-          import.meta.env.DEV ? simulation.profile : 'local',
+          testing ? simulation.profile : 'local',
         )
         sample = 0.2
         readout(v, player.form, m.speed, site)
@@ -105,10 +108,7 @@ export function resourceSession(
       consume(v, player.form, m.speed, burning, STEP)
       if (burning) notify(m, 'Burning · Step away from the fire')
       elapsed += STEP
-      if (elapsed >= 2) {
-        elapsed = 0
-        flush()
-      }
+      if (elapsed >= 10) flush()
     },
   }
 }
