@@ -129,7 +129,7 @@ try {
   // A low-health save tests the same checkpoint path without waiting for several encounters.
   await p.addInitScript(() => {
     const k = 'primal.resources.v1'
-    localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), hp: 5 }))
+    localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), hp: 5, hunt: undefined }))
     localStorage.removeItem('primal.wildlife.hp.v1')
   })
   await p.reload()

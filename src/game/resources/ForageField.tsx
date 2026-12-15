@@ -7,14 +7,30 @@ import type { Area } from '../world/stream/runtime'
 import { chunkAt } from '../world/plan/coordinates'
 import { foods, camps, sources, type Source } from './forage'
 
-type Model = Source['kind'] | 'camp'
+type Model = Source['kind'] | 'camp' | 'bundle' | 'fur' | 'feathers'
 function model(kind: Model) {
   const s = new Shapes()
   const leaf = '#509433',
     lime = '#a9d54a',
     timber = '#774529',
     gold = '#ffc55a'
-  if (kind === 'camp') {
+  if (kind === 'bundle') {
+    // A leaf-wrapped ration with a gold trail marker.
+    s.clump([0, 0.17, 0], [0.34, 0.19, 0.24], '#36775c', 1)
+    s.clump([0, 0.18, 0], [0.06, 0.2, 0.25], gold)
+    s.clump([0, 0.18, 0], [0.35, 0.2, 0.045], '#f3dd99')
+    s.clump([0, 0.73, 0], [0.085, 0.18, 0.085], gold)
+    s.clump([0, 0.94, 0], [0.034, 0.045, 0.034], '#ffe5ad')
+  } else if (kind === 'fur') {
+    for (let i = 0; i < 3; i++)
+      s.clump([0.06 * i, 0.08 + 0.08 * i, 0], [0.29, 0.09, 0.19], i === 1 ? '#5e6882' : '#acb6c6')
+    s.branch([0, 0.06, -0.23], [0, 0.3, 0.16], 0.04, 0.04, gold)
+  } else if (kind === 'feathers') {
+    for (const sign of [-1, 1]) {
+      s.branch([0, 0, 0], [0.21 * sign, 0.56, 0], 0.015, 0.009, gold)
+      s.clump([0.15 * sign, 0.38, 0], [0.084, 0.29, 0.035], '#fff0cb', 1, [0, 0, -0.36 * sign])
+    }
+  } else if (kind === 'camp') {
     // Folded bedroll, two leather straps and a teal pennant beside a lantern.
     s.branch([0, 0.11, -0.64], [0, 0.11, 0.64], 0.29, 0.29, '#236c68', 10)
     for (const z of [-0.42, 0.35])
@@ -102,7 +118,7 @@ export function Forage({ area }: { area: Area }) {
     const meshes = new Map<Model, T.InstancedMesh>()
     const matrix = new T.Matrix4()
     const field = area.surface.sources!
-    for (const kind of [...Object.keys(foods), 'camp'] as Model[]) {
+    for (const kind of [...Object.keys(foods), 'camp', 'bundle', 'fur', 'feathers'] as Model[]) {
       const mesh = new T.InstancedMesh(model(kind), material, 256)
       mesh.count = 0
       group.add(mesh)
@@ -113,6 +129,7 @@ export function Forage({ area }: { area: Area }) {
       mesh.setMatrixAt(mesh.count++, matrix.makeTranslation(x, y, z))
     }
     const { size, seed } = area.config
+    let lastDrops = ''
     const depleted = new Set<string>()
     refresh.current = () => {
       let changed = false
@@ -132,7 +149,7 @@ export function Forage({ area }: { area: Area }) {
           field.delete(key)
           changed = true
         }
-      const { until } = useGame.getState().supplies
+      const { until, hunt } = useGame.getState().supplies
       const now = Date.now()
       // Keep static instance buffers until a tile or a harvest deadline changes.
       for (const id of depleted)
@@ -145,10 +162,23 @@ export function Forage({ area }: { area: Area }) {
           depleted.add(id)
           changed = true
         }
-      if (!changed) return
+      const drops = Object.entries(hunt.entries).filter(
+        ([, r]) => r.until > now && r.drop && (r.drop.material || r.drop.meat),
+      )
+      const signature = drops
+        .map(([id, r]) => id + ':' + r.until + Number(r.drop!.material) + Number(r.drop!.meat))
+        .join(';')
+      if (!changed && signature === lastDrops) return
+      lastDrops = signature
       for (const mesh of meshes.values()) mesh.count = 0
       for (const list of field.values())
         for (const n of list) if (!(until[n.id] > now)) place(n.kind, n.x, n.y, n.z)
+      for (const [, record] of drops) {
+        const d = record.drop!
+        if (!field.has(chunkAt([d.x, d.z], size).join(','))) continue
+        if (d.meat) place('bundle', d.x, d.y, d.z)
+        if (d.material) place(d.kind === 'wolf' ? 'fur' : 'feathers', d.x + 0.33, d.y + 0.035, d.z)
+      }
       for (const c of camps)
         if (c.id !== 'clearing' && field.has(chunkAt([c.x, c.z], size).join(',')))
           place('camp', c.x, area.surface.ground(c.x, c.z), c.z)

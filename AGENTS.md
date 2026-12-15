@@ -103,7 +103,7 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 ## Phase 8B · Ecosystem and observations
 
-- Configure observer relationships and activity in `creatures/ecosystem.ts`. Query nearby active agents through spatial buckets. Preserve the territory leash, cooldowns and collision checks. Keep wildlife-to-wildlife encounters non-damaging.
+- Configure observer relationships and activity in `creatures/ecosystem.ts`. Query nearby active agents through spatial buckets. Preserve the territory leash, cooldowns and collision checks.
 - Record **O** sightings through `stores/observations.ts` with one wildlife receipt per species. Keep **J → Wildlife** independent of quest selection. Preserve preview, relocation and trial guards. Run `tests/browser-ecosystem.mjs` as described in the [wildlife guide](docs/wildlife/README.md).
 
 ## Phase 9A · Player resources
@@ -129,4 +129,9 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 ## Phase 11A · Core combat
 
 - Keep balance and contact rules in game/combat/model.ts. Use the fixed player step and shared wildlife pool in session.ts. Preserve normal Rapier sweeps, trial isolation, cooldowns across shifts and persistent vitals.
-- Rebuild changed clips with the local Blender recipes. Run npm test, npm run verify:creatures and the [combat browser checks](docs/combat/README.md#verification). Keep hunting rewards and loot outside this phase.
+- Rebuild changed clips with the local Blender recipes. Run npm test, npm run verify:creatures and the [combat browser checks](docs/combat/README.md#verification).
+
+## Phase 11B · Hunting
+
+- Use the visible heading and shared contact test for player and wildlife. Sweep relative motion during active lunge and dive windows. Preserve fixed-geometry obstruction checks and sanctuaries.
+- Keep yields and recovery times in `resources/hunt.ts`. Save claims, material counts and vitals together. Preserve the stable nest record until respawn even after the last claim. Run both hunting checks in the combat guide.

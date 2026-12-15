@@ -46,6 +46,7 @@ function Resident({
       normal: new Vector3(),
       target: new Quaternion(),
       turn: new Quaternion(),
+      forward: new Vector3(),
       interval: 0.1,
     }),
     [],
@@ -64,7 +65,7 @@ function Resident({
     const { a } = agent
     const d = distance(a, camera.position)
     const cfg = ecology[slot.kind]
-    obj.visible = slot.active = d < cfg.range && w?.hp !== 0
+    obj.visible = slot.active = d < cfg.range && (w?.hp !== 0 || w.defeat > 0)
     if (!obj.visible) return
     const dt = Math.min(delta, 0.09)
     if (t.agent !== agent) {
@@ -75,6 +76,13 @@ function Resident({
       animator.play(a.clip, { restart: true, force: true, fade: 0 })
       obj.rotation.set(0, a.yaw, 0)
     }
+    if (w?.hp === 0) {
+      const fraction = w.defeat / 0.55
+      obj.scale.setScalar(fraction * (2 - fraction))
+      root.rotation.z = useGame.getState().reduced ? 0 : (1 - fraction) * 0.9
+      return
+    }
+    obj.scale.setScalar(1)
     t.t += dt
     while (t.t >= t.interval) {
       t.from.set(a.x, a.y, a.z)
@@ -86,8 +94,15 @@ function Resident({
     t.normal.set(a.dx, 1, a.dz).normalize()
     t.target.setFromUnitVectors(up, t.normal).multiply(t.turn.setFromAxisAngle(up, a.yaw))
     obj.quaternion.slerp(t.target, 1 - Math.exp(-dt * 12))
+    if (w) {
+      t.forward.set(0, 0, -1).applyQuaternion(obj.quaternion)
+      w.view ??= { x: 0, y: 0, z: 0, yaw: 0 }
+      Object.assign(w.view, obj.position)
+      w.view.yaw = Math.atan2(-t.forward.x, -t.forward.z)
+    }
     root.rotation.x = a.pitch
     root.rotation.z = a.roll + (w && !useGame.getState().reduced ? recoil(w) : 0)
+    if (w?.reaction && !useGame.getState().reduced) root.rotation.x += recoil(w)
     if (w && striking(w, animator, dt)) return
     const clip = w?.warning ? (slot.kind === 'wolf' ? 'idle' : 'stretch') : a.clip
     if (animator.state !== clip) animator.play(clip, { next: null, force: true })
@@ -138,6 +153,25 @@ export function Wildlife({ area }: { area: Area }) {
     },
     [world, rapier],
   )
+  const contact = useMemo<Sight>(() => {
+    const ball = new rapier.Ball(0.055)
+    const identity = { x: 0, y: 0, z: 0, w: 1 }
+    return (a, b) =>
+      !world.castShape(
+        { x: a.x, y: a.y + 0.38, z: a.z },
+        identity,
+        { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z },
+        ball,
+        0,
+        1,
+        true,
+        rapier.QueryFilterFlags.ONLY_FIXED,
+        undefined,
+        undefined,
+        undefined,
+        (c) => c.collisionGroups() !== 0x00020001,
+      )
+  }, [world, rapier])
   const previousForm = useRef('')
   useEffect(() => () => useObservation.setState({ candidate: undefined }), [])
   const habitat = useMemo<Habitat>(() => {
@@ -248,7 +282,7 @@ export function Wildlife({ area }: { area: Area }) {
     const active = slots.flatMap((s) =>
       s.agent && distance(s.agent.a, camera.position) < ecology[s.kind].range ? [s.agent] : [],
     )
-    combat.sync(active, sight)
+    combat.sync(active, contact)
     const awake = active.filter((agent) => combat.residents.get(agent)?.hp)
     nearby.current = spatial(awake, (v) => v.a)
     let candidate: Agent | undefined,

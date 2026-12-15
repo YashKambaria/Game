@@ -1,3 +1,5 @@
+import { restoreHunt } from './hunt.ts'
+import { woundKey } from '../combat/model.ts'
 import { camps, type Supplies } from './forage.ts'
 import { maximum, costs } from './config.ts'
 import { fullVitals, type Vitals } from './model.ts'
@@ -30,12 +32,21 @@ export function restoreResources(raw: string | null) {
     return fresh
   }
 }
-export function restoreSupplies(raw: string | null, now = Date.now()): Supplies {
-  const state: Supplies = { checkpoint: 'clearing', until: {} }
+export function restoreSupplies(
+  raw: string | null,
+  now = Date.now(),
+  legacy?: string | null,
+): Supplies {
+  const state: Supplies = {
+    hunt: restoreHunt(undefined, now, legacy),
+    checkpoint: 'clearing',
+    until: {},
+  }
   if (!raw) return state
   try {
     const data = JSON.parse(raw)
     if (data?.version !== 1) return state
+    state.hunt = restoreHunt(data.hunt, now, legacy)
     if (camps.some((c) => c.id === data.checkpoint)) state.checkpoint = data.checkpoint
     for (const [id, end] of Object.entries(data.until ?? {})) {
       if (
@@ -54,7 +65,10 @@ export function restoreSupplies(raw: string | null, now = Date.now()): Supplies 
 export function loadResources() {
   try {
     const raw = localStorage.getItem(resourceKey)
-    return { ...restoreResources(raw), supplies: restoreSupplies(raw) }
+    return {
+      ...restoreResources(raw),
+      supplies: restoreSupplies(raw, Date.now(), localStorage.getItem(woundKey)),
+    }
   } catch {
     return { ...restoreResources(null), supplies: restoreSupplies(null) }
   }

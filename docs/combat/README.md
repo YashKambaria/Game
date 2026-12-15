@@ -1,8 +1,8 @@
-# Phase 11A · Core combat
+# Phase 11B · Combat and hunting
 
 ![Incoming attack warning near the forest wolves](encounter.jpg)
 
-Face a nearby animal and press **Z**. A warning gives you time to leave its reach. Attacks spend stamina even when they miss. Retreat to a camp to recover. Encounters award no XP, items or food.
+Face a nearby animal and press **Z**. A warning gives you time to leave its reach. Attacks spend stamina even when they miss. Retreat to a camp to recover. Encounters award no XP.
 
 | Move | Input | Damage | Reach (m) | Base stamina | Cooldown (s) | Active fraction of clip |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -15,21 +15,31 @@ Face a nearby animal and press **Z**. A warning gives you time to leave its reac
 
 - Human **X** steps back for 0.25 s at 7 m/s, costing 10 stamina with a 1.2 s cooldown. Rabbit **X** escapes for 0.29 s at 11 m/s, costing 7 with a 0.95 s cooldown. Evasion briefly protects the player. Wolf lunges at 6 m/s for up to 0.32 s. Rapier constrains each burst. Flight retains normal banking, steering, collision, stamina and landing behavior. Leaving the dive cancels its special strike.
 - Resistance reduces damage by 10% for Human, 0% for Rabbit, 22% for Wolf and 8% for Eagle. Round to the nearest point. A hit interrupts attacks and causes a 0.18 s reaction with 0.55 s immunity. Reduced effects disables the vignette and visual recoil.
-- Wolves and eagles threaten prey, challenge rivals and retaliate for six seconds after a hit. Rabbits retreat. Wildlife warns for 0.48 s and checks reach again during execution. Successful sequences add 2.6 s of recovery to the base cooldown and 1.2 s of disengagement before another warning. Wild eagles engage at close range on existing circuits. Wildlife does not damage other wildlife.
+- Wolves and eagles threaten prey, challenge rivals and retaliate for six seconds after a hit. Rabbits retreat. Wildlife warns for 0.48 s and checks reach again during execution. Successful sequences add 2.6 s of recovery to the base cooldown and 1.2 s of disengagement before another warning. Wild eagles engage at close range on existing circuits. Predators also attack sensed prey with a 0.14 s warning. Both participants must be outside protected areas.
 - Camps, checkpoint pads, the shrine, trial starts and gate centres are protected. Borrowed trial attempts suppress all combat. Human, Rabbit, Wolf and Eagle share the player's saved HP, cooldown and immunity. Defeat uses the existing checkpoint path. Attacks do not grant progression.
+
+## Hunting
+
+Stand still beside the golden marker on the ground. **Y** eats one portion as Wolf or Eagle. **I** gathers materials as any form. **P** shows the saved totals. Eating and gathering are independent. Existing scavenging sources remain available.
+
+| Animal | HP | Meat satiety | Materials | Respawn |
+| --- | ---: | ---: | --- | ---: |
+| Rabbit | 26 | +32 | None | 90 s |
+| Wolf | 76 | +48 | 1 fur | 180 s |
+| Eagle | 52 | +36 | 2 feathers | 150 s |
+
+The real-time respawn deadline also expires any remaining drops. Nonlethal wounds heal after 120 seconds without damage. Tune yields and respawn delays in `resources/hunt.ts`. Each stable nest ID owns one record in `primal.resources.v1` with HP, expiry and separate meat and material flags. Claims save with vitals and counts. Even an empty drop keeps the nest inactive until recovery. Saves without hunting data import valid `primal.wildlife.hp.v1` wounds without creating retroactive drops.
 
 ## Implementation
 
-Tune moves, windows, resistance, recovery and protected distances in `src/game/combat/model.ts`. The per-surface session in `session.ts` drives the active animation and damage from the same 60 Hz clock. A successful contact consumes the move's single hit. Target selection checks 3D distance, facing and a Rapier line of sight through fixed geometry. Contact uses agent positions rather than per-bone colliders. The target display indicates nearby wildlife and prioritizes incoming attacks. No target lock or automatic flight steering is applied.
-
-The streamed animal pool owns no extra rigid bodies. Wildlife starts with 26 HP for Rabbit, 76 for Wolf and 52 for Eagle. Sparse records in `primal.wildlife.hp.v1` use stable nest IDs. At zero HP the resident disappears. Two real minutes after the last hit, wounds expire and the resident can return at full health. Time outside the game counts. Player damage saves immediately through the shared resource store. Normal climate and exhaustion modifiers apply to attack costs.
+The old test skipped facing within 0.32 m and used intended heading during turns. A Human strike previously reduced a Wolf 0.22 m behind the player from 76 to 64 HP. Now the player and wildlife use the visible body heading, with no player auto-aim. Each move defines a forward tapered volume with width, reach and vertical limits in `combat/model.ts`. The session synchronizes contact with the clip at 60 Hz and permits one hit. Lunges and dives sweep relative motion between active samples. A Rapier sphere cast checks fixed geometry between contact points. The volumes approximate bodies without individual bone colliders.
 
 ## Verification
 
-Run `npm test`, `npm run verify:creatures` and `npm run build`. Follow the [Playwright setup](../shifting/README.md#repeat-verification), copy `tests/browser-combat.mjs` to the QA directory and run it against the Vite development server with GAME_URL. Set COMBAT_GALLERY to an existing directory to capture the warning.
+Run `npm test`, `npm run verify:creatures` and `npm run build`. Follow the [Playwright setup](../shifting/README.md#repeat-verification) and copy these scripts from `tests/` to the QA directory. Set GAME_URL to the development server. Set COMBAT_GALLERY to an existing directory for captures.
 
-The focused Chrome check uses developer relocation, form preview and a separate low-health fixture. It exercises all four forms, a live Wolf encounter, charge timing, escape, flight, reload, checkpoint return and progression preservation. The dive contact test uses a fixed target along the simulated Rapier flight path. Aerial contact with a moving animal was not measured. The [fresh-save trial check](../trials/README.md#verification) uses normal progression separately.
+- `browser-combat.mjs` checks all four forms, defense, flight and checkpoint recovery with development relocation and form access.
+- `browser-hunt.mjs` uses an isolated wounded Wolf save. It checks the rear miss, forward defeat, diet, independent claims, chunk eviction, reload and recovery with an accelerated clock.
+- `browser-dive-hunt.mjs` uses development launch positioning and timed flight inputs. The live fleeing Rabbit moved 0.69 m from attack input to contact and dropped meat while the Eagle was diving. This route depends on flight and wildlife timing.
 
-Local headless Chrome at 1440 × 900 High with 11 active animals in the Ancient Forest measured 60.0 FPS over 240 frames (4 s) during repeated strikes. Mean frame time was 16.67 ms, p95 17.4 ms and p99 17.7 ms. This short sample excludes startup. The prior Phase 8B forest sample averaged 60 FPS with p95 17.2 ms.
-
-Phase 11A passed 127 automated tests, 48 animation clip checks and the production build. The production preview rejected attacks at camp. The fresh Chrome route completed six quests and three trials, reached 5,250 XP and retained all four forms after reload. The existing Vite chunk-size warning remains.
+Phase 11B passed 130 automated tests, 48 clip checks and the production build. In a separate live observation, two Wolves defeated one Rabbit while the player stayed at camp. Local headless Chrome at 1440 × 900 High with 11 active animals averaged 60 FPS during 240 frames of repeated strikes (4 s, excluding startup). Frame times were 16.67 ms mean, 17.0 ms p95 and 17.5 ms p99. The existing Vite chunk-size warning remains.

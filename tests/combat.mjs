@@ -120,3 +120,74 @@ test('stable nest wounds expire and never restore malformed or stale records', (
   assert.equal(wounds(raw, 501).size, 0)
   assert.equal(wounds('{', 100).size, 0)
 })
+
+test('all attacks reject close rear overlap, sides, excess height and cover at any heading', () => {
+  const origin = { x: 3, y: 4, z: 5 }
+  for (const move of Object.values(attacks))
+    for (const yaw of [0, 0.4, Math.PI / 2, Math.PI, -1.2]) {
+      const contact = (forward, side = 0, dy = 0, clear = true) =>
+        connects(
+          move,
+          origin,
+          yaw,
+          {
+            x: 3 - forward * Math.sin(yaw) + side * Math.cos(yaw),
+            y: 4 + dy,
+            z: 5 - forward * Math.cos(yaw) - side * Math.sin(yaw),
+          },
+          () => clear,
+        )
+      assert(contact(0.22))
+      for (const x of [0, 0.001, 0.22, 0.32, 0.33, 1]) assert(!contact(-x))
+      assert(!contact(0, 0.2))
+      assert(!contact(0.1, 0.5))
+      assert(!contact(0.5, 0, move.above + 0.01))
+      assert(!contact(0.5, 0, -move.below - 0.01))
+      assert(!contact(move.reach + 0.01))
+      assert(!contact(1, 0, 0, false))
+    }
+})
+test('fast attacks sweep relative motion only through unblocked forward contact', () => {
+  for (const m of [attacks.dive, attacks.lunge]) {
+    const from = { x: 0, y: 1, z: 0 },
+      to = { x: 0, y: 1, z: 0.3 }
+    const prev = { from: { ...from, z: 0.4 }, to: { ...to, z: 0.1 } }
+    assert(connects(m, from, 0, to, () => true, prev))
+    assert(!connects(m, from, 0, to, () => false, prev))
+    assert(!connects(m, from, 0, to, () => true, { from, to }))
+    assert(!connects(attacks.human, from, 0, to, () => true, prev))
+  }
+})
+
+test('defeat, harvest, migration and population recovery use one durable nest record', async () => {
+  const { claim, remember, restoreHunt, yields } = await import('../src/game/resources/hunt.ts')
+  const { restoreSupplies } = await import('../src/game/resources/save.ts')
+  const p = { x: 1, y: 2, z: 3 },
+    id = '-1,0/home4'
+  for (const kind of ['wolf', 'eagle', 'rabbit']) {
+    const hunt = restoreHunt(
+      null,
+      100,
+      JSON.stringify({ version: 1, entries: { [id]: { hp: 2, until: 3000 } } }),
+    )
+    assert.equal(hunt.entries[id].hp, 2)
+    assert(remember(hunt, id, kind, 0, p, 100))
+    assert(!remember(hunt, id, kind, 0, p, 101))
+    const v = { ...fullVitals(), satiety: 0 }
+    for (const who of ['rabbit', 'human']) assert(!claim(hunt, id, 'eat', who, v, 105).ok)
+    const item = yields[kind]
+    assert.equal(claim(hunt, id, 'collect', 'human', v, 110).ok, !!item.material)
+    const load = (h, now) => restoreSupplies(JSON.stringify({ version: 1, hunt: h }), now).hunt
+    const saved = load(hunt, 125)
+    assert(!claim(saved, id, 'collect', 'human', v, 127).ok)
+    if (item.material) assert.equal(saved[item.material], item.count)
+    assert(claim(saved, id, 'eat', kind === 'wolf' ? 'eagle' : 'wolf', v, 130).ok)
+    assert.equal(v.satiety, item.food)
+    const empty = load(saved, 140)
+    assert(!claim(empty, id, 'eat', 'wolf', v, 150).ok)
+    assert(!remember(empty, id, kind, 0, p, 152))
+    const recovered = load(empty, 100 + item.respawn * 1000)
+    assert(!recovered.entries[id])
+    if (item.material) assert.equal(recovered[item.material], item.count)
+  }
+})

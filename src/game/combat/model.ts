@@ -14,6 +14,10 @@ export interface Move {
   cooldown: number
   window: [number, number]
   arc: number
+  width: number
+  above: number
+  below: number
+  swept?: boolean
   drive?: number
 }
 export const attacks: Record<Species | 'lunge' | 'dive', Move> = {
@@ -26,7 +30,10 @@ export const attacks: Record<Species | 'lunge' | 'dive', Move> = {
     duration: 0.7,
     cooldown: 0.85,
     window: [0.42, 0.62],
-    arc: 0.35,
+    arc: 0.57,
+    width: 0.8,
+    above: 0.95,
+    below: 1,
   },
   rabbit: {
     name: 'Kick',
@@ -37,7 +44,10 @@ export const attacks: Record<Species | 'lunge' | 'dive', Move> = {
     duration: 0.5,
     cooldown: 0.7,
     window: [0.4, 0.6],
-    arc: 0.2,
+    arc: 0.57,
+    width: 0.51,
+    above: 0.55,
+    below: 0.6,
   },
   wolf: {
     name: 'Bite',
@@ -48,7 +58,10 @@ export const attacks: Record<Species | 'lunge' | 'dive', Move> = {
     duration: 0.6,
     cooldown: 0.9,
     window: [0.4, 0.63],
-    arc: 0.45,
+    arc: 0.57,
+    width: 0.76,
+    above: 0.86,
+    below: 1,
   },
   lunge: {
     name: 'Lunge',
@@ -59,7 +72,11 @@ export const attacks: Record<Species | 'lunge' | 'dive', Move> = {
     duration: 0.72,
     cooldown: 1.6,
     window: [0.38, 0.68],
-    arc: 0.55,
+    arc: 0.48,
+    width: 0.79,
+    above: 0.9,
+    below: 1,
+    swept: true,
     drive: 6,
   },
   eagle: {
@@ -71,7 +88,10 @@ export const attacks: Record<Species | 'lunge' | 'dive', Move> = {
     duration: 0.6,
     cooldown: 0.95,
     window: [0.38, 0.65],
-    arc: 0.2,
+    arc: 0.57,
+    width: 0.78,
+    above: 0.68,
+    below: 1.38,
   },
   dive: {
     name: 'Dive strike',
@@ -82,7 +102,11 @@ export const attacks: Record<Species | 'lunge' | 'dive', Move> = {
     duration: 0.52,
     cooldown: 1.6,
     window: [0.28, 0.71],
-    arc: 0.1,
+    arc: 0.48,
+    width: 1,
+    above: 0.65,
+    below: 2.15,
+    swept: true,
   },
 }
 export const defense = {
@@ -111,14 +135,65 @@ export function sanctuary(p: Position) {
   )
 }
 export type Clear = (a: Position, b: Position) => boolean
-export function connects(move: Move, from: Position, yaw: number, to: Position, clear: Clear) {
-  const x = to.x - from.x,
-    z = to.z - from.z,
-    y = to.y - from.y
-  const flat = Math.hypot(x, z)
-  if (Math.hypot(flat, y) > move.reach) return false
-  if (flat > 0.32 && -x * Math.sin(yaw) - z * Math.cos(yaw) < move.arc * flat) return false
-  return clear(from, to)
+export type Sweep = { from: Position; to: Position }
+export function connects(
+  move: Move,
+  from: Position,
+  yaw: number,
+  to: Position,
+  clear: Clear,
+  previous?: Sweep,
+) {
+  const start = move.swept && previous ? previous : { from, to }
+  const sin = Math.sin(yaw),
+    cos = Math.cos(yaw)
+  const local = (a: Position, b: Position) => {
+    const x = b.x - a.x,
+      z = b.z - a.z
+    return [-x * sin - z * cos, x * cos - z * sin, b.y - a.y]
+  }
+  const [f, l, y] = local(start.from, start.to),
+    [end, side, height] = local(from, to)
+  // Intersect relative motion with the forward, tapered strike volume.
+  // Never waive the forward plane, even when two bodies overlap.
+  let enter = 0,
+    exit = 1
+  function plane(a: number, b: number) {
+    if (a < 0 && b < 0) return false
+    if (a < 0) enter = Math.max(enter, a / (a - b))
+    if (b < 0) exit = Math.min(exit, a / (a - b))
+    return enter <= exit
+  }
+  if (
+    !plane(f - 0.015, end - 0.015) ||
+    !plane(move.reach - f, move.reach - end) ||
+    !plane(y + move.below, height + move.below) ||
+    !plane(move.above - y, move.above - height)
+  )
+    return false
+  const slope = Math.sqrt(1 - move.arc ** 2) / move.arc
+  for (const sign of [-1, 1]) {
+    if (
+      !plane(move.width + sign * l, move.width + sign * side) ||
+      !plane(f * slope + sign * l, end * slope + sign * side)
+    )
+      return false
+  }
+  const df = end - f,
+    dl = side - l,
+    dy = height - y
+  const t = Math.min(
+    exit,
+    Math.max(enter, -(f * df + l * dl + y * dy) / (df * df + dl * dl + dy * dy || 1)),
+  )
+  if (Math.hypot(f + t * df, l + t * dl, y + t * dy) > move.reach) return false
+  if (start.from === from) return clear(from, to)
+  const at = (a: Position, b: Position) => ({
+    x: a.x + t * (b.x - a.x),
+    y: a.y + t * (b.y - a.y),
+    z: a.z + t * (b.z - a.z),
+  })
+  return clear(at(start.from, from), at(start.to, to))
 }
 
 export function fighter() {
@@ -188,7 +263,17 @@ export function wounds(raw: string | null, now: number) {
 }
 
 export function wildFighter(kind: Kind, hp = health[kind]) {
-  return { ...fighter(), hp, warning: 0, retreat: 0, provoked: 0 }
+  return {
+    ...fighter(),
+    hp,
+    warning: 0,
+    retreat: 0,
+    provoked: 0,
+    defeat: 0,
+    prey: '',
+    view: undefined as (Position & { yaw: number }) | undefined,
+    prior: undefined as Position | undefined,
+  }
 }
 export type Wild = ReturnType<typeof wildFighter>
 export function engage(w: Wild, kind: Kind, threat: boolean, dt: number) {
@@ -202,7 +287,7 @@ export function engage(w: Wild, kind: Kind, threat: boolean, dt: number) {
     return
   }
   if (w.cooldown || w.retreat || w.move) return
-  if (!w.warning) w.warning = rules.warning
+  if (!w.warning) w.warning = w.prey ? 0.14 : rules.warning
   else if ((w.warning = Math.max(0, w.warning - dt)) === 0) {
     begin(w, attacks[kind])
     w.cooldown += rules.recovery

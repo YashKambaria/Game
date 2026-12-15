@@ -1,3 +1,4 @@
+import { remember } from '../resources/hunt'
 import { STEP } from '../../config/game'
 import { useGame } from '../../stores/game'
 import { useTrial } from '../../stores/trials'
@@ -22,8 +23,6 @@ import {
   rules,
   sanctuary,
   wildFighter,
-  wounds,
-  woundKey,
   type Fighter,
   type Wild,
   type Clear,
@@ -43,64 +42,58 @@ export function recoil(f: Fighter) {
   return 0.21 * Math.sin((Math.PI * f.reaction) / rules.reaction)
 }
 
-function history() {
-  try {
-    return wounds(localStorage.getItem(woundKey), Date.now())
-  } catch {
-    return new Map<string, { hp: number; until: number }>()
-  }
-}
-function createArena() {
+function createArena(surface: PlaySurface) {
   const player = fighter()
-  const records = history()
+  const hunt = useGame.getState().supplies.hunt
+  const records = hunt.entries
+  const prior = { x: 0, y: 0, z: 0 }
+  let sweeping = false
   const residents = new Map<Agent, Wild>()
   let clear: Clear = () => false
   let target: Agent | undefined
   let timer = 0,
     evading = 0,
     evadeSpeed = 0
-  function remember(agent: Agent, hp: number) {
-    const now = Date.now()
-    records.set(agent.n.id, { hp, until: now + rules.resetMs })
-    for (const [id, w] of records) if (w.until <= now) records.delete(id)
-    try {
-      localStorage.setItem(
-        woundKey,
-        JSON.stringify({ version: 1, entries: Object.fromEntries(records) }),
-      )
-    } catch {
-      /* Session records remain valid without storage. */
-    }
+  function damage(agent: Agent, w: Wild, amount: number) {
+    if (!amount || !w.hp) return
+    w.hp = Math.max(0, w.hp - amount)
+    w.warning = 0
+    const { id, kind } = agent.n
+    if (!w.hp) w.defeat = 0.55
+    else if (kind === 'rabbit') agent.disengage(rules.recovery)
+    const { x, z } = w.view ?? agent.a
+    remember(hunt, id, kind, w.hp, { x, z, y: surface.ground(x, z) }, Date.now())
+    saveResources(useGame.getState())
   }
   function sync(active: Agent[], sight: Clear) {
     clear = sight
     const now = Date.now()
     for (const agent of residents.keys()) if (!active.includes(agent)) residents.delete(agent)
+    for (const [id, record] of Object.entries(records)) {
+      if (record.until > now) continue
+      const agent = active.find((a) => a.n.id === id)
+      if (agent) residents.set(agent, wildFighter(agent.n.kind))
+      delete records[id]
+    }
     for (const agent of active) {
       const { id, kind } = agent.n
-      const wound = records.get(id)
-      if (wound && wound.until <= now) {
-        records.delete(id)
-        const w = residents.get(agent)
-        if (w) w.hp = health[kind]
-      }
       if (!residents.has(agent))
-        residents.set(
-          agent,
-          wildFighter(kind, Math.min(health[kind], records.get(id)?.hp ?? Infinity)),
-        )
+        residents.set(agent, wildFighter(kind, Math.min(health[kind], records[id]?.hp ?? Infinity)))
     }
   }
   function reset(m: Motion) {
     player.move = undefined
+    sweeping = false
     evading = m.drive = 0
     target = undefined
     for (const [agent, w] of residents) engage(w, agent.n.kind, false, 0)
   }
-  function tick(m: Motion, pos: Position, input: MovementInput, stable: boolean) {
+  function tick(m: Motion, pos: Position, input: MovementInput, stable: boolean, yaw: number) {
     const state = useGame.getState(),
       { form, resources: v } = state
+    const ending = player.move
     advance(player, STEP)
+    if (ending && !player.move && !player.hit) notify(m, ending.name + ' missed')
     m.drive = 0
     if (useTrial.getState().phase === 'running' || v.hp <= 0) {
       reset(m)
@@ -162,30 +155,71 @@ function createArena() {
     for (const [agent, w] of residents) {
       const { a, n } = agent,
         kind = n.kind
-      if (!w.hp) continue
-      const d = distance(a, pos)
-      const valid = !safe && d < 6 && !sanctuary(a)
+      if (!w.hp) {
+        w.defeat = Math.max(0, w.defeat - STEP)
+        continue
+      }
+      const view = w.view ?? a
+      const d = distance(view, pos)
+      const protectedArea = sanctuary(view)
+      const valid = !safe && d < 6 && !protectedArea
       const role = relations[kind][form]
       const hostile =
         kind !== 'rabbit' && (role === 'territorial' || role === 'predator' || w.provoked > 0)
-      const visible = valid && (d < closest || hostile || !!windowOpen) && clear(pos, a)
-      const threat = visible && hostile && d <= attacks[kind].reach
-      if (threat && !w.move && !w.cooldown && !w.retreat)
-        a.yaw = Math.atan2(a.x - pos.x, a.z - pos.z)
-      const attacking = w.move || w.warning
-      engage(w, kind, threat, STEP)
-      if (attacking && !w.move && !w.warning) agent.disengage(rules.recovery)
-      if (!valid) continue
+      const visible = valid && (d < closest || hostile) && clear(pos, view)
       if (d < closest && visible) {
         closest = d
         focus = agent
       }
-      if (w.warning || w.move) incoming = agent
-      if (move && windowOpen && d < reach && connects(move, pos, m.facing, a, clear)) {
+      const threat = visible && hostile && d <= attacks[kind].reach
+      // Commit to a single sensed target for the entire warning and strike.
+      if (!w.warning && !w.move) {
+        w.prey = !threat && a.role === 'predator' && a.target !== 'player' ? a.target : ''
+      }
+      let prey: Agent | undefined
+      if (w.prey)
+        for (const candidate of residents.keys())
+          if (candidate.n.id === w.prey) {
+            prey = candidate
+            break
+          }
+      const other = prey && residents.get(prey)
+      const point = other?.view ?? prey?.a
+      const hunting = !!(
+        prey &&
+        other?.hp &&
+        point &&
+        !protectedArea &&
+        !sanctuary(point) &&
+        relations[kind][prey.n.kind] === 'predator' &&
+        distance(view, point) <= attacks[kind].reach &&
+        clear(view, point)
+      )
+      const engaged = w.prey ? hunting : threat
+      const aim = point ?? pos
+      if (engaged && !w.move && !w.cooldown && !w.retreat)
+        a.yaw = Math.atan2(a.x - aim.x, a.z - aim.z)
+      const attacking = w.move || w.warning
+      engage(w, kind, engaged, STEP)
+      if (attacking && !w.move && !w.warning) agent.disengage(rules.recovery)
+      if (
+        hunting &&
+        prey &&
+        other &&
+        point &&
+        w.move &&
+        connects(w.move, view, view.yaw, point, clear)
+      ) {
+        damage(prey, other, impact(w, other, prey.n.kind))
+      }
+      if (!valid) continue
+      if (!w.prey && (w.warning || w.move)) incoming = agent
+      const sweep = move?.swept && sweeping && w.prior ? { from: prior, to: w.prior } : undefined
+      if (move && windowOpen && d < reach && connects(move, pos, yaw, view, clear, sweep)) {
         victim = agent
         reach = d
       }
-      if (w.move && connects(w.move, a, a.yaw, pos, clear)) {
+      if (!w.prey && w.move && connects(w.move, view, view.yaw, pos, clear)) {
         const amount = impact(w, player, form)
         if (amount) {
           v.hp = Math.max(0, v.hp - amount)
@@ -195,18 +229,23 @@ function createArena() {
         }
       }
     }
+    sweeping = !!(windowOpen && move?.swept)
+    if (sweeping) {
+      Object.assign(prior, pos)
+      for (const [agent, w] of residents) {
+        const { x, y, z } = w.view ?? agent.a
+        w.prior = { x, y, z }
+      }
+    }
     if (victim) {
       const w = residents.get(victim)!
       const amount = impact(player, w, victim.n.kind)
       if (amount) {
-        w.hp = Math.max(0, w.hp - amount)
         w.provoked = 6
-        w.warning = 0
-        if (victim.n.kind === 'rabbit') victim.disengage(rules.recovery)
-        remember(victim, w.hp)
+        damage(victim, w, amount)
         notify(
           m,
-          species[victim.n.kind].name + (w.hp ? ' · −' + amount + ' health' : ' · Retreated'),
+          species[victim.n.kind].name + (w.hp ? ' · −' + amount + ' health' : ' · Defeated'),
         )
       }
     }
@@ -254,7 +293,7 @@ const arenas = new WeakMap<PlaySurface, ReturnType<typeof createArena>>()
 export function arena(surface: PlaySurface) {
   let value = arenas.get(surface)
   if (!value) {
-    value = createArena()
+    value = createArena(surface)
     arenas.set(surface, value)
   }
   return value

@@ -191,6 +191,8 @@ export function Player({ surface }: { surface: PlaySurface }) {
             return {
               form: player.form,
               combat: { ...combat.player },
+              facing: facing.current.rotation.y,
+              hunt: player.supplies.hunt,
               ...player.resources,
               energy: player.energy,
               phase: shifts.phase,
@@ -262,14 +264,17 @@ export function Player({ surface }: { surface: PlaySurface }) {
         body.current.translation(),
         input,
         shifts.phase === 'stable',
+        facing.current.rotation.y,
       )
     const action = input.pressed.has('KeyK')
       ? 'rest'
-      : input.pressed.has('KeyY')
-        ? 'eat'
-        : input.pressed.has('KeyU')
-          ? 'drink'
-          : undefined
+      : input.pressed.has('KeyI')
+        ? 'collect'
+        : input.pressed.has('KeyY')
+          ? 'eat'
+          : input.pressed.has('KeyU')
+            ? 'drink'
+            : undefined
     if (shifts.phase !== 'stable') {
       input.clear()
       body.current.setNextKinematicTranslation(body.current.translation())

@@ -24,9 +24,11 @@ Start with 100 energy. Shifts take 0.9 seconds, require stable ground and suffic
 
 [Transformation wheel](docs/shifting/wheel.jpg) · [Creature collection](docs/shifting/collection.jpg) · [Shift stages, architecture and test results](docs/shifting/README.md) · [Creature assets](docs/creatures/README.md)
 
-## Phase 11A · Core combat
+## Phase 11B · Combat and hunting
 
-Face wildlife and press **Z** to strike. Watch for the incoming attack warning. Human and Rabbit can evade with **X**, Wolf can lunge with **Shift + Z**, and Eagle can strike during a dive. Camps, shrines and active trials are protected. [Controls, balance and verification](docs/combat/README.md)
+Face wildlife and press **Z** to strike. Watch for the incoming attack warning. Human and Rabbit can evade with **X**, Wolf can lunge with **Shift + Z**, and Eagle can strike during a dive. Camps, shrines and active trials are protected.
+
+Face your target with the creature itself. Follow the golden marker after a defeat and stand still nearby. **Y** eats meat as Wolf or Eagle. **I** gathers fur or feathers in any form. **P** shows material totals. [Controls, balance and verification](docs/combat/README.md)
 
 ## Phase 10 · Transformation wheel and collection
 

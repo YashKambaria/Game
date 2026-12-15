@@ -34,7 +34,11 @@ export const access = { food: 1.65, drink: 1.5, water: 45, action: 1.1 }
 type Kind = keyof typeof foods
 export type Position = { x: number; y: number; z: number }
 export type Source = Position & { id: string; kind: Kind }
-export type Supplies = { checkpoint: string; until: Record<string, number> }
+export type Supplies = {
+  hunt: import('./hunt').Hunt
+  checkpoint: string
+  until: Record<string, number>
+}
 export type Camp = {
   id: string
   name: string
@@ -87,13 +91,17 @@ export function harvest(v: Vitals, form: Species, node: Source, ledger: Supplies
       ok: false,
       text: 'Replenishes in ' + Math.ceil((ledger.until[node.id] - now) / 1000) + ' s',
     }
-  const food = Math.min(maximum.satiety - v.satiety, f.food),
-    water = Math.min(maximum.hydration - v.hydration, f.water)
+  const result = nourish(v, f.name, f.food, f.water)
+  if (result.ok) ledger.until[node.id] = now + f.seconds * 1000
+  return result
+}
+export function nourish(v: Vitals, name: string, satiety: number, hydration: number) {
+  const food = Math.min(maximum.satiety - v.satiety, satiety),
+    water = Math.min(maximum.hydration - v.hydration, hydration)
   if (food < 1 && water < 1) return { ok: false, text: 'Already full' }
   v.satiety += food
   v.hydration += water
-  ledger.until[node.id] = now + f.seconds * 1000
-  const gains = [f.name]
+  const gains = [name]
   if (Math.round(food)) gains.push('+' + Math.round(food) + ' satiety')
   if (Math.round(water)) gains.push('+' + Math.round(water) + ' water')
   return { ok: true, text: gains.join(' · ') }

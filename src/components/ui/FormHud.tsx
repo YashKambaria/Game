@@ -366,6 +366,9 @@ function Collection() {
               ? 'Developer preview · Permanent unlocks unchanged'
               : 'Hold Q for wheel · 1–4 direct shifts'}
         </span>
+        <span>
+          Fur {state.supplies.hunt.fur} · Feathers {state.supplies.hunt.feathers}
+        </span>
         <span>P / Esc　Close</span>
       </div>
     </dialog>

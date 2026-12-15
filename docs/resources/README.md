@@ -17,7 +17,7 @@ Stand still on the ground. **Y** consumes a nearby compatible food within 1.65 m
 | Dried meat | Wolf and Eagle | 48 | 0 | 150 s |
 | River fish | Eagle | 36 | 9 | 120 s |
 
-Look for fruit in grasslands, berries and leaves among trees, and fish on freshwater banks. Each camp supplies bread, meat and clover. Meat and fish are temporary scavenging sources. Existing clips provide Human interaction, Rabbit and Wolf sniffing and Eagle looking around. There are no dedicated feeding clips.
+Look for fruit in grasslands, berries and leaves among trees, and fish on freshwater banks. Each camp supplies bread, meat and clover. Scavenged meat and fish remain available alongside [hunting drops](../combat/README.md#hunting). Wolf and Eagle can eat fresh meat directly with **Y**. Material counts and outstanding drops share the resource save. Existing clips provide Human interaction, Rabbit and Wolf sniffing and Eagle looking around. There are no dedicated feeding clips.
 
 Crystal Lake, the Silverflow, headwaters and waterfall pools use the existing water and terrain surfaces. A nearby exposed water sample must be within vertical reach and clear of solid scenery. The tidal inlet is saltwater. There is no separate authored spring object.
 
