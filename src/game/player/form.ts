@@ -2,8 +2,14 @@ import type { RapierContext, RapierCollider, RapierRigidBody } from '@react-thre
 import type { CreatureDefinition, Species } from '../creatures/registry'
 
 export type Physics = Pick<RapierContext, 'world' | 'rapier'>
+export interface Guidance {
+  steer: number
+  vertical: number
+  speed: number
+  recovery: boolean
+}
 export interface MovementInput {
-  assist?: { steer: number; sink: number }
+  assist?: Guidance
   keys: Set<string>
   pressed: Set<string>
   jumpBuffer: number

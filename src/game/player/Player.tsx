@@ -191,6 +191,9 @@ export function Player({ surface }: { surface: PlaySurface }) {
             return {
               form: player.form,
               combat: { ...combat.player },
+              huntPhase: combat.focus.phase,
+              lockAltitude: combat.focus.altitude,
+              prey: combat.focus.locked?.n.id,
               facing: facing.current.rotation.y,
               hunt: player.supplies.hunt,
               ...player.resources,

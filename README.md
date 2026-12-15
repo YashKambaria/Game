@@ -24,11 +24,13 @@ Start with 100 energy. Shifts take 0.9 seconds, require stable ground and suffic
 
 [Transformation wheel](docs/shifting/wheel.jpg) · [Creature collection](docs/shifting/collection.jpg) · [Shift stages, architecture and test results](docs/shifting/README.md) · [Creature assets](docs/creatures/README.md)
 
-## Phase 11B.1 · Mouse combat and Eagle focus
+## Phase 11B.2 · Eagle homing and endurance
 
 Face wildlife and **left-click** or press **Z** to strike. Watch for the incoming attack warning. Human and Rabbit can evade with **X**, Wolf can lunge with **Shift + left click** or **Shift + Z**, and Eagle can strike during a dive. Camps, shrines and active trials are protected.
 
-As a flying Eagle, release the flight keys and **right-click** to zoom. Aim at wildlife ahead and below. When golden brackets appear, **right-click again** to pursue. Escape or manual flight input cancels. The strike still needs physical contact.
+As a flying Eagle, **right-click** to focus and aim at wildlife ahead and below. **Right-click again** when the golden brackets appear. The Eagle pursues that animal, strikes on contact and climbs back to half the height above terrain recorded at lock. **Escape** cancels. You can still dive and strike manually.
+
+Eagle stamina caps at **250**. Cruise costs 0.8/s, boost costs 1.5/s and climbing costs 2/s. Glide with **G** to recover 3/s. A lock costs **15** once, including pursuit and recovery. Shifting preserves your stamina percentage.
 
 Follow the golden marker after a defeat and stand still nearby. **Y** eats meat as Wolf or Eagle. **I** gathers fur or feathers in any form. **P** shows material totals. [Controls, balance and verification](docs/combat/README.md)
 

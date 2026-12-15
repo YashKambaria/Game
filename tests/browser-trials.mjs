@@ -311,6 +311,7 @@ try {
   }
   assert.deepEqual(await save(), s)
   assert.deepEqual(errors, [])
+  if (process.env.EARNED_SAVE) await p.context().storageState({ path: process.env.EARNED_SAVE })
   log('Passed', s)
 } catch (e) {
   log(e.message)

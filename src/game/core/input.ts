@@ -11,7 +11,7 @@ export class GameInput {
   keys = new Set<string>()
   pressed = new Set<string>()
   focus = false
-  assist?: { steer: number; sink: number }
+  assist?: import('../player/form').Guidance
   cancelFocus() {
     this.focus = false
     this.assist = undefined

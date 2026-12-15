@@ -71,6 +71,7 @@ function arena(t, id = 'human') {
   })
   return {
     world,
+    input,
     m,
     resources,
     body,
@@ -198,7 +199,7 @@ test('takeoff, climb, bank, glide, dive and speed limits', (t) => {
   a.tick(60)
   assert.equal(a.animation(), 'glide')
   assert(a.pos().y < height && a.m.speed >= flight.glideMin)
-  assert.equal(a.resources.stamina, left)
+  assert(Math.abs(a.resources.stamina - left - 1.2) < 1e-7)
   a.press('ControlLeft')
   a.press('KeyW')
   for (let i = 0; i < 58; i++) {
@@ -384,7 +385,8 @@ test('evasion and lunges respect terrain obstacles', async (t) => {
 })
 
 test('a timed dive hits once along a real Rapier flight path and keeps descending', async (t) => {
-  const { attacks, advance, begin, connects, impact, fighter } = await import('../src/game/combat/model.ts')
+  const { attacks, advance, begin, connects, impact, fighter } =
+    await import('../src/game/combat/model.ts')
   const a = arena(t, 'eagle')
   a.press('Space')
   a.tick(155)
@@ -392,8 +394,10 @@ test('a timed dive hits once along a real Rapier flight path and keeps descendin
   a.press('KeyW')
   a.press('KeyC')
   a.tick(57)
-  const start = a.pos(), target = { x: 0, y: start.y - 3, z: start.z - 6 }
-  const bird = fighter(), other = fighter()
+  const start = a.pos(),
+    target = { x: 0, y: start.y - 3, z: start.z - 6 }
+  const bird = fighter(),
+    other = fighter()
   assert(begin(bird, attacks.dive, a.resources))
   let damage = 0
   for (let i = 0; i < 32; i++) {
@@ -406,4 +410,120 @@ test('a timed dive hits once along a real Rapier flight path and keeps descendin
   assert.equal(a.m.flight, 'diving')
   assert(a.pos().y < start.y && a.pos().y > 0)
   assert.equal(a.shift.request('human'), 'air')
+})
+
+test('Eagle stamina totals, guided flight and extended cruise use a shared fraction', (t) => {
+  const a = arena(t, 'eagle')
+  a.press('Space')
+  a.tick(100)
+  a.release('Space')
+  const verify = (seconds, rate) => {
+    const before = a.resources.stamina * 2.5
+    a.tick(60 * seconds)
+    assert(Math.abs(before - a.resources.stamina * 2.5 - rate * seconds) < 1e-6)
+  }
+  verify(100, 0.8)
+  a.press('ShiftLeft')
+  verify(2, 1.5)
+  a.press('Space')
+  verify(2, 2)
+  a.release('ShiftLeft')
+  a.release('Space')
+  a.press('KeyG')
+  verify(2, -3)
+  a.input.assist = { speed: 8, vertical: 2, steer: 0, recovery: true }
+  verify(2, 0)
+  assert(!a.m.grounded)
+})
+
+test('Eagle and Human retain the same stamina fraction across repeated changes', (t) => {
+  const a = arena(t)
+  a.resources.stamina = 47.5
+  for (const target of ['eagle', 'human', 'eagle', 'human']) {
+    assert.equal(a.shift.request(target), undefined)
+    a.shift.step(1)
+    a.world.step()
+    a.shift.step(1.1)
+    assert.equal(a.player.form, target)
+    assert.equal(a.resources.stamina, 47.5)
+    a.m.grounded = true
+  }
+})
+
+test('homing steers around a new obstruction and recovers over real Rapier ground', async (t) => {
+  const { PerspectiveCamera } = await import('three')
+  const { createFocus } = await import('../src/game/combat/focus.ts')
+  const { fighter, advance, connects, impact, wildFighter } =
+    await import('../src/game/combat/model.ts')
+  const a = arena(t, 'eagle')
+  a.press('Space')
+  a.tick(115)
+  a.release('Space')
+  const initial = a.pos(),
+    height = a.m.altitude
+  const view = { x: 0, y: 0, z: initial.z - 26, yaw: 0 }
+  const target = { n: { kind: 'wolf' }, a: { yaw: Math.PI / 2, speed: 2 } }
+  const player = fighter(),
+    wolf = { ...wildFighter('wolf'), view }
+  const focus = createFocus(new Map([[target, wolf]]), player)
+  const camera = new PerspectiveCamera(36, 1, 0.1, 100)
+  camera.position.set(initial.x, initial.y + 2, initial.z + 4)
+  camera.lookAt(view.x, view.y, view.z)
+  const marker = { style: {}, firstElementChild: {} }
+  const hud = { querySelector: (s) => (s === '.prey' ? marker : {}) }
+  const input = a.input
+  input.cancelFocus = () => {
+    input.focus = false
+    input.assist = undefined
+  }
+  const clear = (from, to) => {
+    const ray = new R.Ray(
+      { ...from, y: from.y + 0.38 },
+      { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z },
+    )
+    return !a.world.castRay(ray, 1, true, R.QueryFilterFlags.ONLY_FIXED)
+  }
+  const tick = () => focus.tick(input, a.m, a.pos(), a.resources, true, clear)
+  input.pressed.add('Focus')
+  tick()
+  globalThis.document = { getElementById: () => hud }
+  globalThis.innerWidth = globalThis.innerHeight = 900
+  try {
+    focus.render(input, camera, a.pos(), a.m, clear)
+  } finally {
+    delete globalThis.document
+    delete globalThis.innerWidth
+    delete globalThis.innerHeight
+  }
+  tick()
+  assert.equal(focus.phase, 'Locked')
+  const stamina = a.resources.stamina
+  input.pressed.clear()
+  const obstacle = initial.z - 11
+  a.solid(0, 4, obstacle, 1, 5, 0.45)
+  let avoided = false,
+    hit = false
+  for (let i = 0; i < 900; i++) {
+    advance(player, 1 / 60)
+    if (!hit) {
+      target.a.yaw = i < 55 ? Math.PI / 2 : -Math.PI / 2
+      view.x -= (Math.sin(target.a.yaw) * 2) / 60
+    }
+    tick()
+    if (focus.phase === 'Normal') break
+    if (player.move && connects(player.move, a.pos(), a.m.facing, view, clear)) {
+      hit = impact(player, wolf, 'wolf') > 0
+    }
+    a.tick()
+    assert.equal(a.resources.stamina, stamina)
+    const p = a.pos()
+    if (Math.abs(p.z - obstacle) < 0.45) {
+      assert(Math.abs(p.x) > 1 || p.y > 9)
+      avoided = true
+    }
+    assert(p.y > 0)
+  }
+  assert(avoided && hit)
+  assert.equal(focus.phase, 'Normal')
+  assert(Math.abs(a.m.altitude - height / 2) < 0.25)
 })

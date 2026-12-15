@@ -1,5 +1,5 @@
-import { maximum } from '../resources/config'
-import { warning, type Vitals } from '../resources/model'
+import { maximum, eagleCapacity } from '../resources/config'
+import { eaglePoints, warning, type Vitals } from '../resources/model'
 import type { Motion } from './form'
 import { airborne } from './flight'
 
@@ -44,8 +44,10 @@ export function instruments(
       ' m AGL  ·  ' +
       Math.hypot(m.speed, m.vertical).toFixed(1) +
       ' m/s  ·  ' +
-      percent +
-      '% stamina' +
+      Math.ceil(eaglePoints(v)) +
+      '/' +
+      eagleCapacity +
+      ' stamina' +
       (m.canLand && airborne(m) && m.flight !== 'approach' ? '  ·  L land' : '')
     : [
         m.scent > 0

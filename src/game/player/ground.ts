@@ -107,7 +107,7 @@ export function createMovement(physics: Physics, surface: Surface, resources: Vi
     if (drain > 0) {
       exert(resources, drain * dt)
       if (resources.exhausted) m.vision = false
-    } else if (m.grounded) recover(resources, dt)
+    } else if (m.grounded) recover(resources, dt, form.id === 'eagle')
     const speed =
       (m.crouch ? 1.1 : sprinting ? form.sprint : form.speed) / Math.max(1, Math.hypot(x, z))
     const sin = Math.sin(yaw),

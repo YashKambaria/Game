@@ -114,7 +114,7 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 ## Phase 9B · Environmental adaptation
 
 - Keep resistance, efficiency and diet on registry definitions. Sample existing regional climate and canopy masks in `resources/exposure.ts`. Keep stress on persistent player vitals and simulation overrides behind Vite DEV.
-- Follow the [climate checks](docs/resources/README.md#checks) after changing thermal tuning. Preserve the comfortable starting valley, trial isolation and free gliding.
+- Follow the [climate checks](docs/resources/README.md#checks) after changing thermal tuning. Preserve the comfortable starting valley, trial isolation and Eagle glide recovery.
 
 ## Phase 9C · Food and checkpoints
 
@@ -140,3 +140,8 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Keep mouse edges on the gameplay canvas and route primary attacks through the keyboard combat path. Maintain menu, wheel and trial isolation.
 - Keep target selection and bounded guidance in `combat/focus.ts`. The flight motor owns movement and collision. Only the shared attack window and contact query may award damage. Run the [mouse and focus checks](docs/combat/README.md#verification) after changing these paths.
+
+## Phase 11B.2 · Eagle homing
+
+- Keep pursuit state in `combat/focus.ts` and authoritative movement in `player/flight.ts`. Preserve target identity, physical contact, sanctuary checks, recovery clearance and the one-time lock debit.
+- Store stamina as the shared 0–100 gauge. Convert Eagle points only at the resource boundary. Use the [earned-save browser route](docs/combat/README.md#verification) for hunting, with no relocation or unlock overrides.

@@ -29,7 +29,8 @@ for (const [key, move] of Object.entries(attacks)) {
       v = fullVitals()
     assert(begin(a, move, v))
     assert(!begin(a, move, v))
-    assert.equal(v.stamina, 100 - move.cost)
+    const spent = form === 'eagle' ? move.cost / 2.5 : move.cost
+    assert.equal(v.stamina, 100 - spent)
     assert.equal(impact(a, b, 'rabbit'), 0)
     advance(a, move.duration * 0.5)
     assert.equal(impact(a, b, 'rabbit'), move.damage)
@@ -38,7 +39,7 @@ for (const [key, move] of Object.entries(attacks)) {
     advance(a, move.duration * 0.51)
     assert(!begin(a, move, v))
     advance(a, move.cooldown)
-    assert(!begin(a, move, { ...v, stamina: move.cost - 1 }))
+    assert(!begin(a, move, { ...v, stamina: spent - 1 }))
     assert(begin(a, move, v))
     advance(a, move.duration * 0.85)
     assert.equal(impact(a, b, 'rabbit'), 0)
@@ -251,27 +252,64 @@ test('eagle reticle switches visible targets, fixes one identity and releases sa
     assert(!input.focus)
     v.stamina = 100
     lock()
+    assert.equal(focus.phase, 'Locked')
+    assert.equal(focus.altitude, 6)
+    assert.equal(v.stamina, 94)
     tick(false, false)
-    assert(!input.assist && !input.focus)
-    lock()
+    assert.equal(focus.phase, 'Homing')
+    assert(input.assist.vertical > 0)
     input.keys.add('KeyD')
-    tick()
-    assert(!input.focus)
-    input.keys.clear()
-    lock()
     residents.get(right).view.z = 101
     tick()
-    assert(!input.assist && !player.hit)
+    assert.equal(focus.locked, right)
+    assert(input.assist && !player.hit)
     residents.get(right).view.z = 80
-    lock()
+    residents.get(right).view.x = 96
+    for (let i = 0; i < 22; i++) tick()
+    assert(input.assist.steer > 0)
+    input.keys.clear()
     residents.delete(right)
+    tick()
+    assert.equal(focus.phase, 'Recovery')
     tick()
     assert(!input.focus && !input.assist)
     assert.equal(residents.get(left).hp, 26)
-    assert.equal(v.stamina, 100)
+    assert.equal(v.stamina, 94)
+    residents.set(right, { ...wildFighter('rabbit'), view: { x: 104, y: 0, z: 80, yaw: 0 } })
+    lock()
+    for (let i = 0; i < 181; i++) tick(false, false)
+    assert.equal(focus.phase, 'Recovery')
+    assert.equal(residents.get(right).hp, 26)
+    tick()
+    v.stamina = 6
+    lock()
+    assert.equal(v.stamina, 0)
+    tick()
+    assert.equal(focus.phase, 'Homing')
+    input.cancelFocus()
+    tick()
+    assert.equal(focus.phase, 'Normal')
+    assert.equal(v.stamina, 0)
   } finally {
     delete globalThis.document
     delete globalThis.innerWidth
     delete globalThis.innerHeight
+  }
+})
+
+test('homing contact defeats each ordinary species exactly once but never through cover', async () => {
+  const { homingStrike } = await import('../src/game/combat/model.ts')
+  for (const kind of ['wolf', 'eagle', 'rabbit']) {
+    const a = fighter(),
+      target = wildFighter(kind)
+    const p = { x: 0, y: 1, z: 0 },
+      q = { x: 0, y: 0, z: -0.8 }
+    assert(begin(a, homingStrike))
+    advance(a, 0.2)
+    assert(!connects(homingStrike, p, 0, q, () => false))
+    assert(!connects(homingStrike, p, 0, { ...q, z: -2 }, () => true))
+    assert(connects(homingStrike, p, 0, q, () => true))
+    assert.equal(impact(a, target, kind), target.hp)
+    assert.equal(impact(a, target, kind), 0)
   }
 })

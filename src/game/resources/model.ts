@@ -1,12 +1,22 @@
 import { thermal } from './exposure.ts'
 import { species, type Species } from '../creatures/registry.ts'
-import { costs, maximum, survival as cfg } from './config.ts'
+import { costs, eagleCapacity, maximum, survival as cfg } from './config.ts'
 
 export function fullVitals() {
   const { hp, stamina, satiety, hydration } = maximum
   return { hp, stamina, satiety, hydration, delay: 0, exhausted: false, heat: 0, cold: 0 }
 }
 export type Vitals = ReturnType<typeof fullVitals>
+// Persist one fraction on the original 0–100 scale. Exchange points only at the boundaries.
+export const eagleUnits = (points: number) => (points * maximum.stamina) / eagleCapacity
+export const eaglePoints = (v: Vitals) => (v.stamina * eagleCapacity) / maximum.stamina
+
+export function flightEnergy(v: Vitals, points: number) {
+  v.stamina = Math.min(maximum.stamina, Math.max(0, v.stamina - eagleUnits(points)))
+  if (!v.stamina) v.exhausted = true
+  if (v.stamina >= costs.resumeFraction * maximum.stamina) v.exhausted = false
+  if (points > 0) v.delay = Math.max(v.delay, v.exhausted ? costs.exhaustionDelay : costs.delay)
+}
 function shortage(v: Vitals) {
   return Math.max(
     0,
@@ -31,10 +41,14 @@ export function recoveryRate(v: Vitals) {
     (1 - thermal.recovery * Math.max(v.heat, v.cold))
   )
 }
-export function recover(v: Vitals, dt: number) {
+export function recover(v: Vitals, dt: number, eagle = false) {
   const time = Math.max(0, dt - v.delay)
   v.delay = Math.max(0, v.delay - dt)
-  if (!v.delay) v.stamina = Math.min(maximum.stamina, v.stamina + recoveryRate(v) * time)
+  if (!v.delay)
+    v.stamina = Math.min(
+      maximum.stamina,
+      v.stamina + (eagle ? eagleUnits(recoveryRate(v)) : recoveryRate(v)) * time,
+    )
   if (v.stamina >= costs.resumeFraction * maximum.stamina) v.exhausted = false
 }
 export function impact(v: Vitals, downSpeed: number) {

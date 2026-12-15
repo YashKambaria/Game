@@ -106,7 +106,7 @@ function Help() {
         ['Descend', 'Ctrl / C'],
         ['Dive', 'W + C'],
         ['Talons / dive strike', 'LMB / Z'],
-        ['Focus / dive lock', 'RMB × 2'],
+        ['Focus / home in', 'RMB × 2'],
         ['Accelerate', 'Shift'],
         ['Glide', 'G'],
         ['Land / perch', 'L'],

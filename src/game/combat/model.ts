@@ -1,6 +1,6 @@
 import type { Species } from '../creatures/registry.ts'
 import type { Kind, Position } from '../creatures/wildlifeAI.ts'
-import { exert, price, type Vitals } from '../resources/model.ts'
+import { eagleUnits, exert, price, type Vitals } from '../resources/model.ts'
 import { camps } from '../resources/forage.ts'
 import { courses, ring } from '../trials/course.ts'
 
@@ -109,6 +109,15 @@ export const attacks: Record<Species | 'lunge' | 'dive', Move> = {
     swept: true,
   },
 }
+// A homing pass holds the talons extended and requires closer contact than a manual dive.
+export const homingStrike: Move = {
+  ...attacks.dive,
+  name: 'Homing strike',
+  reach: 1.5,
+  below: 1.28,
+  width: 0.85,
+  cost: 0, // Charged at lock, including any subsequent passes.
+}
 export const defense = {
   human: { speed: 7, time: 0.25, cost: 10, cooldown: 1.2 },
   rabbit: { speed: 11, time: 0.29, cost: 7, cooldown: 0.95 },
@@ -210,8 +219,9 @@ export type Fighter = ReturnType<typeof fighter>
 export function begin(f: Fighter, move: Move, v?: Vitals) {
   if (f.cooldown > 0 || f.move || f.reaction > 0) return false
   if (v) {
-    if (v.exhausted || v.stamina < price(v, move.cost)) return false
-    exert(v, move.cost)
+    const cost = move === attacks.eagle || move === attacks.dive ? eagleUnits(move.cost) : move.cost
+    if (v.exhausted || v.stamina < price(v, cost)) return false
+    exert(v, cost)
   }
   f.elapsed = 0
   f.hit = false
@@ -235,6 +245,13 @@ export function impact(attacker: Fighter, defender: Fighter, form: Species) {
   defender.immune = rules.immunity
   defender.reaction = rules.reaction
   defender.move = undefined
+  if (
+    move === homingStrike &&
+    form !== 'human' &&
+    'hp' in defender &&
+    typeof defender.hp === 'number'
+  )
+    return defender.hp
   return Math.round(move.damage * (1 - resistance[form]))
 }
 

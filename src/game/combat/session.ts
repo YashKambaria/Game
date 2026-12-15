@@ -116,6 +116,7 @@ function createArena(surface: PlaySurface) {
     )
       player.move = undefined
     if (!stable || !m.grounded || safe || player.reaction) evading = 0
+    const previousPhase = focus.phase
     focus.tick(
       input,
       m,
@@ -124,7 +125,8 @@ function createArena(surface: PlaySurface) {
       form === 'eagle' && aerial && stable && !safe && !state.choosing,
       clear,
     )
-    if (stable && !state.choosing && (attack || escape)) {
+    if (previousPhase !== focus.phase && focus.phase === 'Locked') saveResources(state)
+    if (stable && !state.choosing && !input.assist && (attack || escape)) {
       if (safe) notify(m, 'Sanctuary · Combat disabled')
       else if (!m.grounded && !aerial) notify(m, 'Wait for stable footing')
       else if (player.cooldown || player.reaction) notify(m, 'Recovering')

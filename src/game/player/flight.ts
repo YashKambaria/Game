@@ -1,4 +1,11 @@
-import { price, exert, type Vitals } from '../resources/model.ts'
+import {
+  price,
+  eaglePoints,
+  eagleUnits,
+  flightEnergy,
+  exert,
+  type Vitals,
+} from '../resources/model.ts'
 import { STEP as dt } from '../../config/game.ts'
 import { clamp, ease } from '../../utils/math.ts'
 import { skin } from '../transformations/clearance.ts'
@@ -23,8 +30,6 @@ export function createFlight(
   resources: Vitals,
 ) {
   const { border, ceiling } = surface.flight ?? cfg
-  let guided = false,
-    pullUp = 0
   let speed = 0,
     turn = 0,
     glide = false,
@@ -81,7 +86,7 @@ export function createFlight(
     const p = c.translation()
     yawRotation.y = Math.sin(m.facing / 2)
     yawRotation.w = Math.cos(m.facing / 2)
-    if (resources.exhausted || resources.stamina < price(resources, costs.launch) + 2) {
+    if (resources.exhausted || eaglePoints(resources) < price(resources, costs.launch) + 2) {
       notify(m, 'Rest before takeoff')
       return false
     }
@@ -101,12 +106,11 @@ export function createFlight(
       notify(m, 'Find more room to spread your wings')
       return false
     }
-    exert(resources, costs.launch)
+    exert(resources, eagleUnits(costs.launch))
     speed = Math.min(2, m.speed)
     turn = 0
     glide = false
-    avoidTime = pullUp = 0
-    guided = false
+    avoidTime = 0
     m.canLand = false
     m.flight = 'takeoff'
     m.grounded = false
@@ -115,13 +119,9 @@ export function createFlight(
   }
   function step(body: RapierRigidBody, c: RapierCollider, input: MovementInput) {
     const { keys, pressed, assist } = input
-    if (guided && !assist) pullUp = 0.55
-    guided = !!assist
-    if (keys.size || pressed.has(bindings.land) || pressed.has(bindings.glide) || assist) pullUp = 0
-    pullUp = Math.max(0, pullUp - dt)
     const pos = body.translation()
     const center = c.translation()
-    const exhausted = resources.exhausted || resources.stamina <= 0
+    const exhausted = !assist && (resources.exhausted || resources.stamina <= 0)
     m.airTime += dt
     input.jumpBuffer = 0
     if (m.flight === 'takeoff' && m.airTime >= cfg.launchTime) m.flight = 'flapping'
@@ -129,10 +129,10 @@ export function createFlight(
     const descend = lower(keys),
       climb = keys.has('Space') && !exhausted
     const boost = sprint(keys) && !exhausted
-    if (pressed.has(bindings.glide) && !launching) glide = !glide
-    if (climb || boost) glide = false
+    if (!assist && pressed.has(bindings.glide) && !launching) glide = !glide
+    if (!assist && (climb || boost)) glide = false
     const wasLanding = m.flight === 'approach'
-    const request = pressed.has(bindings.land)
+    const request = !assist && pressed.has(bindings.land)
     // A brake gives the pilot time to line up. Sample availability at 10 Hz,
     // then check again every step throughout an actual descent.
     const probe = request || wasLanding || exhausted || Math.round(m.airTime / dt) % 6 === 0
@@ -145,16 +145,27 @@ export function createFlight(
       !!site &&
       ((exhausted && site.clearance < 2.8) || (wasLanding ? !request && !climb : request))
     const diving =
-      !landing && !launching && !exhausted && (!!assist || (descend && keys.has('KeyW')))
-    const coasting = (glide && !assist) || exhausted
+      !landing &&
+      !launching &&
+      !exhausted &&
+      (assist ? !assist.recovery : descend && keys.has('KeyW'))
+    const coasting = (glide && !assist && !diving) || exhausted
     if (!launching)
       m.flight = landing ? 'approach' : diving ? 'diving' : coasting ? 'gliding' : 'flapping'
-    const drain =
-      landing || coasting
-        ? costs.glide
-        : costs.flight + (boost ? costs.boost : 0) + (climb ? costs.climb : 0)
-    if (drain > 0) exert(resources, drain * dt)
-    else resources.delay = Math.max(0, resources.delay - dt)
+    // A locked hunt has already paid for the entire approach and recovery.
+    if (!assist) {
+      const rate = landing
+        ? 0
+        : coasting
+          ? -costs.glideRecovery
+          : climb
+            ? costs.climb
+            : boost
+              ? costs.boost
+              : costs.flight
+      flightEnergy(resources, rate * dt)
+      if (rate <= 0) resources.delay = Math.max(0, resources.delay - dt)
+    }
     // Turn through an arc. Gradually steer back toward the interior near the outer ridge.
     const radial = Math.hypot(pos.x, pos.z)
     const outward = -(Math.sin(m.facing) * pos.x + Math.cos(m.facing) * pos.z)
@@ -164,8 +175,8 @@ export function createFlight(
       steer = Math.sign(Math.sin(inward)) || 1
     }
     if (avoidTime > 0 && !steer && !landing) steer = avoidTurn
-    turn += (steer - turn) * ease(6, dt)
-    const yawStep = turn * cfg.turnRate * (landing ? 0.24 : 1) * dt
+    turn += (steer - turn) * ease(assist ? 12 : 6, dt)
+    const yawStep = turn * (assist ? 3.6 : cfg.turnRate) * (landing ? 0.24 : 1) * dt
     m.facing += yawStep
     input.yaw += yawStep
     if (launching) {
@@ -173,11 +184,12 @@ export function createFlight(
       input.yaw += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease(5, dt)
     }
     m.bank = turn * cfg.bank
-    const brake = keys.has('KeyS')
+    const brake = assist ? speed > assist.speed : keys.has('KeyS')
     let target = keys.has('KeyW') ? cfg.forward : cfg.cruise
     if (landing) target = 0
     else if (launching) target = Math.max(0, m.airTime - 0.2) * 12
-    else if (diving) target = assist ? cfg.forward : cfg.diveForward
+    else if (assist) target = assist.speed
+    else if (diving) target = cfg.diveForward
     else if (coasting) target = brake ? cfg.glideMin : cfg.glideCruise
     else if (brake) target = 2
     else if (boost) target = cfg.powered
@@ -194,8 +206,8 @@ export function createFlight(
     let wanted = coasting ? -sink : 0
     if (landing && site) wanted = -clamp(site.clearance * 2, 0.72, 7)
     else if (launching) wanted = m.airTime < 0.15 ? 0 : 6.6
-    else if (diving) wanted = -(assist?.sink ?? cfg.maxDescent)
-    else if (pullUp > 0 && !exhausted && !coasting) wanted = 4
+    else if (assist) wanted = assist.vertical
+    else if (diving) wanted = -cfg.maxDescent
     else if (descend) wanted = -5.8
     else if (climb) wanted = cfg.climb
     const verticalLimit = diving ? cfg.verticalAcceleration + cfg.gravity : cfg.verticalAcceleration
@@ -243,7 +255,6 @@ export function createFlight(
       body,
     )
     if (hit) {
-      if (assist) input.assist = undefined
       const f = clamp(hit.time_of_impact - 0.012, 0, 1)
       delta.x *= f
       delta.y *= f
