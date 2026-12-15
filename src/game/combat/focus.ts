@@ -23,6 +23,21 @@ const bearing = (p: Position, t: Position, m: Motion) =>
   heading(Math.atan2(p.x - t.x, p.z - t.z) - m.facing)
 const horizontal = (p: Position, t: Position) => Math.hypot(t.x - p.x, t.z - p.z)
 
+// Positive solution of |relativePosition + velocity * time| = speed * time.
+export function intercept(pos: Position, target: Position, velocity: Position, speed: number) {
+  const x = target.x - pos.x,
+    y = target.y - pos.y,
+    z = target.z - pos.z
+  const a = speed * speed - velocity.x ** 2 - velocity.y ** 2 - velocity.z ** 2
+  const b = x * velocity.x + y * velocity.y + z * velocity.z
+  const t = a > 0 ? Math.min(1.5, (b + Math.sqrt(b * b + a * (x * x + y * y + z * z))) / a) : 0
+  return {
+    x: target.x + velocity.x * t,
+    y: target.y + velocity.y * t,
+    z: target.z + velocity.z * t,
+  }
+}
+
 export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
   let candidate: Agent | undefined, locked: Agent | undefined
   let phase: Phase = 'Normal',
@@ -31,6 +46,7 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
     blocked = 0,
     detour = 0,
     side = 0
+  let diving = false
   const point = new Vector3(),
     eye = new Vector3()
 
@@ -91,11 +107,17 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
         return notify(m, 'Aim at visible wildlife')
       locked = candidate
       altitude = m.altitude
+      diving = pos.y - target.view.y > Math.max(2, horizontal(pos, target.view) * 0.24)
       elapsed = blocked = detour = side = 0
       phase = 'Locked'
       flightEnergy(v, costs.homing)
       player.hit = false
-      input.assist = { steer: 0, vertical: 0, speed: flight.cruise, recovery: false }
+      input.assist = {
+        steer: 0,
+        vertical: 0,
+        speed: diving ? flight.attackDive : flight.pursuit,
+        recovery: false,
+      }
       return
     }
     elapsed += STEP
@@ -112,8 +134,8 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
       input.assist = {
         recovery: true,
         steer: 0,
-        speed: 6,
-        vertical: clamp(gap * 3 + 0.35, 0, flight.climb),
+        speed: clamp(Math.hypot(m.speed, m.vertical), flight.pursuit, flight.attackDive),
+        vertical: clamp(gap * 4 + 0.35, 0, 25),
       }
       return
     }
@@ -129,65 +151,62 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
       player.reaction
     ) {
       recover(m, 'Hunt ended')
-      input.assist = { recovery: true, steer: 0, speed: 6, vertical: flight.climb }
+      input.assist = {
+        recovery: true,
+        steer: 0,
+        speed: clamp(Math.hypot(m.speed, m.vertical), flight.pursuit, flight.attackDive),
+        vertical: flight.climb,
+      }
       return
     }
-    const prey = locked.a
     const range = horizontal(pos, target)
     const height = pos.y - target.y
-    const lead = Math.min(0.52, range / Math.max(8, m.speed)) * prey.speed
-    const angle = bearing(
-      pos,
-      {
-        x: target.x - Math.sin(prey.yaw) * lead,
-        y: target.y,
-        z: target.z - Math.cos(prey.yaw) * lead,
-      },
-      m,
-    )
-    const aligned = Math.max(0, Math.cos(angle))
-    let steer = clamp(angle * 2.5, -1, 1)
-    let speed = clamp(range * 1.45, 6, 23) * aligned + 3 * (1 - aligned)
-    // Slow over steep approaches so the talons can reach the target before passing it.
-    if (height > 2) speed = Math.min(speed, Math.max(3, (range * 10) / height))
-    const sink = Math.sqrt(2 * flight.verticalAcceleration * Math.max(0, m.altitude - 0.6))
-    let vertical = clamp(
-      ((0.83 - height) * Math.max(7, m.speed)) / Math.max(2, range - 1),
-      -Math.min(sink, flight.maxDescent),
-      flight.climb,
-    )
+    if (height > Math.max(3, range * 0.3)) diving = true
+    const speed = diving ? flight.attackDive : flight.pursuit
+    const aim = intercept(pos, target, w.velocity, speed)
+    const angle = bearing(pos, aim, m)
+    let steer = clamp(angle * 2.4, -1, 1)
+    const y = aim.y + 0.62 - pos.y
+    const horizontalAim = horizontal(pos, aim)
+    let vertical = (speed * y) / Math.max(1, Math.hypot(horizontalAim, y))
+    // Start pitching as soon as possible on steep climbs or dives.
+    vertical = clamp(vertical * 1.09, -speed * 0.93, speed * 0.93)
 
     const visible = clear(pos, target)
     blocked = visible ? 0 : blocked + STEP
     if (blocked > 3) {
       recover(m, 'No safe approach')
-      input.assist = { recovery: true, steer: 0, speed: 6, vertical: flight.climb }
+      input.assist = {
+        recovery: true,
+        steer: 0,
+        speed: clamp(Math.hypot(m.speed, m.vertical), flight.pursuit, flight.attackDive),
+        vertical: flight.climb,
+      }
       return
     }
     // Probe the near path, not just the remote target. Hold the same side
     // through a short detour so nearby trees cannot flip the steering each tick.
     const ahead = (turn: number) => {
-      const d = Math.min(range, Math.max(2.2, m.speed * 0.44))
+      const d = Math.min(range, Math.max(2.2, m.speed * 0.24))
       return clear(pos, {
         x: pos.x - Math.sin(m.facing + turn) * d,
-        y: pos.y + Math.max(-0.35, vertical * 0.16),
+        y: pos.y + Math.max(-0.35, (vertical * d) / Math.max(m.speed, 12)),
         z: pos.z - Math.cos(m.facing + turn) * d,
       })
     }
     detour = Math.max(0, detour - STEP)
     if (!detour && range > 1.8 && !ahead(0)) {
       side = ahead(0.85) ? 1 : ahead(-0.85) ? -1 : 0
-      detour = 0.32
+      detour = 0.105
     }
     if (detour > 0) {
       steer = side
-      speed = 4
-      vertical = flight.climb
-    } else if (!visible) vertical = flight.climb
-    else if (aligned < 0.4) vertical = Math.max(vertical, m.altitude < 2 ? 3 : 0)
+      vertical = 20
+    } else if (!visible) vertical = 18
+    else if (Math.cos(angle) < 0.4) vertical = Math.max(vertical, m.altitude < 2 ? 3 : 0)
     input.assist = { steer, speed, vertical, recovery: false }
 
-    const close = visible && !detour && range < 2.4 + m.speed * 0.2 && Math.abs(height) < 3.6
+    const close = visible && !detour && Math.hypot(range, height) < 2.4 + speed * 0.115
     if (phase === 'Strike' && !close) {
       releaseStrike()
       phase = 'Homing'
@@ -200,11 +219,19 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
     }
     if (phase === 'Strike') player.elapsed = Math.min(player.elapsed, homingStrike.duration * 0.52)
   }
-  function render(input: GameInput, camera: Camera, pos: Position, m: Motion, clear: Clear) {
+  function render(
+    input: GameInput,
+    camera: Camera,
+    pos: Position,
+    m: Motion,
+    clear: Clear,
+    reduced = false,
+  ) {
     if (!input.focus) return
     const hud = document.getElementById('eagle-focus')
     if (!hud) return
     hud.hidden = false
+    hud.classList.toggle('rush', !reduced && !!input.assist && Math.hypot(m.speed, m.vertical) > 32)
     const marker = hud.querySelector<HTMLElement>('.prey')!
     const hint = hud.querySelector('strong')!
     camera.updateMatrixWorld()
@@ -222,14 +249,7 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
           height: pos.y - at.y,
           forward: Math.cos(bearing(pos, at, m)),
         }
-        if (
-          !locked &&
-          (g.range < 3 ||
-            g.forward < 0.55 ||
-            g.height < 0.7 ||
-            g.height > g.range + 2 ||
-            sanctuary(at))
-        )
+        if (!locked && (Math.hypot(g.range, g.height) < 2 || g.forward < 0.55 || sanctuary(at)))
           continue
         point.set(at.x, at.y + 0.35, at.z).project(camera)
         if (locked && (!clear(eye, at) || Math.abs(point.x) > 1 || Math.abs(point.y) > 1)) continue

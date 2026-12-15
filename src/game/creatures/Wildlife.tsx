@@ -96,6 +96,14 @@ function Resident({
     obj.quaternion.slerp(t.target, 1 - Math.exp(-dt * 12))
     if (w) {
       t.forward.set(0, 0, -1).applyQuaternion(obj.quaternion)
+      if (w.view && dt > 0) {
+        const v = w.velocity
+        const alpha = 1 - Math.exp(-dt * 22)
+        for (const k of ['x', 'y', 'z'] as const) {
+          const rate = (obj.position[k] - w.view[k]) / dt
+          v[k] += ((Math.abs(rate) < 22 ? rate : 0) - v[k]) * alpha
+        }
+      }
       w.view ??= { x: 0, y: 0, z: 0, yaw: 0 }
       Object.assign(w.view, obj.position)
       w.view.yaw = Math.atan2(-t.forward.x, -t.forward.z)
@@ -112,7 +120,7 @@ function Resident({
       animator.update(t.animation)
       t.animation = 0
     }
-  })
+  }, -1) // Publish the current pose before the player projects target brackets.
   return (
     <group ref={group} visible={false}>
       <primitive object={root} />

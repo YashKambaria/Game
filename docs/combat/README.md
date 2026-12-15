@@ -18,12 +18,12 @@ Face a nearby animal and left-click or press **Z**. Shift works with either inpu
 - Wolves and eagles threaten prey, challenge rivals and retaliate for six seconds after a hit. Rabbits retreat. Wildlife warns for 0.48 s and checks reach again during execution. Successful sequences add 2.6 s of recovery to the base cooldown and 1.2 s of disengagement before another warning. Wild eagles engage at close range on existing circuits. Predators also attack sensed prey with a 0.14 s warning. Both participants must be outside protected areas.
 - Camps, checkpoint pads, the shrine, trial starts and gate centres are protected. Borrowed trial attempts suppress all combat. Human, Rabbit, Wolf and Eagle share the player's saved HP, cooldown and immunity. Defeat uses the existing checkpoint path. Attacks do not grant progression.
 
-## Eagle homing · Phase 11B.2
+## Eagle homing · Phase 11B.3
 
-Right-click in flight and aim with the mouse. The gold brackets identify visible prey up to 55 m ahead and below. A second right click records the animal and current terrain clearance. It spends 15 stamina once, including recovery. Escape cancels without a refund. Left click and Z retain the manual strike outside automatic flight.
+Right-click in flight and aim with the mouse. The gold brackets identify visible prey up to 55 m ahead at any elevation. Focus hides the player rig and projects brackets from the current wildlife pose. A second right click records the animal and current terrain clearance. It spends 15 stamina once, including recovery. Escape cancels without a refund. Left click and Z retain the manual strike outside automatic flight.
 
 - **Focus → Locked** requires a live animal, sight from both the Eagle and camera, stamina and a ready attack. Camps and trials stay protected.
-- **Homing → Strike** follows the same animal through turns and brief loss of sight. The Eagle leads movement by up to 0.52 s, slows on steep approaches and samples paths around cover. The talon pose holds through the final pass. Only a clear, directional swept hit on the selected animal can defeat it. Ordinary wildlife drops the same food and materials as a manual defeat.
+- **Homing → Strike** follows the same animal through turns and brief loss of sight. The Eagle predicts interception from 3D velocity, targets 45 m/s in pursuit or 65 m/s in a dive, and probes terrain ahead. Short approaches and obstructions can limit speed. The talon pose holds through the final pass. Only a clear, directional swept hit on the selected animal can defeat it. Ordinary wildlife drops the same food and materials as a manual defeat.
 - **Recovery → Normal** returns to half the recorded altitude above local terrain with a 1.2 m safety floor. The existing ceiling, water clearance and collision sweeps take priority. Three seconds of continuous obstruction or twelve seconds of pursuit ends a failed approach. An inaccessible climb also times out. This is local obstacle avoidance and cannot plan a route through dense canopy or caves.
 
 ## Hunting
@@ -51,6 +51,8 @@ Run `npm test`, `npm run verify:creatures` and `npm run build`. Follow the [Play
 - `browser-dive-hunt.mjs` uses development launch positioning and timed flight inputs. The live fleeing Rabbit moved 0.69 m from attack input to contact and dropped meat while the Eagle was diving. This route depends on flight and wildlife timing.
 
 Run `browser-mouse.mjs` for all four forms, lunge, pointer capture and menu isolation. To reproduce the homing route, set `EARNED_SAVE` to a private absolute JSON path outside Git. Run `browser-trials.mjs` to earn and export an Eagle save, then `browser-focus.mjs` at the same origin. Repeat with `CANCEL_DIVE=1` to check Escape or `ENDURANCE=1` for a 30-second cruise after recovery. Both use ordinary game inputs with read-only development telemetry. A moving animal can change course between runs.
+
+Phase 11B.3 checks use the existing earned save with `browser-focus.mjs` for ground prey and `browser-air-hunt.mjs` for an airborne Eagle with automated aim. The long-dive Rapier test in `tests/movement.mjs` covers contact speed, recovery altitude and the return to normal stamina drain.
 
 Phase 11B.2 passed 135 automated tests and the production build. Chrome earned all three trials and 5,250 XP from a fresh save. Starting from camp with those unlocks, the Eagle locked at 3.72 m AGL, pursued a moving Rabbit, defeated it in one contact and left one meat drop. Recovery reached 1.86 m. The lock spent 15 stamina. Escape preserved a second target’s health. A 30.02 s cruise covered 360.19 m and spent 24.01 points. The physics tests cover 100 seconds of cruise, a reversing target and an obstacle introduced after lock. Contact tests cover all three wildlife species. The live hunt used a Rabbit.
 

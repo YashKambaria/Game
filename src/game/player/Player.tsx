@@ -308,7 +308,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
       form = species[id]
     const diff = m.facing - facing.current.rotation.y
     facing.current.rotation.y +=
-      Math.atan2(Math.sin(diff), Math.cos(diff)) * ease(profiles[form.category].turn, dt)
+      Math.atan2(Math.sin(diff), Math.cos(diff)) * ease(input.assist ? 42 : profiles[form.category].turn, dt)
     if (!striking(combat.player, rig.animator, dt)) animate(form, rig.animator, m, dt)
     facing.current.rotation.z = state.reduced ? 0 : recoil(combat.player)
     combat.hud(dt)
@@ -321,6 +321,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
       state.form === 'wolf',
     )
     const flying = airborne(m)
+    if (flying && input.assist && !state.reduced) facing.current.rotation.z += m.bank * 0.72
     facing.current.rotation.order = 'YXZ'
     facing.current.rotation.x +=
       ((flying ? Math.max(-0.18, Math.min(0.26, m.vertical * 0.035)) : 0) -
@@ -360,8 +361,10 @@ export function Player({ surface }: { surface: PlaySurface }) {
       m.vertical,
       state.reduced,
     )
-    combat.focus.render(input,camera,position,m,combat.clear)
-    for (const [key, instance] of rigs) instance.root.visible = key === id && distance > 0.73
+    combat.focus.render(input, camera, position, m, combat.clear, state.reduced)
+    const aiming = id === 'eagle' && input.focus && !input.assist
+    for (const [key, instance] of rigs)
+      instance.root.visible = key === id && !aiming && distance > (input.assist ? 1.4 : 0.73)
     const h = rig.stats.dimensions.y
     const envelope = shifting
       ? Math.max(

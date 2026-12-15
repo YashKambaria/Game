@@ -30,6 +30,7 @@ export function createFlight(
   resources: Vitals,
 ) {
   const { border, ceiling } = surface.flight ?? cfg
+  let carry = 0
   let speed = 0,
     turn = 0,
     glide = false,
@@ -107,6 +108,7 @@ export function createFlight(
       return false
     }
     exert(resources, eagleUnits(costs.launch))
+    carry = 0
     speed = Math.min(2, m.speed)
     turn = 0
     glide = false
@@ -175,13 +177,17 @@ export function createFlight(
       steer = Math.sign(Math.sin(inward)) || 1
     }
     if (avoidTime > 0 && !steer && !landing) steer = avoidTurn
-    turn += (steer - turn) * ease(assist ? 12 : 6, dt)
-    const yawStep = turn * (assist ? 3.6 : cfg.turnRate) * (landing ? 0.24 : 1) * dt
+    turn += (steer - turn) * ease(assist ? 34 : 6, dt)
+    const yawStep = turn * (assist ? 8 : cfg.turnRate) * (landing ? 0.24 : 1) * dt
     m.facing += yawStep
     input.yaw += yawStep
-    if (launching) {
+    if (assist) {
+      const pitch = clamp(-Math.atan2(assist.vertical, Math.max(1, speed)) - 0.12, -1.1, 0.93)
+      input.pitch += (pitch - input.pitch) * ease(6, dt)
+    }
+    if (launching || assist) {
       const diff = m.facing - input.yaw
-      input.yaw += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease(5, dt)
+      input.yaw += Math.atan2(Math.sin(diff), Math.cos(diff)) * ease(assist ? 9 : 5, dt)
     }
     m.bank = turn * cfg.bank
     const brake = assist ? speed > assist.speed : keys.has('KeyS')
@@ -195,11 +201,15 @@ export function createFlight(
     else if (boost) target = cfg.powered
     // Thrust offsets quadratic drag at cruise. A dive trades height for speed.
     const thrust = diving ? cfg.diveAcceleration : cfg.acceleration
-    const rate = landing
-      ? Math.max(15, speed * 9)
-      : speed > target
-        ? (brake ? 21 : 6) + cfg.drag * speed * speed
-        : Math.max(1, thrust - cfg.drag * speed * speed)
+    const rate = assist
+      ? cfg.attackAcceleration
+      : carry > cfg.dive && !landing
+        ? 23
+        : landing
+          ? Math.max(15, speed * 9)
+          : speed > target
+            ? (brake ? 21 : 6) + cfg.drag * speed * speed
+            : Math.max(1, thrust - cfg.drag * speed * speed)
     speed = approach(speed, target, rate)
     const lift = cfg.gravity * clamp(speed / cfg.glideMin, 0, 1)
     const sink = cfg.sink + (cfg.gravity - lift) * 0.5
@@ -210,11 +220,34 @@ export function createFlight(
     else if (diving) wanted = -cfg.maxDescent
     else if (descend) wanted = -5.8
     else if (climb) wanted = cfg.climb
-    const verticalLimit = diving ? cfg.verticalAcceleration + cfg.gravity : cfg.verticalAcceleration
+    if (assist) {
+      // Sample the near flight path, including the distance needed to arrest descent.
+      const look = Math.max(0.11, -m.vertical / cfg.attackLift + dt)
+      for (const t of [dt, look * 0.5, look]) {
+        const x = pos.x - Math.sin(m.facing) * speed * t,
+          z = pos.z - Math.cos(m.facing) * speed * t
+        const floor = Math.max(
+          surface.ground(x, z) + 0.38,
+          surface.water(x, z) + cfg.waterClearance,
+        )
+        const safe = (floor - pos.y) / t
+        wanted = Math.max(wanted, Math.min(safe, assist.speed * 0.85))
+      }
+    }
+    const verticalLimit = assist
+      ? cfg.attackLift
+      : diving
+        ? cfg.verticalAcceleration + cfg.gravity
+        : cfg.verticalAcceleration
     m.vertical = approach(m.vertical, wanted, verticalLimit)
     if (landing) m.vertical = Math.max(m.vertical, -Math.max(1, site!.clearance * 3))
     m.vertical = Math.min(m.vertical, Math.max(0, ceiling - pos.y) * 3)
-    const norm = Math.max(1, Math.hypot(speed, m.vertical) / cfg.dive)
+    carry = assist
+      ? Math.min(assist.speed, Math.hypot(speed, m.vertical))
+      : Math.max(0, carry - 23 * dt)
+    const limit = assist?.speed ?? Math.max(cfg.dive, carry)
+    if (assist) speed = Math.min(speed, Math.sqrt(Math.max(0, limit ** 2 - m.vertical ** 2)))
+    const norm = Math.max(1, Math.hypot(speed, m.vertical) / limit)
     delta.x = (-Math.sin(m.facing) * speed * dt) / norm
     delta.z = (-Math.cos(m.facing) * speed * dt) / norm
     delta.y = (m.vertical * dt) / norm

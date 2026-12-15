@@ -209,7 +209,7 @@ export class GameInput {
         return
       const scale = 0.00245 * state().sensitivity * (this.focus ? 0.62 : 1)
       this.yaw -= e.movementX * scale
-      this.pitch = clamp(this.pitch + e.movementY * scale, -0.52, 1.13)
+      this.pitch = clamp(this.pitch + e.movementY * scale, this.focus ? -1.5 : -0.52, 1.13)
     }
     const wheel = (e: WheelEvent) => {
       if (!state().paused && !state().choosing) {

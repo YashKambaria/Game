@@ -32,7 +32,7 @@ function arena(t, id = 'human') {
     R.ColliderDesc[shape.shape](...shape.args).setTranslation(0, species[id].centerHeight, 0),
     body,
   )
-  const input = { keys: new Set(), pressed: new Set(), jumpBuffer: 0, yaw: 0 }
+  const input = { keys: new Set(), pressed: new Set(), jumpBuffer: 0, pitch: 0, yaw: 0 }
   const press = (code) => {
     input.pressed.add(code)
     input.keys.add(code)
@@ -450,18 +450,24 @@ test('Eagle and Human retain the same stamina fraction across repeated changes',
   }
 })
 
-test('homing steers around a new obstruction and recovers over real Rapier ground', async (t) => {
+test('homing steers around a new obstruction and recovers over real Rapier ground', (t) =>
+  hunt(t, true))
+test('long dive holds 65 m/s through contact and climbs back to half altitude', (t) =>
+  hunt(t, false))
+
+async function hunt(t, obstructed) {
   const { PerspectiveCamera } = await import('three')
   const { createFocus } = await import('../src/game/combat/focus.ts')
   const { fighter, advance, connects, impact, wildFighter } =
     await import('../src/game/combat/model.ts')
   const a = arena(t, 'eagle')
   a.press('Space')
-  a.tick(115)
+  if (!obstructed) a.body.setTranslation({ x: 0, y: a.pos().y, z: 38 }, true)
+  a.tick(obstructed ? 115 : 165)
   a.release('Space')
   const initial = a.pos(),
     height = a.m.altitude
-  const view = { x: 0, y: 0, z: initial.z - 26, yaw: 0 }
+  const view = { x: 0, y: 0, z: initial.z - (obstructed ? 26 : 43), yaw: 0 }
   const target = { n: { kind: 'wolf' }, a: { yaw: Math.PI / 2, speed: 2 } }
   const player = fighter(),
     wolf = { ...wildFighter('wolf'), view }
@@ -470,7 +476,7 @@ test('homing steers around a new obstruction and recovers over real Rapier groun
   camera.position.set(initial.x, initial.y + 2, initial.z + 4)
   camera.lookAt(view.x, view.y, view.z)
   const marker = { style: {}, firstElementChild: {} }
-  const hud = { querySelector: (s) => (s === '.prey' ? marker : {}) }
+  const hud = { classList: { toggle() {} }, querySelector: (s) => (s === '.prey' ? marker : {}) }
   const input = a.input
   input.cancelFocus = () => {
     input.focus = false
@@ -500,30 +506,73 @@ test('homing steers around a new obstruction and recovers over real Rapier groun
   const stamina = a.resources.stamina
   input.pressed.clear()
   const obstacle = initial.z - 11
-  a.solid(0, 4, obstacle, 1, 5, 0.45)
+  if (obstructed) a.solid(0, 4, obstacle, 1, 5, 0.45)
+  let contact = 0,
+    recovery = 0
   let avoided = false,
     hit = false
   for (let i = 0; i < 900; i++) {
     advance(player, 1 / 60)
     if (!hit) {
       target.a.yaw = i < 55 ? Math.PI / 2 : -Math.PI / 2
-      view.x -= (Math.sin(target.a.yaw) * 2) / 60
+      wolf.velocity.x = -Math.sin(target.a.yaw) * 2
+      view.x += wolf.velocity.x / 60
     }
     tick()
     if (focus.phase === 'Normal') break
     if (player.move && connects(player.move, a.pos(), a.m.facing, view, clear)) {
       hit = impact(player, wolf, 'wolf') > 0
+      if (hit) contact = Math.hypot(a.m.speed, a.m.vertical)
     }
     a.tick()
     assert.equal(a.resources.stamina, stamina)
     const p = a.pos()
-    if (Math.abs(p.z - obstacle) < 0.45) {
+    if (focus.phase === 'Recovery' && !recovery) recovery = Math.hypot(a.m.speed, a.m.vertical)
+    if (obstructed && Math.abs(p.z - obstacle) < 0.45) {
       assert(Math.abs(p.x) > 1 || p.y > 9)
       avoided = true
     }
     assert(p.y > 0)
   }
-  assert(avoided && hit)
+  if (!obstructed) {
+    console.log({ height, contact, recovery, exitSpeed: a.m.speed, exitHeight: a.m.altitude })
+    assert(Math.abs(contact - 65) < 0.1 && recovery > 60 && a.m.speed > 55)
+    a.tick()
+    assert(Math.abs((stamina - a.resources.stamina) * 2.5 - 0.8 / 60) < 1e-6)
+  } else assert(avoided)
+  assert(hit)
   assert.equal(focus.phase, 'Normal')
   assert(Math.abs(a.m.altitude - height / 2) < 0.25)
+}
+
+test('Eagle pursuit and dive accelerate to their limits and carry speed out of recovery', (t) => {
+  const a = arena(t, 'eagle')
+  a.press('Space')
+  a.tick(160)
+  a.release('Space')
+  const before = a.resources.stamina
+  for (const speed of [45, 65]) {
+    a.input.assist = { speed, vertical: speed === 65 ? -18 : 0, steer: 0, recovery: false }
+    a.tick(16)
+    assert(Math.abs(Math.hypot(a.m.speed, a.m.vertical) - speed) < 0.1)
+  }
+  a.input.assist = { speed: a.m.speed, vertical: 9, steer: 0, recovery: true }
+  a.tick(8)
+  assert(a.m.speed > 58 && a.m.vertical > 0)
+  assert.equal(before, a.resources.stamina)
+  a.input.assist = undefined
+  a.tick()
+  assert(a.m.speed > 58)
+})
+
+test('3D intercept meets crossing prey above, level and below', async () => {
+  const { intercept } = await import('../src/game/combat/focus.ts')
+  for (const y of [-12, 0, 12]) {
+    const target = { x: 0, y, z: -30 },
+      velocity = { x: 7, y: 3, z: -1 }
+    const aim = intercept({ x: 0, y: 0, z: 0 }, target, velocity, 45)
+    const time = Math.hypot(aim.x, aim.y, aim.z) / 45
+    for (const k of ['x', 'y', 'z'])
+      assert(Math.abs(aim[k] - target[k] - velocity[k] * time) < 1e-6)
+  }
 })

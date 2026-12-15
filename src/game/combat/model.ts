@@ -289,6 +289,7 @@ export function wildFighter(kind: Kind, hp = health[kind]) {
     defeat: 0,
     prey: '',
     view: undefined as (Position & { yaw: number }) | undefined,
+    velocity: {x:0,y:0,z:0},
     prior: undefined as Position | undefined,
   }
 }

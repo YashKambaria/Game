@@ -210,7 +210,7 @@ test('eagle reticle switches visible targets, fixes one identity and releases sa
   const left = add(96),
     right = add(104)
   const marker = { style: {}, firstElementChild: {} }
-  const hud = { querySelector: (s) => (s === '.prey' ? marker : {}) }
+  const hud = { classList: { toggle() {} }, querySelector: (s) => (s === '.prey' ? marker : {}) }
   const player = fighter(),
     v = fullVitals()
   const focus = createFocus(residents, player)

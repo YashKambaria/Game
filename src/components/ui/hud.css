@@ -901,3 +901,19 @@ select {
   top: 64%;
 }
 #eagle-focus span { top: -24px; }
+#eagle-focus.rush::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(transparent 0deg 17deg, #fff8cc55 17.12deg, transparent 17.25deg 29deg);
+  mask-image: radial-gradient(ellipse, transparent 57%, black 110%);
+  animation: slipstream .48s linear infinite;
+}
+@keyframes slipstream {
+  from { transform: scale(.94); opacity: 0 }
+  40% { opacity: .65 }
+  to { transform: scale(1.14); opacity: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  #eagle-focus.rush::before { display: none }
+}

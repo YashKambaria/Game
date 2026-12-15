@@ -13,6 +13,7 @@ export interface MovementInput {
   keys: Set<string>
   pressed: Set<string>
   jumpBuffer: number
+  pitch: number
   yaw: number
 }
 export interface PlaySurface extends Surface {

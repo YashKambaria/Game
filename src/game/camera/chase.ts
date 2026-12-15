@@ -36,11 +36,15 @@ export function chaseCamera(
     ) {
       air += (Number(flying) - air) * ease(4, dt)
       if (camera instanceof T.PerspectiveCamera) {
-        const target = input.focus
+        const target = input.assist
           ? reduced
-            ? 46
-            : 36
-          : 52 + (reduced ? 0 : air * Math.min(5, speed * 0.22))
+            ? 52
+            : 54 + Math.min(14, speed * 0.22)
+          : input.focus
+            ? reduced
+              ? 46
+              : 36
+            : 52 + (reduced ? 0 : air * Math.min(5, speed * 0.22))
         if (Math.abs(target - camera.fov) > 0.002) {
           camera.fov += (target - camera.fov) * ease(4, dt)
           camera.updateProjectionMatrix()
@@ -48,8 +52,11 @@ export function chaseCamera(
       }
       yaw += (input.yaw - yaw) * ease(24, dt)
       const lift =
-        T.MathUtils.smoothstep(1.1 - offset[1], 0, 0.6) * 0.14 + air * (0.235 - vertical * 0.012)
-      pitch += (Math.min(1.13, input.pitch + lift) - pitch) * ease(24, dt)
+        T.MathUtils.smoothstep(1.1 - offset[1], 0, 0.6) * 0.14 +
+        air * (0.235 - T.MathUtils.clamp(vertical * 0.012, -0.25, 0.45))
+      pitch +=
+        (T.MathUtils.clamp(input.pitch + lift, input.focus ? -1.26 : -0.52, 1.13) - pitch) *
+        ease(24, dt)
       const y = feet.y + offset[1] + air * 0.21
       anchor.x = feet.x + offset[0] * Math.cos(yaw) + offset[2] * Math.sin(yaw)
       anchor.z = feet.z - offset[0] * Math.sin(yaw) + offset[2] * Math.cos(yaw)
@@ -64,7 +71,7 @@ export function chaseCamera(
       // Constrain immediately on the way in, ease back out when the orbit clears.
       const zoom = Math.max(
         1.85 + air * 2.1,
-        (input.zoom * zoomScale + air * 1.62) * (input.assist ? 0.65 : 1),
+        (input.zoom * zoomScale + air * 1.62) * (input.assist ? 1.12 : 1),
       )
       // Keep the sweep inside a small body's clearance when hugging a ledge.
       probe.radius = T.MathUtils.lerp(0.09, 0.205, T.MathUtils.smoothstep(offset[1], 0.55, 1.1))

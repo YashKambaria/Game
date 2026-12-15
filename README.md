@@ -24,11 +24,11 @@ Start with 100 energy. Shifts take 0.9 seconds, require stable ground and suffic
 
 [Transformation wheel](docs/shifting/wheel.jpg) · [Creature collection](docs/shifting/collection.jpg) · [Shift stages, architecture and test results](docs/shifting/README.md) · [Creature assets](docs/creatures/README.md)
 
-## Phase 11B.2 · Eagle homing and endurance
+## Phase 11B.3 · High-speed Eagle hunts
 
 Face wildlife and **left-click** or press **Z** to strike. Watch for the incoming attack warning. Human and Rabbit can evade with **X**, Wolf can lunge with **Shift + left click** or **Shift + Z**, and Eagle can strike during a dive. Camps, shrines and active trials are protected.
 
-As a flying Eagle, **right-click** to focus and aim at wildlife ahead and below. **Right-click again** when the golden brackets appear. The Eagle pursues that animal, strikes on contact and climbs back to half the height above terrain recorded at lock. **Escape** cancels. You can still dive and strike manually.
+As a flying Eagle, **right-click** to focus and aim at visible wildlife above, level with or below you. Your Eagle moves out of view while aiming. **Right-click again** when the golden brackets appear. The Eagle pursues at up to 45 m/s or dives at up to 65 m/s, strikes on contact and climbs back to half the height above terrain recorded at lock. **Escape** cancels. You can still dive and strike manually.
 
 Eagle stamina caps at **250**. Cruise costs 0.8/s, boost costs 1.5/s and climbing costs 2/s. Glide with **G** to recover 3/s. A lock costs **15** once, including pursuit and recovery. Shifting preserves your stamina percentage.
 
