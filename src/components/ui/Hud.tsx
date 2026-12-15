@@ -347,6 +347,7 @@ export function Hud({
   } = useGame()
   return (
     <div className="hud">
+      <small className="release-label">WildMorph v0.1 Alpha</small>
       <div className="vitals">
         <h1>
           <svg viewBox="0 0 48 54" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -417,7 +418,7 @@ export function Hud({
           <circle cx="12" cy="12" r="3.4" />
         </svg>
       </button>
-      {fps && <output id="fps" />}
+      {import.meta.env.DEV && fps && <output id="fps" />}
       <ExperienceGain key={total} />
       <div className="level">
         <div className="badge">

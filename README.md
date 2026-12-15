@@ -1,5 +1,7 @@
 # Primal Ascension
 
+**WildMorph v0.1 Alpha** · [Vercel deployment and release notes](docs/alpha.md)
+
 Start in Emerald Valley and explore the surrounding **Verdant Basin**. Follow forest scents as a wolf, squeeze through Amber Hollow as a rabbit or soar above the Silverflow as an eagle.
 
 | | |

@@ -917,3 +917,14 @@ select {
 @media (prefers-reduced-motion: reduce) {
   #eagle-focus.rush::before { display: none }
 }
+
+.release-label {
+  position: absolute;
+  right: var(--edge);
+  bottom: 4px;
+  color: #ffebbdcf;
+  font: 11px/1.2 Georgia, serif;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 3px #081b19;
+  pointer-events: none;
+}
