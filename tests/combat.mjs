@@ -191,3 +191,87 @@ test('defeat, harvest, migration and population recovery use one durable nest re
     if (item.material) assert.equal(recovered[item.material], item.count)
   }
 })
+
+test('eagle reticle switches visible targets, fixes one identity and releases safely', async () => {
+  const { PerspectiveCamera } = await import('three')
+  const { createFocus } = await import('../src/game/combat/focus.ts')
+  const { newMotion } = await import('../src/game/player/form.ts')
+  const pos = { x: 100, y: 6, z: 100 }
+  const m = { ...newMotion(), flight: 'flapping', altitude: 6, speed: 14 }
+  const camera = new PerspectiveCamera(36, 1, 0.1, 100)
+  camera.position.set(100, 7, 104)
+  const residents = new Map()
+  const add = (x) => {
+    const a = { a: { yaw: 0, speed: 0 }, n: { kind: 'rabbit' } }
+    residents.set(a, { ...wildFighter('rabbit'), view: { x, y: 0, z: 80, yaw: 0 } })
+    return a
+  }
+  const left = add(96),
+    right = add(104)
+  const marker = { style: {}, firstElementChild: {} }
+  const hud = { querySelector: (s) => (s === '.prey' ? marker : {}) }
+  const player = fighter(),
+    v = fullVitals()
+  const focus = createFocus(residents, player)
+  const input = {
+    keys: new Set(),
+    pressed: new Set(),
+    cancelFocus() {
+      this.focus = false
+      this.assist = undefined
+    },
+  }
+  const tick = (click = false, clear = true) => {
+    input.pressed.clear()
+    if (click) input.pressed.add('Focus')
+    focus.tick(input, m, pos, v, true, () => clear)
+  }
+  const aim = (x, visible = true) => {
+    camera.lookAt(x, 0.35, 80)
+    focus.render(input, camera, pos, m, () => visible)
+  }
+  const lock = () => {
+    tick(true)
+    aim(96)
+    assert(!marker.hidden && parseFloat(marker.style.left) > 49)
+    aim(104, false)
+    assert(marker.hidden)
+    aim(104)
+    tick(true)
+    assert.equal(focus.locked, right)
+    aim(96)
+    assert.equal(focus.locked, right)
+    assert(Math.abs(input.assist.steer) <= 1)
+  }
+  globalThis.document = { getElementById: () => hud }
+  globalThis.innerWidth = globalThis.innerHeight = 900
+  try {
+    v.stamina = 1
+    tick(true)
+    assert(!input.focus)
+    v.stamina = 100
+    lock()
+    tick(false, false)
+    assert(!input.assist && !input.focus)
+    lock()
+    input.keys.add('KeyD')
+    tick()
+    assert(!input.focus)
+    input.keys.clear()
+    lock()
+    residents.get(right).view.z = 101
+    tick()
+    assert(!input.assist && !player.hit)
+    residents.get(right).view.z = 80
+    lock()
+    residents.delete(right)
+    tick()
+    assert(!input.focus && !input.assist)
+    assert.equal(residents.get(left).hp, 26)
+    assert.equal(v.stamina, 100)
+  } finally {
+    delete globalThis.document
+    delete globalThis.innerWidth
+    delete globalThis.innerHeight
+  }
+})

@@ -3,6 +3,7 @@ import type { CreatureDefinition, Species } from '../creatures/registry'
 
 export type Physics = Pick<RapierContext, 'world' | 'rapier'>
 export interface MovementInput {
+  assist?: { steer: number; sink: number }
   keys: Set<string>
   pressed: Set<string>
   jumpBuffer: number

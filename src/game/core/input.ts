@@ -10,7 +10,17 @@ import { useGame } from '../../stores/game'
 export class GameInput {
   keys = new Set<string>()
   pressed = new Set<string>()
+  focus = false
+  assist?: { steer: number; sink: number }
+  cancelFocus() {
+    this.focus = false
+    this.assist = undefined
+    this.pressed.delete('Focus')
+    const hud = document.getElementById('eagle-focus')
+    if (hud) hud.hidden = true
+  }
   clear() {
+    this.cancelFocus()
     this.keys.clear()
     this.pressed.clear()
     this.jumpBuffer = 0
@@ -38,6 +48,11 @@ export class GameInput {
       if (document.pointerLockElement === canvas) document.exitPointerLock()
     }
     const keydown = (e: KeyboardEvent) => {
+      if ((this.focus || this.pressed.has('Focus')) && e.code === 'Escape') {
+        e.preventDefault()
+        this.cancelFocus()
+        return
+      }
       if (state().collectionOpen) {
         if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) {
           e.preventDefault()
@@ -189,10 +204,10 @@ export class GameInput {
       if (
         state().paused ||
         state().choosing ||
-        (!dragging && document.pointerLockElement !== canvas)
+        (!dragging && !this.focus && document.pointerLockElement !== canvas)
       )
         return
-      const scale = 0.00245 * state().sensitivity
+      const scale = 0.00245 * state().sensitivity * (this.focus ? 0.62 : 1)
       this.yaw -= e.movementX * scale
       this.pitch = clamp(this.pitch + e.movementY * scale, -0.52, 1.13)
     }
@@ -203,7 +218,19 @@ export class GameInput {
       }
     }
     const down = (e: MouseEvent) => {
-      if (e.button === 0) dragging = true
+      if (state().paused || state().choosing || e.altKey || e.metaKey) return
+      if (e.button === 0) {
+        dragging = true
+        this.pressed.add('KeyZ')
+        if (e.shiftKey) this.pressed.add('Lunge')
+      } else if (e.button === 2 && state().form === 'eagle') {
+        e.preventDefault()
+        this.pressed.add('Focus')
+        lock()
+      }
+    }
+    const contextMenu = (e: MouseEvent) => {
+      if (!state().paused) e.preventDefault()
     }
     const up = () => {
       dragging = false
@@ -213,7 +240,10 @@ export class GameInput {
         canvas.requestPointerLock?.()?.catch(() => {})
     }
     const lockchange = () => {
-      if (!document.pointerLockElement && !state().paused) pause()
+      if (!document.pointerLockElement && !state().paused) {
+        if (this.focus || this.pressed.has('Focus')) reset()
+        else pause()
+      }
     }
     const unsubscribe = useGame.subscribe((next, prev) => {
       if ((next.paused && !prev.paused) || (next.choosing && !prev.choosing)) {
@@ -234,6 +264,7 @@ export class GameInput {
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
     document.addEventListener('pointerlockchange', lockchange)
+    canvas.addEventListener('contextmenu', contextMenu)
     canvas.addEventListener('mousedown', down)
     canvas.addEventListener('click', lock)
     canvas.addEventListener('wheel', wheel, { passive: false })
@@ -245,6 +276,7 @@ export class GameInput {
       window.removeEventListener('mousemove', move)
       window.removeEventListener('mouseup', up)
       document.removeEventListener('pointerlockchange', lockchange)
+      canvas.removeEventListener('contextmenu', contextMenu)
       canvas.removeEventListener('mousedown', down)
       canvas.removeEventListener('click', lock)
       canvas.removeEventListener('wheel', wheel)

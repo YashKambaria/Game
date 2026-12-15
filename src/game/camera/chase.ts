@@ -36,7 +36,11 @@ export function chaseCamera(
     ) {
       air += (Number(flying) - air) * ease(4, dt)
       if (camera instanceof T.PerspectiveCamera) {
-        const target = 52 + (reduced ? 0 : air * Math.min(5, speed * 0.22))
+        const target = input.focus
+          ? reduced
+            ? 46
+            : 36
+          : 52 + (reduced ? 0 : air * Math.min(5, speed * 0.22))
         if (Math.abs(target - camera.fov) > 0.002) {
           camera.fov += (target - camera.fov) * ease(4, dt)
           camera.updateProjectionMatrix()
@@ -58,7 +62,10 @@ export function chaseCamera(
       )
       // A swept sphere protects the near plane as well as the camera center.
       // Constrain immediately on the way in, ease back out when the orbit clears.
-      const zoom = Math.max(1.85 + air * 2.1, input.zoom * zoomScale + air * 1.62)
+      const zoom = Math.max(
+        1.85 + air * 2.1,
+        (input.zoom * zoomScale + air * 1.62) * (input.assist ? 0.65 : 1),
+      )
       // Keep the sweep inside a small body's clearance when hugging a ledge.
       probe.radius = T.MathUtils.lerp(0.09, 0.205, T.MathUtils.smoothstep(offset[1], 0.55, 1.1))
       const reach = Math.max(zoom, distance)

@@ -357,6 +357,7 @@ export function Player({ surface }: { surface: PlaySurface }) {
       m.vertical,
       state.reduced,
     )
+    combat.focus.render(input,camera,position,m,combat.clear)
     for (const [key, instance] of rigs) instance.root.visible = key === id && distance > 0.73
     const h = rig.stats.dimensions.y
     const envelope = shifting

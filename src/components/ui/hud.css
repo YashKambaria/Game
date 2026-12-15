@@ -856,3 +856,48 @@ select {
   border-color: #ffa680;
   background: #592c24ed;
 }
+
+#eagle-focus {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #fff0bd;
+  font: 600 14px system-ui;
+  text-shadow: 0 1px 4px #091a15;
+}
+#eagle-focus .aim-dot, #eagle-focus .prey, #eagle-focus strong, #eagle-focus span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+#eagle-focus .aim-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, ivory 2px, transparent 2.5px);
+  border: 1px solid ivory;
+  box-shadow: 0 0 5px #173630;
+}
+#eagle-focus .prey {
+  width: 54px;
+  height: 54px;
+  --gold-edge: linear-gradient(#ffda76 0 0);
+  background:
+    var(--gold-edge) left top, var(--gold-edge) left bottom,
+    var(--gold-edge) right top, var(--gold-edge) right bottom,
+    var(--gold-edge) left top, var(--gold-edge) left bottom,
+    var(--gold-edge) right top, var(--gold-edge) right bottom;
+  background-size: 14px 3px,14px 3px,14px 3px,14px 3px,3px 14px,3px 14px,3px 14px,3px 14px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 1px 2px #342805);
+}
+#eagle-focus strong, #eagle-focus span {
+  background: #0b2825e6;
+  padding: 5px 12px;
+  border: 1px solid #e2bd71;
+  border-radius: 16px;
+  top: 64%;
+}
+#eagle-focus span { top: -24px; }

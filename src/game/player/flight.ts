@@ -23,6 +23,8 @@ export function createFlight(
   resources: Vitals,
 ) {
   const { border, ceiling } = surface.flight ?? cfg
+  let guided = false,
+    pullUp = 0
   let speed = 0,
     turn = 0,
     glide = false,
@@ -103,7 +105,8 @@ export function createFlight(
     speed = Math.min(2, m.speed)
     turn = 0
     glide = false
-    avoidTime = 0
+    avoidTime = pullUp = 0
+    guided = false
     m.canLand = false
     m.flight = 'takeoff'
     m.grounded = false
@@ -111,7 +114,11 @@ export function createFlight(
     return true
   }
   function step(body: RapierRigidBody, c: RapierCollider, input: MovementInput) {
-    const { keys, pressed } = input
+    const { keys, pressed, assist } = input
+    if (guided && !assist) pullUp = 0.55
+    guided = !!assist
+    if (keys.size || pressed.has(bindings.land) || pressed.has(bindings.glide) || assist) pullUp = 0
+    pullUp = Math.max(0, pullUp - dt)
     const pos = body.translation()
     const center = c.translation()
     const exhausted = resources.exhausted || resources.stamina <= 0
@@ -137,8 +144,9 @@ export function createFlight(
       !launching &&
       !!site &&
       ((exhausted && site.clearance < 2.8) || (wasLanding ? !request && !climb : request))
-    const diving = !landing && !launching && !exhausted && descend && keys.has('KeyW')
-    const coasting = glide || exhausted
+    const diving =
+      !landing && !launching && !exhausted && (!!assist || (descend && keys.has('KeyW')))
+    const coasting = (glide && !assist) || exhausted
     if (!launching)
       m.flight = landing ? 'approach' : diving ? 'diving' : coasting ? 'gliding' : 'flapping'
     const drain =
@@ -150,7 +158,7 @@ export function createFlight(
     // Turn through an arc. Gradually steer back toward the interior near the outer ridge.
     const radial = Math.hypot(pos.x, pos.z)
     const outward = -(Math.sin(m.facing) * pos.x + Math.cos(m.facing) * pos.z)
-    let steer = Number(keys.has('KeyA')) - Number(keys.has('KeyD'))
+    let steer = assist?.steer ?? Number(keys.has('KeyA')) - Number(keys.has('KeyD'))
     if (radial > border - 10 && outward > 0 && !landing) {
       const inward = Math.atan2(pos.x, pos.z) - m.facing
       steer = Math.sign(Math.sin(inward)) || 1
@@ -169,7 +177,7 @@ export function createFlight(
     let target = keys.has('KeyW') ? cfg.forward : cfg.cruise
     if (landing) target = 0
     else if (launching) target = Math.max(0, m.airTime - 0.2) * 12
-    else if (diving) target = cfg.diveForward
+    else if (diving) target = assist ? cfg.forward : cfg.diveForward
     else if (coasting) target = brake ? cfg.glideMin : cfg.glideCruise
     else if (brake) target = 2
     else if (boost) target = cfg.powered
@@ -186,7 +194,8 @@ export function createFlight(
     let wanted = coasting ? -sink : 0
     if (landing && site) wanted = -clamp(site.clearance * 2, 0.72, 7)
     else if (launching) wanted = m.airTime < 0.15 ? 0 : 6.6
-    else if (diving) wanted = -cfg.maxDescent
+    else if (diving) wanted = -(assist?.sink ?? cfg.maxDescent)
+    else if (pullUp > 0 && !exhausted && !coasting) wanted = 4
     else if (descend) wanted = -5.8
     else if (climb) wanted = cfg.climb
     const verticalLimit = diving ? cfg.verticalAcceleration + cfg.gravity : cfg.verticalAcceleration
@@ -234,6 +243,7 @@ export function createFlight(
       body,
     )
     if (hit) {
+      if (assist) input.assist = undefined
       const f = clamp(hit.time_of_impact - 0.012, 0, 1)
       delta.x *= f
       delta.y *= f

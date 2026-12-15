@@ -81,20 +81,20 @@ function Help() {
         ['Move', 'W', 'A', 'S', 'D'],
         ['Sprint', 'Shift'],
         ['Jump', 'Space'],
-        ['Strike / evade', 'Z', 'X'],
+        ['Strike / evade', 'LMB / Z', 'X'],
       ],
       rabbit: [
         ['Hop', 'WASD'],
         ['Sprint', 'Shift'],
         ['High jump', 'Space'],
         ['Crouch', 'Ctrl / C'],
-        ['Kick / escape', 'Z', 'X'],
+        ['Kick / escape', 'LMB / Z', 'X'],
       ],
       wolf: [
         ['Run', 'WASD'],
         ['Sprint', 'Shift'],
         ['Leap', 'Space'],
-        ['Bite / lunge', 'Z', 'Shift + Z'],
+        ['Bite / lunge', 'LMB / Z', '+ Shift'],
         ['Scent', 'E'],
         ['Howl', 'R'],
         ['Night vision', 'N'],
@@ -105,7 +105,8 @@ function Help() {
         ['Take off / rise', 'Space'],
         ['Descend', 'Ctrl / C'],
         ['Dive', 'W + C'],
-        ['Talons / dive strike', 'Z'],
+        ['Talons / dive strike', 'LMB / Z'],
+        ['Focus / dive lock', 'RMB × 2'],
         ['Accelerate', 'Shift'],
         ['Glide', 'G'],
         ['Land / perch', 'L'],
@@ -380,6 +381,11 @@ export function Hud({
         <span id="needs-status" role="status" />
       </div>
       <Compass />
+      <div id="eagle-focus" hidden>
+        <div className="aim-dot" />
+        <div className="prey" hidden><span /></div>
+        <strong />
+      </div>
       <div id="hurt" aria-hidden />
       <section id="encounter" className="glass" hidden>
         <strong />

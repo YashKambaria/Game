@@ -1,3 +1,5 @@
+import { createFocus } from './focus'
+import type { GameInput } from '../core/input'
 import { remember } from '../resources/hunt'
 import { STEP } from '../../config/game'
 import { useGame } from '../../stores/game'
@@ -6,7 +8,7 @@ import { species } from '../creatures/registry'
 import { relations } from '../creatures/ecosystem'
 import { distance, type Agent, type Position } from '../creatures/wildlifeAI'
 import type { Animator } from '../creatures/animation'
-import { notify, type Motion, type MovementInput, type PlaySurface } from '../player/form'
+import { notify, type Motion, type PlaySurface } from '../player/form'
 import { sprint } from '../player/tuning'
 import { exert, price } from '../resources/model'
 import { saveResources } from '../resources/save'
@@ -49,6 +51,7 @@ function createArena(surface: PlaySurface) {
   const prior = { x: 0, y: 0, z: 0 }
   let sweeping = false
   const residents = new Map<Agent, Wild>()
+  const focus = createFocus(residents, player)
   let clear: Clear = () => false
   let target: Agent | undefined
   let timer = 0,
@@ -88,7 +91,7 @@ function createArena(surface: PlaySurface) {
     target = undefined
     for (const [agent, w] of residents) engage(w, agent.n.kind, false, 0)
   }
-  function tick(m: Motion, pos: Position, input: MovementInput, stable: boolean, yaw: number) {
+  function tick(m: Motion, pos: Position, input: GameInput, stable: boolean, yaw: number) {
     const state = useGame.getState(),
       { form, resources: v } = state
     const ending = player.move
@@ -96,6 +99,7 @@ function createArena(surface: PlaySurface) {
     if (ending && !player.move && !player.hit) notify(m, ending.name + ' missed')
     m.drive = 0
     if (useTrial.getState().phase === 'running' || v.hp <= 0) {
+      focus.tick(input, m, pos, v, false, clear)
       reset(m)
       return
     }
@@ -112,6 +116,14 @@ function createArena(surface: PlaySurface) {
     )
       player.move = undefined
     if (!stable || !m.grounded || safe || player.reaction) evading = 0
+    focus.tick(
+      input,
+      m,
+      pos,
+      v,
+      form === 'eagle' && aerial && stable && !safe && !state.choosing,
+      clear,
+    )
     if (stable && !state.choosing && (attack || escape)) {
       if (safe) notify(m, 'Sanctuary · Combat disabled')
       else if (!m.grounded && !aerial) notify(m, 'Wait for stable footing')
@@ -142,7 +154,7 @@ function createArena(surface: PlaySurface) {
     } else if (player.move?.drive && player.elapsed < 0.32) m.drive = player.move.drive
 
     let closest = 6,
-      focus: Agent | undefined,
+      nearest: Agent | undefined,
       incoming: Agent | undefined,
       victim: Agent | undefined,
       reach = Infinity
@@ -169,7 +181,7 @@ function createArena(surface: PlaySurface) {
       const visible = valid && (d < closest || hostile) && clear(pos, view)
       if (d < closest && visible) {
         closest = d
-        focus = agent
+        nearest = agent
       }
       const threat = visible && hostile && d <= attacks[kind].reach
       // Commit to a single sensed target for the entire warning and strike.
@@ -215,7 +227,13 @@ function createArena(surface: PlaySurface) {
       if (!valid) continue
       if (!w.prey && (w.warning || w.move)) incoming = agent
       const sweep = move?.swept && sweeping && w.prior ? { from: prior, to: w.prior } : undefined
-      if (move && windowOpen && d < reach && connects(move, pos, yaw, view, clear, sweep)) {
+      if (
+        move &&
+        (!focus.locked || agent === focus.locked) &&
+        windowOpen &&
+        d < reach &&
+        connects(move, pos, yaw, view, clear, sweep)
+      ) {
         victim = agent
         reach = d
       }
@@ -249,7 +267,7 @@ function createArena(surface: PlaySurface) {
         )
       }
     }
-    target = incoming ?? victim ?? focus
+    target = incoming ?? victim ?? nearest
   }
   function hud(dt: number) {
     timer -= dt
@@ -284,10 +302,21 @@ function createArena(surface: PlaySurface) {
       : (player.move?.name ??
         (player.cooldown
           ? 'Recovery · ' + player.cooldown.toFixed(1) + ' s'
-          : 'Z · ' + attacks[state.form].name))
+          : 'LMB / Z · ' + attacks[state.form].name))
     if (label.textContent !== text) label.textContent = text
   }
-  return { player, residents, sync, tick, reset, hud }
+  return {
+    player,
+    residents,
+    sync,
+    tick,
+    reset,
+    hud,
+    focus,
+    get clear() {
+      return clear
+    },
+  }
 }
 const arenas = new WeakMap<PlaySurface, ReturnType<typeof createArena>>()
 export function arena(surface: PlaySurface) {

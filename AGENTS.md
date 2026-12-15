@@ -135,3 +135,8 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Use the visible heading and shared contact test for player and wildlife. Sweep relative motion during active lunge and dive windows. Preserve fixed-geometry obstruction checks and sanctuaries.
 - Keep yields and recovery times in `resources/hunt.ts`. Save claims, material counts and vitals together. Preserve the stable nest record until respawn even after the last claim. Run both hunting checks in the combat guide.
+
+## Phase 11B.1 · Mouse combat and Eagle focus
+
+- Keep mouse edges on the gameplay canvas and route primary attacks through the keyboard combat path. Maintain menu, wheel and trial isolation.
+- Keep target selection and bounded guidance in `combat/focus.ts`. The flight motor owns movement and collision. Only the shared attack window and contact query may award damage. Run the [mouse and focus checks](docs/combat/README.md#verification) after changing these paths.

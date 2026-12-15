@@ -24,11 +24,13 @@ Start with 100 energy. Shifts take 0.9 seconds, require stable ground and suffic
 
 [Transformation wheel](docs/shifting/wheel.jpg) · [Creature collection](docs/shifting/collection.jpg) · [Shift stages, architecture and test results](docs/shifting/README.md) · [Creature assets](docs/creatures/README.md)
 
-## Phase 11B · Combat and hunting
+## Phase 11B.1 · Mouse combat and Eagle focus
 
-Face wildlife and press **Z** to strike. Watch for the incoming attack warning. Human and Rabbit can evade with **X**, Wolf can lunge with **Shift + Z**, and Eagle can strike during a dive. Camps, shrines and active trials are protected.
+Face wildlife and **left-click** or press **Z** to strike. Watch for the incoming attack warning. Human and Rabbit can evade with **X**, Wolf can lunge with **Shift + left click** or **Shift + Z**, and Eagle can strike during a dive. Camps, shrines and active trials are protected.
 
-Face your target with the creature itself. Follow the golden marker after a defeat and stand still nearby. **Y** eats meat as Wolf or Eagle. **I** gathers fur or feathers in any form. **P** shows material totals. [Controls, balance and verification](docs/combat/README.md)
+As a flying Eagle, release the flight keys and **right-click** to zoom. Aim at wildlife ahead and below. When golden brackets appear, **right-click again** to pursue. Escape or manual flight input cancels. The strike still needs physical contact.
+
+Follow the golden marker after a defeat and stand still nearby. **Y** eats meat as Wolf or Eagle. **I** gathers fur or feathers in any form. **P** shows material totals. [Controls, balance and verification](docs/combat/README.md)
 
 ## Phase 10 · Transformation wheel and collection
 
@@ -100,7 +102,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite, usually [localhost:5173](http://localhost:5173). Click the landscape to capture the pointer. You can move before capturing it.
+Open the local address printed by Vite, usually [localhost:5173](http://localhost:5173). Left-clicking the landscape requests pointer capture and attacks where permitted. You can move before capturing it.
 
 ## Beyond the valley · Phases 5.5C–D
 
@@ -142,8 +144,9 @@ Heights include hair and ears. Fetch times are individual Chrome Resource Timing
 | J / Escape | Open the quest journal / close it |
 | E | Read or interact at a quest prompt as Human |
 | Y / U | Eat compatible food / drink fresh water while stationary on the ground |
-| Z | Strike, kick, bite or use talons. Press during an Eagle dive for a stronger strike. |
-| X / Shift + Z | Human backstep or Rabbit escape / Wolf lunge |
+| Left click or Z | Strike, kick, bite or use talons. Press during an Eagle dive for a stronger strike. |
+| Right click | Focus in flight, then lock and dive on the highlighted animal. |
+| X / Shift + left click or Shift + Z | Human backstep or Rabbit escape / Wolf lunge |
 | K | Rest and set your checkpoint near a camp |
 | E / R / N | Wolf scent trails / howl / toggle night vision |
 | X / G / L | Eagle wing stretch on land / toggle glide / land or perch above a clear surface |
@@ -153,7 +156,7 @@ Heights include hair and ears. Fetch times are individual Chrome Resource Timing
 | M | Open or close the world map. Escape also closes it. |
 | Mouse | Rotate after clicking the landscape. Drag if pointer lock is unavailable. |
 | Mouse wheel | Zoom in or out |
-| Escape | Release the pointer and pause. Press again to return or click Resume to recapture the pointer. |
+| Escape | Cancel Eagle focus first. Otherwise release the pointer and pause. Press again to return or click Resume to recapture the pointer. |
 | H | Hide or show the controls guide |
 | F | Toggle the FPS counter in development |
 | B | Toggle chunk boundaries and streaming diagnostics in development |
