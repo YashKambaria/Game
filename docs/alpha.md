@@ -2,7 +2,7 @@
 
 ## Vercel Git deployment
 
-Import `YashKambaria/Game` with the repository root (`.`) as the project root. Set the production branch to `codex/alpha-v0.1` and select Node.js 24.x in the project settings. Keep this branch stable between approved releases.
+Import `YashKambaria/Game` with the repository root (`.`) as the project root. Set the production branch to `alpha-v0.1` and select Node.js 24.x in the project settings. Keep this branch stable between approved releases.
 
 | Setting | Value |
 | --- | --- |
