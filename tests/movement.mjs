@@ -563,7 +563,7 @@ async function hunt(t, obstructed, dodge = false, recoveryWall = false) {
     assert(a.m.speed < 5)
     a.tick(100)
     assert.equal(a.resources.hp, 100 - flight.impact.maxDamage)
-    assert(a.m.speed > 5 && !a.m.impactTime)
+    assert(a.m.grounded && !a.m.impactTime)
     return
   }
   if (dodge) {
@@ -655,7 +655,7 @@ test('Eagle impact at low speed against rock spares health', (t) => {
   assert.equal(a.resources.hp, 100)
 })
 
-test('Eagle impact glances along a rock face without losing tangential speed', (t) => {
+test('Eagle impact glances along a rock face and brakes into a safe landing', (t) => {
   const a = flyingEagle(t)
   a.press('ShiftLeft')
   a.tick(50)
@@ -664,7 +664,14 @@ test('Eagle impact glances along a rock face without losing tangential speed', (
   face.setRotation({ x: 0, y: Math.sin(0.105), z: 0, w: Math.cos(0.105) })
   a.world.step()
   a.tick(35)
-  assert(a.pos().x < -0.5 && a.m.speed > 16)
+  assert(a.pos().x < -0.2 && a.m.flight === 'approach' && a.m.speed < 5)
+  const poses = new Set()
+  for (let i = 0; i < 220; i++) {
+    a.tick()
+    poses.add(a.animation())
+  }
+  assert(poses.has('glide') && poses.has('flap') && poses.has('land'))
+  assert(a.m.grounded)
   assert.equal(a.resources.hp, 100)
 })
 
@@ -681,10 +688,11 @@ test('Eagle impact on terrain arrests a dive without repeated damage or bounce',
     assert(a.pos().y >= 0 && a.pos().y < 0.1)
     assert.equal(a.resources.hp, hp)
   }
-  assert(a.m.speed > 8, 'ground contact must retain forward sliding')
+  assert(a.m.grounded && a.m.flight === 'grounded')
+  a.release('KeyW')
   a.release('KeyC')
   a.press('Space')
-  a.tick(45)
+  a.tick(75)
   assert(a.pos().y > 3)
 })
 
@@ -698,7 +706,7 @@ test('Eagle impact at pursuit speed interrupts guidance and scales damage', (t) 
   a.tick(6)
   assert.equal(a.resources.hp, 68)
   assert(!a.input.assist && a.m.impactTime > 0 && a.m.speed < 1)
-  assert.equal(a.m.flight, 'flapping')
+  assert.equal(a.m.flight, 'approach')
 })
 
 test('Eagle impact slide into a second rock face stays inside both sweeps', (t) => {
@@ -710,7 +718,81 @@ test('Eagle impact slide into a second rock face stays inside both sweeps', (t) 
   for (let i = 0; i < 90; i++) {
     a.tick()
     assert(a.pos().z > p.z - 5.8)
-    assert(Math.abs(a.pos().y - p.y) < 0.1)
+    assert(a.pos().y <= p.y + 0.1)
   }
-  assert(a.resources.hp < 100 && a.resources.hp >= 96)
+  assert(a.resources.hp >= 96 && a.m.flight === 'approach')
+  a.tick(180)
+  assert(a.m.grounded)
+})
+
+function canopySeam(t) {
+  const a = flyingEagle(t)
+  const p = a.pos()
+  const faces = []
+  for (const x of [-2, 2]) faces.push(0, -2, 0, x, -2, 4, x, 2, 4, 0, -2, 0, x, 2, 4, 0, 2, 0)
+  a.world.createCollider(
+    R.ColliderDesc.trimesh(
+      new Float32Array(faces),
+      Uint32Array.from({ length: 12 }, (_, i) => i),
+    )
+      .setTranslation(0, a.collider.translation().y, p.z - 6)
+      .setCollisionGroups(0x00010005),
+  )
+  a.world.step()
+  a.tick(40)
+  assert(a.pos().z < p.z - 5 && a.m.speed < 0.5)
+  return a
+}
+
+test('Eagle lands beneath the seam between two touching tree crowns', (t) => {
+  const a = canopySeam(t)
+  const p = a.pos()
+  const hp = a.resources.hp
+  a.tick(160)
+  a.tick(90)
+  assert(a.m.grounded && Math.abs(a.pos().z - p.z) < 1)
+  assert.equal(a.resources.hp, hp)
+})
+
+test('Eagle can climb vertically out of a canopy seam with Space', (t) => {
+  const a = canopySeam(t)
+  const p = a.pos()
+  a.press('Space')
+  a.tick(60)
+  assert(a.pos().y > p.y + 3)
+})
+
+test('Eagle hillside collision after recovery settles without circling or relaunching', (t) => {
+  const a = flyingEagle(t)
+  const p = a.pos()
+  const hill = a.solid(0, p.y - 3, p.z - 9, 10, 2, 9)
+  hill.setRotation({ x: Math.sin(0.28), y: 0, z: 0, w: Math.cos(0.28) })
+  a.world.step()
+  a.input.assist = { steer: 0, vertical: 0, speed: 65, recovery: true }
+  for (let i = 0; i < 40 && a.input.assist; i++) a.tick()
+  assert(!a.input.assist)
+  const impactY = a.pos().y
+  const hp = a.resources.hp
+  for (let i = 0; i < 120; i++) {
+    a.tick()
+    assert(a.pos().y < impactY + 0.3)
+    assert(Math.abs(a.m.facing) < 0.4)
+  }
+  assert(a.m.grounded && a.m.speed < 0.1)
+  assert.equal(a.resources.hp, hp)
+})
+
+test('Eagle hillside impact on a steep face lands at the foot without spinning', (t) => {
+  const a = flyingEagle(t)
+  const p = a.pos()
+  const hill = a.solid(0, p.y, p.z - 10, 10, 1, 20)
+  hill.setRotation({ x: Math.sin(0.57), y: 0, z: 0, w: Math.cos(0.57) })
+  a.world.step()
+  a.input.assist = { steer: 0, vertical: 0, speed: 45, recovery: true }
+  for (let i = 0; i < 420; i++) {
+    a.tick()
+    assert(Math.abs(a.m.facing) < Math.PI * 1.2)
+    assert(a.pos().y < p.y + 0.2)
+  }
+  assert(a.m.grounded && a.pos().y < 0.1)
 })

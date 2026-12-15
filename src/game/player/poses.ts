@@ -5,7 +5,7 @@ import { airborne } from './flight.ts'
 
 export function pose(form: CreatureDefinition, m: Motion) {
   if (m.flight === 'takeoff') return 'takeoff'
-  if (m.flight === 'approach') return m.speed > 5 ? 'glide' : 'flap'
+  if (m.flight === 'approach') return m.speed > 5 || m.vertical < -3 ? 'glide' : 'flap'
   if (m.flight === 'diving') return 'dive'
   if (airborne(m)) {
     if (Math.abs(m.bank) > 0.17) return m.bank > 0 ? 'bankLeft' : 'bankRight'

@@ -30,13 +30,17 @@ export function createFlight(
   resources: Vitals,
 ) {
   const { border, ceiling } = surface.flight ?? cfg
+  let autoLand = 0
+  let downhill: number | undefined
   let carry = 0
   let speed = 0,
     turn = 0,
     glide = false,
     avoidTime = 0,
     avoidTurn = 0
-  let contactGuard = 0
+  let contactGuard = 0,
+    stalled = 0
+  const stallDelay = 0.2
   const wings = new rapier.Cuboid(1.13, 0.26, 0.38)
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, down)
   const delta = { x: 0, y: 0, z: 0 }
@@ -114,7 +118,8 @@ export function createFlight(
     speed = Math.min(2, m.speed)
     turn = 0
     glide = false
-    contactGuard = avoidTime = 0
+    downhill = undefined
+    autoLand = stalled = contactGuard = avoidTime = 0
     m.canLand = false
     m.flight = 'takeoff'
     m.grounded = false
@@ -142,15 +147,23 @@ export function createFlight(
     const request = !assist && pressed.has(bindings.land)
     // A brake gives the pilot time to line up. Sample availability at 10 Hz,
     // then check again every step throughout an actual descent.
-    const probe = request || wasLanding || exhausted || Math.round(m.airTime / dt) % 6 === 0
+    // Seek a dry landing after contact. A new climb input can override the
+    // approach once the impact has settled. Never ground on a wall or crown.
+    if (climb && !m.impactTime) autoLand = 0
+    const probe =
+      autoLand > 0 || request || wasLanding || exhausted || Math.round(m.airTime / dt) % 6 === 0
     const site = probe ? landingSite(body, c) : undefined
     if (probe) m.canLand = !!site && !launching
     if (request && !site) notify(m, 'No clear landing below')
-    if (wasLanding && !site) notify(m, 'Approach blocked')
+    if (autoLand && !site) autoLand = Math.max(0, autoLand - dt)
+    if (!autoLand || site) downhill = undefined
+    if (!autoLand && wasLanding && !site) notify(m, 'Approach blocked')
     const landing =
       !launching &&
       !!site &&
-      ((exhausted && site.clearance < 2.8) || (wasLanding ? !request && !climb : request))
+      (autoLand > 0 ||
+        (exhausted && site.clearance < 2.8) ||
+        (wasLanding ? !request && !climb : request))
     const diving =
       !m.impactTime &&
       !landing &&
@@ -182,7 +195,14 @@ export function createFlight(
       const inward = Math.atan2(pos.x, pos.z) - m.facing
       steer = Math.sign(Math.sin(inward)) || 1
     }
+    if (landing && autoLand) avoidTime = 0
     if (avoidTime > 0 && !steer && !landing) steer = avoidTurn
+    // On a steep face, turn once toward the downhill normal. Stop steering
+    // as soon as the foot sweep finds somewhere to flare and land.
+    if (downhill !== undefined && !keys.has('KeyA') && !keys.has('KeyD')) {
+      const diff = downhill - m.facing
+      steer = clamp(Math.atan2(Math.sin(diff), Math.cos(diff)) * 1.8, -1, 1)
+    }
     turn += (steer - turn) * ease(assist ? 34 : 6, dt)
     const yawStep = turn * (assist ? 8 : cfg.turnRate) * (landing ? 0.24 : 1) * dt
     m.facing += yawStep
@@ -201,6 +221,7 @@ export function createFlight(
     if (landing) target = 0
     else if (launching) target = Math.max(0, m.airTime - 0.2) * 12
     else if (assist) target = assist.speed
+    else if (downhill !== undefined) target = 4
     else if (diving) target = cfg.diveForward
     else if (coasting) target = brake ? cfg.glideMin : cfg.glideCruise
     else if (brake) target = 2
@@ -284,7 +305,7 @@ export function createFlight(
       upright,
       delta,
       c.shape,
-      skin * 0.6,
+      landing && site!.clearance > 0.22 && speed < 0.5 ? 0 : skin * 0.6,
       1,
       false,
       undefined,
@@ -302,6 +323,7 @@ export function createFlight(
       delta.z *= f
       if (landing && hit.normal1.y >= cfg.landingSlope && site!.clearance < 0.22) {
         m.flight = site!.y > surface.ground(pos.x, pos.z) + 0.55 ? 'perched' : 'landing'
+        autoLand = avoidTime = carry = 0
         m.landing = 0.62
         m.grounded = true
         speed = m.vertical = m.bank = turn = 0
@@ -312,17 +334,26 @@ export function createFlight(
         const inward = Math.max(0, -(vx * n.x + vy * n.y + vz * n.z))
         const impact = cfg.impact
         const hard = inward > impact.safeSpeed
+        if (!launching && (!climb || hard || assist)) autoLand = 2
+        const support = n.y >= cfg.landingSlope && hit.collider.collisionGroups() !== 0x00010005
+        if (autoLand && !support && n.y > 0.1 && n.y < cfg.landingSlope) {
+          downhill ??= Math.atan2(-n.x, -n.z)
+        }
         const retain = hard ? impact.retention : 1
         const tx = vx + inward * n.x
         const tz = vz + inward * n.z
         speed = Math.hypot(tx, tz) * retain
         m.vertical = (vy + inward * n.y) * retain
-        carry = Math.min(carry, Math.hypot(speed, m.vertical))
-        if (speed > 0.5) {
+        // A slope converts forward travel into upward tangent velocity.
+        // Fold into a landing rather than launching back off the hillside.
+        if (support || downhill !== undefined || (landing && autoLand)) speed = 0
+        if (autoLand) m.vertical = Math.min(0, m.vertical)
+        carry = 0
+        if (speed > 0.5 && stalled < stallDelay && !landing) {
           // Keep the tangent heading continuous across the ±π boundary.
           const angle = Math.atan2(-tx, -tz) - m.facing
           m.facing += Math.atan2(Math.sin(angle), Math.cos(angle))
-        } else if (Math.abs(n.y) < 0.65 && !avoidTime) {
+        } else if (speed <= 0.5 && Math.abs(n.y) < 0.65 && !avoidTime) {
           // Head-on stop. Turn toward open space without kicking off the wall.
           speed = 0
           avoidTime = 1
@@ -331,14 +362,18 @@ export function createFlight(
         // Spend the remaining step along the surface. Sweep once more so a
         // second face in a corner can stop the slide without adding impulses.
         const remaining = (1 - f) * dt
-        slide.x = tx * retain * remaining
+        // A horizontal slide may run into the opposite crown. Allow vertical
+        // input to use the same swept path independently while pinned.
+        const verticalOnly =
+          (landing && speed < 0.5) || (stalled >= stallDelay && (climb || descend))
+        slide.x = support || verticalOnly ? 0 : tx * retain * remaining
         slide.y = m.vertical * remaining
-        slide.z = tz * retain * remaining
+        slide.z = support || verticalOnly ? 0 : tz * retain * remaining
         const x = pos.x + delta.x + slide.x
         const z = pos.z + delta.z + slide.z
         const y = pos.y + delta.y + slide.y
         if (
-          speed > 0.5 &&
+          (speed > 0.5 || Math.abs(m.vertical) > 0.1) &&
           Math.hypot(x, z) <= Math.max(border, radial) &&
           y <= ceiling &&
           y >= surface.water(x, z) + cfg.waterClearance
@@ -351,7 +386,8 @@ export function createFlight(
             upright,
             slide,
             c.shape,
-            0,
+            // Leave clearance against a second crown for a vertical escape.
+            !verticalOnly && hit.collider.collisionGroups() === 0x00010005 ? skin * 0.25 : 0,
             1,
             false,
             undefined,
@@ -380,9 +416,19 @@ export function createFlight(
         }
         // Adjacent faces can belong to one obstacle. Rearm after clear flight.
         if (hard || contactGuard) contactGuard = impact.clearTime
-        if (landing) m.flight = 'flapping'
+        if ((support && autoLand) || landing) m.flight = 'approach'
       }
     }
+    // At a canopy seam both sweeps can be blocked. Do not let alternating
+    // contact tangents overwrite the pilot's turn back toward open air.
+    if (hit && !landing && Math.hypot(delta.x, delta.z) < 0.4 * dt) {
+      stalled += dt
+      if (stalled >= stallDelay) {
+        if (!avoidTime) avoidTurn = turn < 0 ? -1 : 1
+        avoidTime = 0.25
+        speed = 0
+      }
+    } else stalled = 0
     m.altitude = Math.max(
       0,
       pos.y + delta.y - skin - surface.ground(pos.x + delta.x, pos.z + delta.z),
