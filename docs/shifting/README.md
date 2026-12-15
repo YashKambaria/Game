@@ -10,11 +10,23 @@
 | --- | --- |
 | ![Wolf turning into light](wolf.jpg) | ![Folded wings emerging from light](eagle.jpg) |
 
-[Grounded eagle](perched.jpg) · [Form selection](choices.jpg) · [Wolf collider in the studio](studio.jpg)
+[Grounded eagle](perched.jpg) · [Wheel](wheel.jpg) · [Collection](collection.jpg) · [Wolf collider in the studio](studio.jpg)
+
+## Phase 10 · Wheel and collection
+
+| Hold Q to choose | P to inspect and assign |
+| --- | --- |
+| ![Wheel showing the locked Rabbit and Trial of Agility](wheel.jpg) | ![Wolf portrait, abilities and eight slots](collection.jpg) |
+
+- Aim from the centre or use the arrow keys. Slots run clockwise from the top. While holding Q, 1–8 focus slots. Release Q to request a shift. Escape, focus loss, an empty slot or a tap without a direction cancels. The wheel keeps pointer lock and gameplay time running. The usual engine checks apply at request and midpoint. PE means Primal Energy.
+- P opens a paused collection. Choose a portrait, then a slot to swap or move the form. Select the same slot again to clear it. Reset slots restores the four cardinal defaults. Locked forms show the required level and trial. Eligible players can open the trial journal here. Direct 1–4 shortcuts remain independent. If the browser declines mouse capture after closing, click the world.
+- The collection uses original inline vector portraits. Registry categories, abilities, resistances, compatible foods and resting rates come from gameplay definitions. Actual consumption varies with movement and exposure. Reduced effects disables menu motion.
+- `primal.collection.v1` stores only eight species references, the last inspected portrait and wheel hints. Missing or malformed records fall back to defaults. Temporary access never authorizes assignment. The collection is session-only if local storage is blocked.
+- With the Playwright setup below, copy `tests/browser-wheel.mjs` to the QA directory and run it with `GAME_URL` pointing at Vite. Set `WHEEL_GALLERY` to an existing directory for screenshots. This check uses the developer override for shifts and an isolated low-energy save. The separate fresh-save trial route uses normal unlocks.
 
 ## Playing in development
 
-Run `npm run dev`, open the printed address and press Escape. Check **Unlock all forms (dev)** and resume. Select with **1–4** or open **Q** to inspect and click a form. Q and Escape also dismiss the picker. Opening it releases the mouse. Click the world to capture it again. **Reset energy** in the development pause menu restores 100. Reloading clears the temporary unlock and resets the play session. Discovery timestamps still persist per origin.
+Run `npm run dev`, open the printed address and press Escape. Check **Unlock all forms (dev)** and resume. Select with **1–4** or hold **Q** and release over a form. **Reset energy** in the development pause menu restores 100. Reloading clears the temporary unlock and resets the play session. Discovery timestamps still persist per origin.
 
 | Key | Form | Level | Cost | Ground movement |
 | --- | --- | ---: | ---: | --- |
@@ -23,7 +35,7 @@ Run `npm run dev`, open the printed address and press Escape. Check **Unlock all
 | 3 | Wolf | 5 | 10 | Walk, trot, run and sprint |
 | 4 | Eagle | 10 | 20 | Walk with wings folded |
 
-Everyone uses WASD. Hold Shift to accelerate where supported. The Phase 4 baseline covered grounded movement. See [Phase 5](../locomotion/README.md) for the current animal controls and flight model. Energy has no automatic regeneration or drain. The developer override bypasses progression gates only. New players start at level 1 with Human unlocked. Levels 2, 5 and 10 establish Rabbit, Wolf and Eagle trial eligibility. Track a [shrine trial](../trials/README.md) with J and begin with E as Human at the Ancient Ruins. Q shows current and lifetime XP plus remaining form requirements.
+Everyone uses WASD. Hold Shift to accelerate where supported. The Phase 4 baseline covered grounded movement. See [Phase 5](../locomotion/README.md) for the current animal controls and flight model. Energy has no automatic regeneration or drain. The developer override bypasses progression gates only. New players start at level 1 with Human unlocked. Levels 2, 5 and 10 establish Rabbit, Wolf and Eagle trial eligibility. Track a [shrine trial](../trials/README.md) with J and begin with E as Human at the Ancient Ruins. P shows current and lifetime XP plus remaining form requirements.
 
 ## Transaction and player state
 

@@ -1,6 +1,6 @@
 # Shrine trials
 
-In **J**, choose a trial and select **Track trial**. Clicking an eligible locked form in **Q** also tracks it and opens its instructions. Close the journal and follow the gold star north from the clearing to the ring inside the Ancient Ruins. Stand on the ground as Human and press **E**. You have two minutes of play time. Opening the map or journal pauses the clock.
+In **J**, choose a trial and select **Track trial**. Alternatively, open **P**, select an eligible locked form and choose **View shrine trial** to track it and read the instructions. Close the journal and follow the gold star north from the clearing to the ring inside the Ancient Ruins. Stand on the ground as Human and press **E**. You have two minutes of play time. Opening the collection, map or journal pauses the clock.
 
 | Challenge | How to finish |
 | --- | --- |

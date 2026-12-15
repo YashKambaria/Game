@@ -108,7 +108,8 @@ function Help() {
         ['Stretch', 'X'],
       ],
     }[form],
-    ['Forms', 'Q', '1–4'],
+    ['Hold for forms', 'Q', '1–4'],
+    ['Collection', 'P'],
     ['Look / zoom', 'Mouse', 'Scroll'],
     ['Pause', 'Esc'],
   ]
@@ -326,7 +327,7 @@ export function Hud({
   title?: string
   navigation?: boolean
 }) {
-  const { journalOpen, mapOpen, paused, set, level, energy, resources, xp, total, fps } = useGame()
+  const { collectionOpen, journalOpen, mapOpen, paused, set, level, energy, resources, xp, total, fps } = useGame()
   return (
     <div className="hud">
       <div className="vitals">
@@ -413,7 +414,7 @@ export function Hud({
           <ObserveHint />
         </>
       )}
-      {paused && !mapOpen && !journalOpen && <Pause navigation={navigation} />}
+      {paused && !collectionOpen && !mapOpen && !journalOpen && <Pause navigation={navigation} />}
     </div>
   )
 }

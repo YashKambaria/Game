@@ -1,3 +1,5 @@
+import { useCollection } from '../../stores/collection'
+import { direction, slotCount } from '../transformations/wheel'
 import { observeAnimal } from '../../stores/observations'
 import { useTrial, command } from '../../stores/trials'
 import { interact } from '../../stores/quests'
@@ -20,6 +22,12 @@ export class GameInput {
   attach(canvas: HTMLCanvasElement) {
     let dragging = false
     const state = useGame.getState
+    let dx = 0,
+      dy = 0,
+      recapture = false
+    const select = (focus: number) => {
+      if (useCollection.getState().focus !== focus) useCollection.setState({ focus })
+    }
     const reset = () => {
       this.clear()
       dragging = false
@@ -30,6 +38,31 @@ export class GameInput {
       if (document.pointerLockElement === canvas) document.exitPointerLock()
     }
     const keydown = (e: KeyboardEvent) => {
+      if (state().collectionOpen) {
+        if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) {
+          e.preventDefault()
+          state().set({ collectionOpen: false, paused: false })
+        }
+        return
+      }
+      if (state().choosing) {
+        if (e.altKey || e.metaKey || e.ctrlKey) {
+          state().set({ choosing: false })
+          return
+        }
+        e.preventDefault()
+        if (e.repeat) return
+        const index = useCollection.getState().focus
+        if (e.code === 'Escape') state().set({ choosing: false })
+        else if (/^Digit[1-8]$/.test(e.code)) select(Number(e.code[5]) - 1)
+        else if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.code)) {
+          const step = ['ArrowRight', 'ArrowDown'].includes(e.code) ? 1 : -1
+          select(
+            index < 0 ? (step > 0 ? 0 : slotCount - 1) : (index + step + slotCount) % slotCount,
+          )
+        }
+        return
+      }
       if (e.altKey || e.metaKey) return
       if (e.ctrlKey && e.code !== 'Escape') {
         if (
@@ -90,14 +123,22 @@ export class GameInput {
         return
       }
       if (e.code === 'Escape' && !e.repeat) {
-        if (state().choosing) state().set({ choosing: false })
-        else if (state().paused) state().set({ paused: false })
+        if (state().paused) state().set({ paused: false })
         else pause()
         return
       }
       if (state().paused) return
       if (e.code === 'KeyQ') {
-        if (!e.repeat) state().set({ choosing: !state().choosing })
+        e.preventDefault()
+        if (!e.repeat && useTrial.getState().phase !== 'running') {
+          dx = dy = 0
+          select(-1)
+          state().set({ choosing: true })
+        }
+        return
+      }
+      if (e.code === 'KeyP') {
+        if (!e.repeat) state().set({ collectionOpen: true, paused: true })
         return
       }
       const index = /^Digit[1-9]$/.test(e.code) ? Number(e.code[5]) - 1 : -1
@@ -116,8 +157,34 @@ export class GameInput {
       this.pressed.add(e.code)
       this.keys.add(e.code)
     }
-    const keyup = (e: KeyboardEvent) => this.keys.delete(e.code)
+    const cancel = () => {
+      reset()
+      if (state().choosing) state().set({ choosing: false })
+    }
+    const keyup = (e: KeyboardEvent) => {
+      this.keys.delete(e.code)
+      if (e.code !== 'KeyQ' || !state().choosing) return
+      const { slots, focus } = useCollection.getState()
+      const id = slots[focus]
+      cancel()
+      if (id && !state().paused && !document.hidden && !e.metaKey && !e.altKey && !e.ctrlKey)
+        state().requestForm?.(id)
+    }
     const move = (e: MouseEvent) => {
+      if (state().choosing) {
+        if (document.pointerLockElement === canvas) {
+          dx += e.movementX
+          dy += e.movementY
+          const limit = Math.max(1, Math.hypot(dx, dy) / 85)
+          dx /= limit
+          dy /= limit
+        } else {
+          dx = e.clientX - innerWidth / 2
+          dy = e.clientY - innerHeight / 2
+        }
+        select(direction(dx, dy))
+        return
+      }
       if (
         state().paused ||
         state().choosing ||
@@ -145,17 +212,24 @@ export class GameInput {
         canvas.requestPointerLock?.()?.catch(() => {})
     }
     const lockchange = () => {
-      if (!document.pointerLockElement && !state().choosing) pause()
+      if (!document.pointerLockElement && !state().paused) pause()
     }
     const unsubscribe = useGame.subscribe((next, prev) => {
       if ((next.paused && !prev.paused) || (next.choosing && !prev.choosing)) {
         reset()
-        if (document.pointerLockElement === canvas) document.exitPointerLock()
+        if (next.paused && document.pointerLockElement === canvas) {
+          recapture = next.collectionOpen
+          document.exitPointerLock()
+        }
+      }
+      if (prev.paused && !next.paused && recapture) {
+        recapture = false
+        lock()
       }
     })
     window.addEventListener('keydown', keydown)
     window.addEventListener('keyup', keyup)
-    window.addEventListener('blur', reset)
+    window.addEventListener('blur', cancel)
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
     document.addEventListener('pointerlockchange', lockchange)
@@ -166,7 +240,7 @@ export class GameInput {
       unsubscribe()
       window.removeEventListener('keydown', keydown)
       window.removeEventListener('keyup', keyup)
-      window.removeEventListener('blur', reset)
+      window.removeEventListener('blur', cancel)
       window.removeEventListener('mousemove', move)
       window.removeEventListener('mouseup', up)
       document.removeEventListener('pointerlockchange', lockchange)

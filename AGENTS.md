@@ -120,3 +120,8 @@ Phase 3 adds four locally authored GLBs, 45 skeletal clips, the creature registr
 
 - Keep food IDs stable and scope nodes to simulated tiles with ready collision. Tune diets in the creature registry and sources in `resources/forage.ts`. Keep harvest deadlines and the checkpoint ID together with saved vitals.
 - Preserve E for quests, trials and scent. Y eats, U drinks and K rests. Check ground, occlusion and water classification. Never grant supplies during a trial. Validate the human collider at remote checkpoints and retain the resident fallback. Run the [forage checks](docs/resources/README.md#checks).
+
+## Phase 10 · Transformation wheel and collection
+
+- Keep Q selection in GameInput and pass the confirmed ID to requestForm on release. Preserve direct shortcuts, the running trial guard, live resource ticks and pointer lock. P opens the paused collection.
+- Keep slot IDs and preferences separate from progression. Validate assignments against permanent access. Use registry traits and local SVG portraits. Check tests/browser-wheel.mjs and the [shifting guide](docs/shifting/README.md).

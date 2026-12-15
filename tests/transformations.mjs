@@ -205,3 +205,35 @@ test('failed rig preparation restores previous shape, origin and energy', (t) =>
   flags.fail = false
   change('wolf')
 })
+
+test('wheel has a safe dead zone and clockwise sectors from north', async () => {
+  const { direction } = await import('../src/game/transformations/wheel.ts')
+  assert.equal(direction(3, 8), -1)
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4
+    assert.equal(direction(50 * Math.sin(a), -50 * Math.cos(a)), i)
+  }
+})
+
+test('collection persists swaps, clearing and hints without borrowing trial or preview access', async () => {
+  const { preferences, assign } = await import('../src/game/transformations/wheel.ts')
+  const { slots } = preferences()
+  const player = { level: 10, trials: [], unlocked: ['human'], form: 'wolf', unlockAll: true }
+  assert.equal(assign(slots, 1, 'wolf', player), slots)
+  const earned = { ...player, trials: ['wolf'], unlocked: ['human', 'wolf'] }
+  const swapped = assign(slots, 0, 'wolf', earned)
+  assert.equal(swapped[0], 'wolf')
+  assert.equal(swapped[4], 'human')
+  const cleared = assign(swapped, 0, 'wolf', earned)
+  assert.equal(cleared[0], null)
+  const saved = { slots: cleared, hints: false, portrait: 'wolf' }
+  assert.deepEqual(preferences(JSON.stringify({ version: 1, ...saved })), saved)
+  for (const data of [
+    null,
+    '{',
+    '{"version":2}',
+    JSON.stringify({ version: 1, slots: Array(8).fill('wolf') }),
+    JSON.stringify({ version: 1, slots: ['bad', ...slots.slice(1)] }),
+  ])
+    assert.deepEqual(preferences(data), preferences())
+})

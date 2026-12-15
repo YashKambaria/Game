@@ -1,0 +1,298 @@
+.spirit-wheel {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 100;
+  background: radial-gradient(circle, #00191733, #021519aa);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.16s,
+    visibility 0s 0.16s;
+}
+.spirit-wheel[aria-hidden='false'] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+  pointer-events: auto;
+}
+.dial {
+  position: relative;
+  width: min(74vh, 85vw, 630px);
+  aspect-ratio: 1;
+  container-type: inline-size;
+  transform: scale(0.85) rotate(-6deg);
+  transition: transform 0.2s ease-out;
+  border-radius: 50%;
+  background: radial-gradient(circle, #174941, #062523 36%, #051f1edb 66%, transparent 67%);
+  box-shadow: 0 15px 60px #00120f55;
+}
+[aria-hidden='false'] > .dial {
+  transform: none;
+}
+.rim {
+  width: 100%;
+  height: 100%;
+  color: #edcd86;
+  stroke: currentColor;
+  fill: none;
+}
+.rim path[transform][class] {
+  fill: #092825b8;
+  stroke: #af966455;
+  transition: fill 0.16s;
+}
+.rim path.filled[class] {
+  fill: #153d36;
+  stroke: #b89f6b;
+}
+.rim path.active[class] {
+  fill: #216154;
+  stroke: #90ebc7;
+  stroke-width: 2;
+}
+.rim path.lit[class] {
+  fill: #207963;
+  stroke: #ffdb89;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 6px #ffd68675);
+}
+.wedge,
+.dial-core {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.5cqw;
+  color: #ffedbf;
+  font: 3.1cqw Georgia;
+  transition: transform 0.15s;
+}
+.wedge[data-locked='true'] {
+  color: #c3d4c9;
+}
+.wedge[data-focus='true'] {
+  color: #ffde8c;
+  transform: translate(-50%, -50%) scale(1.09);
+}
+
+.wedge svg {
+  width: 7cqw;
+}
+.wedge span {
+  opacity: 0.5;
+}
+.wedge small,
+.dial-core small {
+  font: 600 2cqw system-ui;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.wedge small {
+  white-space: nowrap;
+  font-size: 1.75cqw;
+  letter-spacing: 0.04em;
+}
+.dial-core {
+  top: 50%;
+  left: 50%;
+  width: 45%;
+  text-align: center;
+  gap: 1.3cqw;
+}
+.dial-core small {
+  color: #a5e5c5;
+}
+.dial-core strong {
+  font: 6cqw Georgia;
+  color: #ffdc8b;
+}
+.dial-core span {
+  font: 2.4cqw system-ui;
+}
+.wheel-hint {
+  position: absolute;
+  top: 104%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #071f20ed;
+  border: 1px solid #b3955c;
+  padding: 10px 20px;
+  border-radius: 30px;
+  font-size: clamp(11px, 2.4cqw, 16px);
+}
+.collection {
+  pointer-events: auto;
+  color: #f6edd7;
+  border: 1px solid #d4ad65;
+  padding: 24px 34px;
+  width: min(950px, 95vw);
+  max-height: 94vh;
+  background: radial-gradient(ellipse at 42% 45%, #225349, #082827 65%, #0a2021);
+  box-shadow:
+    inset 0 0 0 6px #0d2e2e,
+    inset 0 0 0 7px #ba9c6559,
+    0 20px 70px #00101488;
+  border-radius: 12px;
+  animation: unfold 0.18s ease-out;
+}
+.collection::backdrop {
+  background: #001718a6;
+}
+.book-title,
+.binding,
+.bindings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.book-title {
+  font: 32px Georgia;
+  color: var(--gold);
+}
+.collection button {
+  border: 1px solid #b999615e;
+  background: #071d1e70;
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+.collection button:hover:enabled,
+.collection button[aria-pressed='true'] {
+  border-color: #ebcb81;
+  color: #ffe5a9;
+  background: #236154;
+}
+.collection button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.collection .book-title button {
+  padding: 0 10px;
+}
+.folio {
+  display: grid;
+  grid-template-columns: 0.85fr 1.25fr 1.35fr;
+  align-items: center;
+  gap: 24px;
+  margin: 20px 0;
+  padding: 18px 0;
+  border-block: 1px solid #cea96755;
+}
+.collection nav {
+  display: grid;
+  gap: 10px;
+}
+.collection nav button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  font: 19px Georgia;
+  padding: 14px;
+}
+.collection nav small {
+  display: block;
+  font: 12px system-ui;
+  margin-top: 4px;
+  color: #b9d7cb;
+}
+.collection button svg {
+  width: 32px;
+  color: #c8e6cb;
+}
+.plate {
+  text-align: center;
+  animation: unfold 0.22s ease-out;
+}
+.plate svg {
+  display: block;
+  width: min(21vh, 190px);
+  margin: 0 auto 15px;
+  border-radius: 50%;
+  outline: 1px solid #ebc683;
+  outline-offset: 4px;
+}
+.plate strong {
+  display: block;
+  color: var(--gold);
+  font: 36px Georgia;
+  margin: 6px 0;
+}
+.plate p {
+  font: italic 16px/1.4 Georgia;
+  margin: 0;
+  color: #ede1c3;
+}
+.traits dt,
+.plate small {
+  font: 600 11px system-ui;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9bd9bd;
+}
+.traits b,
+.binding b {
+  font: 18px Georgia;
+  color: var(--gold);
+}
+.traits button {
+  display: block;
+  margin-top: 7px;
+}
+.traits dt {
+  margin-top: 13px;
+}
+.traits dd {
+  margin: 3px 0;
+  text-transform: capitalize;
+}
+.binding,
+.traits span {
+  font-size: 13px;
+  color: #c2dacc;
+}
+.bindings {
+  margin: 12px 0 16px;
+}
+.bindings button {
+  flex: 1;
+  height: 58px;
+  position: relative;
+  font-size: 20px;
+}
+.bindings small {
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  font-size: 11px;
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+[data-reduced='true'],
+[data-reduced='true'] * {
+  transition: none !important;
+  animation: none !important;
+}
+@media (max-width: 790px) {
+  .folio {
+    grid-template-columns: 1fr 1fr;
+  }
+  .collection nav {
+    grid-column: 1/-1;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .collection {
+    padding: 18px;
+  }
+  .bindings {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

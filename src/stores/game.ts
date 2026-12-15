@@ -23,6 +23,7 @@ interface GameState extends Identity {
   xp: number
   total: number
   gain?: { amount: number; from: number; source: string }
+  collectionOpen: boolean
   choosing: boolean
   reduced: boolean
   sounds: boolean
@@ -44,6 +45,7 @@ export const useGame = create<GameState>((set) => ({
   form: 'human',
   discoveredCreatures: [],
   unlockAll: false,
+  collectionOpen: false,
   choosing: false,
   reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   sounds: false,

@@ -11,7 +11,7 @@ Start in Emerald Valley and explore the surrounding **Verdant Basin**. Follow fo
 
 [Movement guide and verification](docs/locomotion/README.md) · [Rabbit jump](docs/locomotion/rabbit.webm) · [Wolf leap](docs/locomotion/wolf.webm) · [Eagle flight](docs/locomotion/eagle.webm)
 
-**Try all four in development.** Start Vite, press Escape, check **Unlock all forms (dev)** and resume. Press **Q** to choose a form or **1–4** to shift directly. New players start at level 1 with Human unlocked. Developer preview pauses XP and does not grant permanent forms.
+**Try all four in development.** Start Vite, press Escape, check **Unlock all forms (dev)** and resume. Hold **Q** and release over a form or **1–4** to shift directly. New players start at level 1 with Human unlocked. Developer preview pauses XP and does not grant permanent forms.
 
 | Key | Form | Level | Primal Energy | Movement |
 | --- | --- | ---: | ---: | --- |
@@ -22,7 +22,11 @@ Start in Emerald Valley and explore the surrounding **Verdant Basin**. Follow fo
 
 Start with 100 energy. Shifts take 0.9 seconds, require stable ground and sufficient space, then have a one-second cooldown. Only a successful swap spends energy. In development, press Escape and select **Reset energy** to refill. There is no passive recharge yet. Pause settings also include **Reduced effects** and opt-in **Transformation sounds**. The temporary unlock resets on reload.
 
-[Form selection](docs/shifting/choices.jpg) · [Shift stages, architecture and test results](docs/shifting/README.md) · [Creature assets](docs/creatures/README.md)
+[Transformation wheel](docs/shifting/wheel.jpg) · [Creature collection](docs/shifting/collection.jpg) · [Shift stages, architecture and test results](docs/shifting/README.md) · [Creature assets](docs/creatures/README.md)
+
+## Phase 10 · Transformation wheel and collection
+
+Hold **Q** and point toward a form. The top slot is 1 and slots run clockwise to 8. While holding Q, you can also press a slot number. Release Q to confirm. The world keeps moving. Press **P** or click the current form to pause and inspect portraits, abilities, diets and resistances. Select an unlocked form and a slot to move or swap it. Select its own slot to clear it. Direct shortcuts **1–4** stay fixed.
 
 ## Phase 9C · Food, water and camp recovery
 
@@ -49,7 +53,7 @@ The first visit to each location displays its name. Open the Verdant Basin secti
 
 New players begin with **0 XP**. Discovering Adventurer’s Clearing immediately grants 50 XP. Each new landmark earns 50 XP and each major region earns 150 XP once. Step beyond Emerald Valley to discover Verdant Basin. The other regional rewards follow the borders of Rainwood, Silverfen and Sunlit Strand.
 
-Press **Q** to see total XP, progress toward the next level and form requirements. Each level costs `100 × current level` XP. Extra XP carries forward. Rabbit, Wolf and Eagle become eligible for trials at levels 2, 5 and 10. Complete the matching trial to keep the form. Existing saves recalculate level from lifetime XP and keep their reward history.
+Press **P** to see total XP, progress toward the next level and form requirements. Each level costs `100 × current level` XP. Extra XP carries forward. Rabbit, Wolf and Eagle become eligible for trials at levels 2, 5 and 10. Complete the matching trial to keep the form. Existing saves recalculate level from lifetime XP and keep their reward history.
 
 Returning players receive credit once for saved landmarks and the outer regions those locations establish. Saves stay in this browser. [Level-up screenshot](docs/progression/level-up.jpg) · [Progression panel](docs/progression/progression.jpg)
 
@@ -136,7 +140,8 @@ Heights include hair and ears. Fetch times are individual Chrome Resource Timing
 | E / R / N | Wolf scent trails / howl / toggle night vision |
 | X / G / L | Eagle wing stretch on land / toggle glide / land or perch above a clear surface |
 | 1 / 2 / 3 / 4 | Human / Rabbit / Wolf / Eagle |
-| Q | Review progression and choose a form. Click the landscape afterwards to recapture the mouse. |
+| Hold Q | Aim with the mouse or cycle with arrows. Release Q to shift. Escape cancels. |
+| P | Pause and open the creature collection. View trial requirements and customize the wheel. |
 | M | Open or close the world map. Escape also closes it. |
 | Mouse | Rotate after clicking the landscape. Drag if pointer lock is unavailable. |
 | Mouse wheel | Zoom in or out |
