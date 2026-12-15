@@ -455,7 +455,13 @@ test('homing steers around a new obstruction and recovers over real Rapier groun
 test('long dive holds 65 m/s through contact and climbs back to half altitude', (t) =>
   hunt(t, false))
 
-async function hunt(t, obstructed) {
+test('missed pass releases lock without circling back for another attack', (t) =>
+  hunt(t, false, true))
+
+test('Eagle impact during real strike recovery releases guidance and cannot ram twice', (t) =>
+  hunt(t, false, false, true))
+
+async function hunt(t, obstructed, dodge = false, recoveryWall = false) {
   const { PerspectiveCamera } = await import('three')
   const { createFocus } = await import('../src/game/combat/focus.ts')
   const { fighter, advance, connects, impact, wildFighter } =
@@ -511,6 +517,9 @@ async function hunt(t, obstructed) {
     recovery = 0
   let avoided = false,
     hit = false
+  let previous
+  let wallPlaced = false
+  let dodged = false
   for (let i = 0; i < 900; i++) {
     advance(player, 1 / 60)
     if (!hit) {
@@ -519,20 +528,49 @@ async function hunt(t, obstructed) {
       view.x += wolf.velocity.x / 60
     }
     tick()
+    if (dodge && !dodged && focus.phase === 'Strike' && a.pos().z - view.z < 3) {
+      // Simulate an abrupt lateral prediction error in the final approach.
+      view.x += 2
+      dodged = true
+    }
+    if (dodged) assert.notEqual(focus.phase, 'Homing')
     if (focus.phase === 'Normal') break
-    if (player.move && connects(player.move, a.pos(), a.m.facing, view, clear)) {
+    if (player.move && connects(player.move, a.pos(), a.m.facing, view, clear, previous)) {
       hit = impact(player, wolf, 'wolf') > 0
       if (hit) contact = Math.hypot(a.m.speed, a.m.vertical)
     }
+    previous = player.move ? { from: { ...a.pos() }, to: { ...view } } : undefined
     a.tick()
     assert.equal(a.resources.stamina, stamina)
     const p = a.pos()
     if (focus.phase === 'Recovery' && !recovery) recovery = Math.hypot(a.m.speed, a.m.vertical)
+    if (recoveryWall && recovery && !a.m.impactTime && !wallPlaced) {
+      a.solid(p.x, p.y + 2, p.z - 4, 10, 8, 0.1)
+      wallPlaced = true
+    }
     if (obstructed && Math.abs(p.z - obstacle) < 0.45) {
       assert(Math.abs(p.x) > 1 || p.y > 9)
       avoided = true
     }
     assert(p.y > 0)
+  }
+  if (recoveryWall) {
+    assert(hit && wallPlaced && contact > 64 && recovery > 60)
+    assert.equal(focus.phase, 'Normal')
+    assert(!input.assist && !input.focus && a.m.impactTime > 0)
+    assert.equal(a.resources.hp, 100 - flight.impact.maxDamage)
+    a.tick(10)
+    assert(a.m.speed < 5)
+    a.tick(100)
+    assert.equal(a.resources.hp, 100 - flight.impact.maxDamage)
+    assert(a.m.speed > 5 && !a.m.impactTime)
+    return
+  }
+  if (dodge) {
+    assert(dodged && !hit && !focus.locked && !player.move)
+    assert.equal(focus.phase, 'Normal')
+    assert(recovery > 0 && a.m.altitude >= height / 2)
+    return
   }
   if (!obstructed) {
     console.log({ height, contact, recovery, exitSpeed: a.m.speed, exitHeight: a.m.altitude })
@@ -575,4 +613,104 @@ test('3D intercept meets crossing prey above, level and below', async () => {
     for (const k of ['x', 'y', 'z'])
       assert(Math.abs(aim[k] - target[k] - velocity[k] * time) < 1e-6)
   }
+})
+
+function flyingEagle(t) {
+  const a = arena(t, 'eagle')
+  a.press('Space')
+  a.tick(120)
+  a.release('Space')
+  a.tick(35)
+  return a
+}
+
+test('Eagle impact with a tree stops without upward or backward recoil', (t) => {
+  const a = flyingEagle(t)
+  const p = a.pos()
+  a.world.createCollider(R.ColliderDesc.cylinder(20, 1).setTranslation(0, 12, p.z - 8))
+  a.world.step()
+  const hp = a.resources.hp
+  let reverse = 0,
+    rise = 0
+  for (let i = 0; i < 60; i++) {
+    const z = a.pos().z
+    a.tick()
+    reverse = Math.max(reverse, (a.pos().z - z) * 60)
+    rise = Math.max(rise, a.pos().y - p.y)
+  }
+  assert(reverse < 0.1 && rise < 0.1, JSON.stringify({ reverse, rise, hp: a.resources.hp }))
+  assert(a.resources.hp < hp)
+  assert.match(a.m.notice, /impact/i)
+})
+
+test('Eagle impact at low speed against rock spares health', (t) => {
+  const a = flyingEagle(t)
+  a.press('KeyS')
+  a.tick(50)
+  const p = a.pos()
+  a.world.createCollider(R.ColliderDesc.ball(1).setTranslation(0, p.y + 0.3, p.z - 2))
+  a.world.step()
+  a.tick(40)
+  assert(a.pos().z > p.z - 1 && a.m.speed < 0.5)
+  assert.equal(a.resources.hp, 100)
+})
+
+test('Eagle impact glances along a rock face without losing tangential speed', (t) => {
+  const a = flyingEagle(t)
+  a.press('ShiftLeft')
+  a.tick(50)
+  const p = a.pos()
+  const face = a.solid(1.6, p.y, p.z, 0.2, 4, 14)
+  face.setRotation({ x: 0, y: Math.sin(0.105), z: 0, w: Math.cos(0.105) })
+  a.world.step()
+  a.tick(35)
+  assert(a.pos().x < -0.5 && a.m.speed > 16)
+  assert.equal(a.resources.hp, 100)
+})
+
+test('Eagle impact on terrain arrests a dive without repeated damage or bounce', (t) => {
+  const a = flyingEagle(t)
+  a.body.setTranslation({ x: 0, y: a.pos().y, z: 35 }, true)
+  a.press('KeyW')
+  a.press('KeyC')
+  for (let i = 0; i < 90 && a.resources.hp === 100; i++) a.tick()
+  const hp = a.resources.hp
+  assert(hp < 100 && hp >= 94)
+  for (let i = 0; i < 80; i++) {
+    a.tick()
+    assert(a.pos().y >= 0 && a.pos().y < 0.1)
+    assert.equal(a.resources.hp, hp)
+  }
+  assert(a.m.speed > 8, 'ground contact must retain forward sliding')
+  a.release('KeyC')
+  a.press('Space')
+  a.tick(45)
+  assert(a.pos().y > 3)
+})
+
+test('Eagle impact at pursuit speed interrupts guidance and scales damage', (t) => {
+  const a = flyingEagle(t)
+  a.input.assist = { steer: 0, vertical: 0, speed: flight.pursuit, recovery: false }
+  a.tick(15)
+  assert(Math.abs(a.m.speed - 45) < 0.01)
+  const p = a.pos()
+  a.solid(0, p.y, p.z - 3, 6, 6, 0.1)
+  a.tick(6)
+  assert.equal(a.resources.hp, 68)
+  assert(!a.input.assist && a.m.impactTime > 0 && a.m.speed < 1)
+  assert.equal(a.m.flight, 'flapping')
+})
+
+test('Eagle impact slide into a second rock face stays inside both sweeps', (t) => {
+  const a = flyingEagle(t)
+  const p = a.pos()
+  const face = a.solid(1.6, p.y, p.z, 0.2, 4, 14)
+  face.setRotation({ x: 0, y: Math.sin(0.105), z: 0, w: Math.cos(0.105) })
+  a.solid(0, p.y, p.z - 6, 8, 4, 0.025)
+  for (let i = 0; i < 90; i++) {
+    a.tick()
+    assert(a.pos().z > p.z - 5.8)
+    assert(Math.abs(a.pos().y - p.y) < 0.1)
+  }
+  assert(a.resources.hp < 100 && a.resources.hp >= 96)
 })

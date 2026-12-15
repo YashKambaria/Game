@@ -43,6 +43,8 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
   let phase: Phase = 'Normal',
     altitude = 0,
     elapsed = 0,
+    nearest = Infinity,
+    lastGain = 0,
     blocked = 0,
     detour = 0,
     side = 0
@@ -59,12 +61,18 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
     phase = 'Normal'
     input.cancelFocus()
   }
-  function recover(m: Motion, reason?: string) {
+  function recover(input: GameInput, m: Motion, reason?: string) {
     releaseStrike()
     locked = candidate = undefined
     phase = 'Recovery'
     elapsed = 0
     if (reason) notify(m, reason)
+    input.assist = {
+      recovery: true,
+      steer: 0,
+      speed: clamp(Math.hypot(m.speed, m.vertical), flight.pursuit, flight.attackDive),
+      vertical: flight.climb,
+    }
   }
   function tick(
     input: GameInput,
@@ -76,7 +84,7 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
   ) {
     const request = input.pressed.has('Focus')
     if (phase === 'Normal' && !request) return
-    if (!allowed || (phase !== 'Normal' && !input.focus)) return cancel(input)
+    if (!allowed || m.impactTime || (phase !== 'Normal' && !input.focus)) return cancel(input)
     if (phase === 'Normal' || phase === 'Focus') {
       if (input.pressed.has('KeyZ')) return cancel(input)
       if (
@@ -108,7 +116,8 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
       locked = candidate
       altitude = m.altitude
       diving = pos.y - target.view.y > Math.max(2, horizontal(pos, target.view) * 0.24)
-      elapsed = blocked = detour = side = 0
+      nearest = Infinity
+      lastGain = elapsed = blocked = detour = side = 0
       phase = 'Locked'
       flightEnergy(v, costs.homing)
       player.hit = false
@@ -122,7 +131,7 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
     }
     elapsed += STEP
     if (phase === 'Locked') phase = 'Homing'
-    if (phase === 'Strike' && player.hit) recover(m)
+    if (phase === 'Strike' && player.hit) recover(input, m)
     if (phase === 'Recovery') {
       // Brake the climb before crossing the recorded AGL goal. Keep the normal
       // sweep and world ceiling authoritative even when rising terrain intervenes.
@@ -150,14 +159,7 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
       horizontal(pos, target) > 70 ||
       player.reaction
     ) {
-      recover(m, 'Hunt ended')
-      input.assist = {
-        recovery: true,
-        steer: 0,
-        speed: clamp(Math.hypot(m.speed, m.vertical), flight.pursuit, flight.attackDive),
-        vertical: flight.climb,
-      }
-      return
+      return recover(input, m, 'Hunt ended')
     }
     const range = horizontal(pos, target)
     const height = pos.y - target.y
@@ -170,19 +172,15 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
     const horizontalAim = horizontal(pos, aim)
     let vertical = (speed * y) / Math.max(1, Math.hypot(horizontalAim, y))
     // Start pitching as soon as possible on steep climbs or dives.
-    vertical = clamp(vertical * 1.09, -speed * 0.93, speed * 0.93)
+    // Lead a steep descent into the pull-out arc. The motor limits descent
+    // to the speed it can safely arrest before reaching the surface.
+    const pitchGain = diving && vertical < 0 ? 1.3 : 1.09
+    vertical = clamp(vertical * pitchGain, -speed * 0.93, speed * 0.93)
 
     const visible = clear(pos, target)
     blocked = visible ? 0 : blocked + STEP
     if (blocked > 3) {
-      recover(m, 'No safe approach')
-      input.assist = {
-        recovery: true,
-        steer: 0,
-        speed: clamp(Math.hypot(m.speed, m.vertical), flight.pursuit, flight.attackDive),
-        vertical: flight.climb,
-      }
-      return
+      return recover(input, m, 'No safe approach')
     }
     // Probe the near path, not just the remote target. Hold the same side
     // through a short detour so nearby trees cannot flip the steering each tick.
@@ -202,15 +200,22 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
     if (detour > 0) {
       steer = side
       vertical = 20
-    } else if (!visible) vertical = 18
+    } else if (!visible) vertical = m.altitude > 8 ? 6 : 18
     else if (Math.cos(angle) < 0.4) vertical = Math.max(vertical, m.altitude < 2 ? 3 : 0)
     input.assist = { steer, speed, vertical, recovery: false }
 
-    const close = visible && !detour && Math.hypot(range, height) < 2.4 + speed * 0.115
-    if (phase === 'Strike' && !close) {
-      releaseStrike()
-      phase = 'Homing'
+    const distance = Math.hypot(range, height)
+    const close = visible && !detour && distance < 2.4 + speed * 0.115
+    // A lock buys one pass. Evaluate after the preceding swept contact result,
+    // allowing a small margin for moving prey and momentary steering corrections.
+    if (distance < nearest - 0.25) {
+      nearest = distance
+      lastGain = elapsed
     }
+    const passed = phase === 'Strike' && (!close || distance > nearest + 1.25)
+    // A wide miss may never open the strike window. Bound circling even then.
+    if (passed || (visible && !detour && elapsed - lastGain > 1.5))
+      return recover(input, m, 'Missed · Pulling up')
     if (phase === 'Homing' && close && begin(player, homingStrike)) {
       phase = 'Strike'
       // Sustain the talon pose during the final pass. The regular swept

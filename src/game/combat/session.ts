@@ -107,7 +107,8 @@ function createArena(surface: PlaySurface) {
     const attack = input.pressed.has('KeyZ')
     const escape =
       input.pressed.has('KeyX') && (form === 'human' || form === 'rabbit') ? defense[form] : null
-    const aerial = form === 'eagle' && ['flapping', 'gliding', 'diving'].includes(m.flight)
+    const aerial =
+      form === 'eagle' && !m.impactTime && ['flapping', 'gliding', 'diving'].includes(m.flight)
     if (
       !stable ||
       safe ||

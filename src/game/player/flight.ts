@@ -36,10 +36,12 @@ export function createFlight(
     glide = false,
     avoidTime = 0,
     avoidTurn = 0
-  const rebound = { x: 0, y: 0, z: 0 }
+  let contactGuard = 0
   const wings = new rapier.Cuboid(1.13, 0.26, 0.38)
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, down)
   const delta = { x: 0, y: 0, z: 0 }
+  const slide = { x: 0, y: 0, z: 0 }
+  const contact = { x: 0, y: 0, z: 0 }
   const yawRotation = { ...upright }
 
   function landingSite(body: RapierRigidBody, c: RapierCollider) {
@@ -112,7 +114,7 @@ export function createFlight(
     speed = Math.min(2, m.speed)
     turn = 0
     glide = false
-    avoidTime = 0
+    contactGuard = avoidTime = 0
     m.canLand = false
     m.flight = 'takeoff'
     m.grounded = false
@@ -120,7 +122,10 @@ export function createFlight(
     return true
   }
   function step(body: RapierRigidBody, c: RapierCollider, input: MovementInput) {
-    const { keys, pressed, assist } = input
+    const { keys, pressed } = input
+    const assist = m.impactTime ? undefined : input.assist
+    avoidTime = Math.max(0, avoidTime - dt)
+    contactGuard = Math.max(0, contactGuard - dt)
     const pos = body.translation()
     const center = c.translation()
     const exhausted = !assist && (resources.exhausted || resources.stamina <= 0)
@@ -147,6 +152,7 @@ export function createFlight(
       !!site &&
       ((exhausted && site.clearance < 2.8) || (wasLanding ? !request && !climb : request))
     const diving =
+      !m.impactTime &&
       !landing &&
       !launching &&
       !exhausted &&
@@ -210,7 +216,7 @@ export function createFlight(
           : speed > target
             ? (brake ? 21 : 6) + cfg.drag * speed * speed
             : Math.max(1, thrust - cfg.drag * speed * speed)
-    speed = approach(speed, target, rate)
+    speed = approach(speed, m.impactTime ? Math.min(target, cfg.glideMin) : target, rate)
     const lift = cfg.gravity * clamp(speed / cfg.glideMin, 0, 1)
     const sink = cfg.sink + (cfg.gravity - lift) * 0.5
     let wanted = coasting ? -sink : 0
@@ -230,7 +236,15 @@ export function createFlight(
           surface.ground(x, z) + 0.38,
           surface.water(x, z) + cfg.waterClearance,
         )
-        const safe = (floor - pos.y) / t
+        // Reserve braking distance, accounting for pull-up acceleration.
+        // Include half a fixed step for discrete integration. Keep the immediate
+        // clearance check and rising terrain authoritative.
+        const gap = pos.y - floor
+        const margin = cfg.attackLift * dt * 0.5
+        const safe =
+          gap <= 0 || t === dt
+            ? -gap / t
+            : margin - Math.sqrt(margin * margin + 2 * cfg.attackLift * gap)
         wanted = Math.max(wanted, Math.min(safe, assist.speed * 0.85))
       }
     }
@@ -251,15 +265,6 @@ export function createFlight(
     delta.x = (-Math.sin(m.facing) * speed * dt) / norm
     delta.z = (-Math.cos(m.facing) * speed * dt) / norm
     delta.y = (m.vertical * dt) / norm
-    // Slide clear of a swept hit over several fixed ticks. Sweep the recovery
-    // velocity as well, including when two tree crowns or stone faces meet.
-    if (avoidTime > 0) {
-      const blend = Math.min(1, avoidTime * 5)
-      delta.x += (rebound.x * dt - delta.x) * blend
-      delta.y += (rebound.y * dt - delta.y) * blend
-      delta.z += (rebound.z * dt - delta.z) * blend
-      avoidTime -= dt
-    }
     const nx = pos.x + delta.x,
       nz = pos.z + delta.z
     const water = surface.water(nx, nz)
@@ -288,6 +293,9 @@ export function createFlight(
       body,
     )
     if (hit) {
+      const vx = delta.x / dt,
+        vy = delta.y / dt,
+        vz = delta.z / dt
       const f = clamp(hit.time_of_impact - 0.012, 0, 1)
       delta.x *= f
       delta.y *= f
@@ -298,19 +306,80 @@ export function createFlight(
         m.grounded = true
         speed = m.vertical = m.bank = turn = 0
       } else {
-        // Arrest motion into the surface. Rebound up from ridges or steer around vertical faces.
+        // The kinematic body has no restitution response. Use the swept velocity
+        // before TOI truncation, then remove only its inward normal component.
         const n = hit.normal1
-        rebound.x = n.x * 4
-        rebound.y = n.y < -0.3 ? -3 : Math.max(3, n.y * 4)
-        rebound.z = n.z * 4
-        avoidTime = 0.42
-        avoidTurn = n.x * Math.cos(m.facing) - n.z * Math.sin(m.facing) > 0 ? -1 : 1
-        if (hit.normal1.y < -0.4) m.vertical = -2
-        else if (hit.normal1.y > 0.45) m.vertical = Math.max(3, m.vertical)
-        else {
-          speed = Math.min(speed, 2)
-          m.vertical = Math.max(m.vertical, 3)
+        const inward = Math.max(0, -(vx * n.x + vy * n.y + vz * n.z))
+        const impact = cfg.impact
+        const hard = inward > impact.safeSpeed
+        const retain = hard ? impact.retention : 1
+        const tx = vx + inward * n.x
+        const tz = vz + inward * n.z
+        speed = Math.hypot(tx, tz) * retain
+        m.vertical = (vy + inward * n.y) * retain
+        carry = Math.min(carry, Math.hypot(speed, m.vertical))
+        if (speed > 0.5) {
+          // Keep the tangent heading continuous across the ±π boundary.
+          const angle = Math.atan2(-tx, -tz) - m.facing
+          m.facing += Math.atan2(Math.sin(angle), Math.cos(angle))
+        } else if (Math.abs(n.y) < 0.65 && !avoidTime) {
+          // Head-on stop. Turn toward open space without kicking off the wall.
+          speed = 0
+          avoidTime = 1
+          avoidTurn = n.x * Math.cos(m.facing) - n.z * Math.sin(m.facing) > 0 ? -1 : 1
         }
+        // Spend the remaining step along the surface. Sweep once more so a
+        // second face in a corner can stop the slide without adding impulses.
+        const remaining = (1 - f) * dt
+        slide.x = tx * retain * remaining
+        slide.y = m.vertical * remaining
+        slide.z = tz * retain * remaining
+        const x = pos.x + delta.x + slide.x
+        const z = pos.z + delta.z + slide.z
+        const y = pos.y + delta.y + slide.y
+        if (
+          speed > 0.5 &&
+          Math.hypot(x, z) <= Math.max(border, radial) &&
+          y <= ceiling &&
+          y >= surface.water(x, z) + cfg.waterClearance
+        ) {
+          contact.x = center.x + delta.x
+          contact.y = center.y + delta.y
+          contact.z = center.z + delta.z
+          const next = world.castShape(
+            contact,
+            upright,
+            slide,
+            c.shape,
+            0,
+            1,
+            false,
+            undefined,
+            solid,
+            undefined,
+            body,
+          )
+          const fraction = next ? clamp(next.time_of_impact - 0.012, 0, 1) : 1
+          delta.x += slide.x * fraction
+          delta.y += slide.y * fraction
+          delta.z += slide.z * fraction
+        }
+        if (hard || assist) {
+          input.assist = undefined
+          m.impactTime = hard ? impact.disruption : dt * 2
+          m.flight = 'flapping'
+          turn = m.bank = 0
+        }
+        if (hard && !contactGuard) {
+          const damage = Math.min(
+            impact.maxDamage,
+            Math.ceil((inward - impact.safeSpeed) * impact.damageScale),
+          )
+          resources.hp = Math.max(0, resources.hp - damage)
+          notify(m, 'Impact · −' + damage + ' health')
+        }
+        // Adjacent faces can belong to one obstacle. Rearm after clear flight.
+        if (hard || contactGuard) contactGuard = impact.clearTime
         if (landing) m.flight = 'flapping'
       }
     }

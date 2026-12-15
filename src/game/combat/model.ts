@@ -116,7 +116,7 @@ export const homingStrike: Move = {
   reach: 1.5,
   below: 1.28,
   width: 0.85,
-  cost: 0, // Charged at lock, including any subsequent passes.
+  cost: 0, // Charged once at lock, including recovery.
 }
 export const defense = {
   human: { speed: 7, time: 0.25, cost: 10, cooldown: 1.2 },

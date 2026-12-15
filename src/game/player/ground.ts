@@ -82,7 +82,7 @@ export function createMovement(physics: Physics, surface: Surface, resources: Vi
   function activate() {
     stop()
     m.vision = false
-    m.scent = m.airTime = m.bank = m.altitude = m.noticeTime = 0
+    m.impactTime = m.scent = m.airTime = m.bank = m.altitude = m.noticeTime = 0
     m.flight = 'grounded'
   }
   function groundIntent(form: CreatureDefinition, input: MovementInput, yaw: number) {
@@ -148,6 +148,7 @@ export function createMovement(physics: Physics, surface: Surface, resources: Vi
     step(form, body, collider, input, yaw) {
       timers(m, dt)
       if (form.category === 'flying') {
+        m.impactTime = Math.max(0, m.impactTime - dt)
         if (m.grounded && !m.landing && input.pressed.has(bindings.stretch)) {
           m.action = 'stretch'
           m.actionTime = 2.4
