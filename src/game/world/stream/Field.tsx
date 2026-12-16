@@ -45,7 +45,11 @@ export function Field({ area }: { area: Area }) {
 function BasinField({ area }: { area: Area }) {
   const woods = useGLTF('/environment/woods.glb', false, false)
   const biomes = useGLTF('/environment/biomes.glb', false, false)
-  const library = useMemo(() => ({ ...woods.nodes, ...biomes.nodes }), [woods, biomes])
+  const sedge = useGLTF('/environment/sedge.glb', false, false)
+  const library = useMemo(
+    () => ({ ...woods.nodes, ...biomes.nodes, ...sedge.nodes }),
+    [woods, biomes, sedge],
+  )
   return <Tiles area={area} library={library} />
 }
 function Tiles({ area, library }: { area: Area; library?: Library }) {

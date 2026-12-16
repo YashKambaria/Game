@@ -1,3 +1,4 @@
+import { useSite } from '../../game/world/basin/settlement'
 import { FieldNotes } from './FieldNotes'
 import { species } from '../../game/creatures/registry'
 import { courses } from '../../game/trials/course'
@@ -211,6 +212,7 @@ function Book() {
 export function QuestJournal() {
   const { journalOpen, paused, choosing, set, reduced } = useGame()
   const { log, notice, prompt } = useQuests()
+  const site = useSite()
   useEffect(() => {
     if (!notice) return
     const timer = window.setTimeout(() => useQuests.setState({ notice: undefined }), 7100)
@@ -236,6 +238,15 @@ export function QuestJournal() {
         {target?.quest.title ?? 'Quest journal'}
         {target && <span>{target.objective.text}</span>}
       </button>
+      {!prompt && !paused && !choosing && (site.message || site.prompt) && (
+        <div className="read-rune">
+          {site.message || (
+            <>
+              <kbd>E</kbd> {site.prompt}
+            </>
+          )}
+        </div>
+      )}
       {prompt && !paused && !choosing && (
         <div className="read-rune">
           <kbd>E</kbd> {prompt.text}

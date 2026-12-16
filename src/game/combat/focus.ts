@@ -156,7 +156,7 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
       !w.hp ||
       sanctuary(target) ||
       elapsed > 12 ||
-      horizontal(pos, target) > 70 ||
+      horizontal(pos, target) > 110 ||
       player.reaction
     ) {
       return recover(input, m, 'Hunt ended')
@@ -254,14 +254,17 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
           height: pos.y - at.y,
           forward: Math.cos(bearing(pos, at, m)),
         }
-        if (!locked && (Math.hypot(g.range, g.height) < 2 || g.forward < 0.55 || sanctuary(at)))
+        if (
+          !locked &&
+          (Math.hypot(g.range, g.height) < 2 || (g.forward < 0.55 && g.range > 5) || sanctuary(at))
+        )
           continue
         point.set(at.x, at.y + 0.35, at.z).project(camera)
         if (locked && (!clear(eye, at) || Math.abs(point.x) > 1 || Math.abs(point.y) > 1)) continue
         if (point.z < -1 || point.z > 1) continue
         const score = Math.hypot((point.x * innerWidth) / innerHeight, point.y)
         const d = Math.hypot(g.range, g.height)
-        if (!locked && (score >= best || d > 55 || !clear(pos, at) || !clear(eye, at))) continue
+        if (!locked && (score >= best || d > 105 || !clear(pos, at) || !clear(eye, at))) continue
         best = score
         candidate = agent
         marker.style.left = 50 + point.x * 50 + '%'

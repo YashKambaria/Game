@@ -3,7 +3,9 @@ import { useCollection } from '../../stores/collection'
 import { direction, slotCount } from '../transformations/wheel'
 import { observeAnimal } from '../../stores/observations'
 import { useTrial, command } from '../../stores/trials'
-import { interact } from '../../stores/quests'
+import { operate } from '../world/basin/settlement'
+import { pose } from '../world/navigation/pose'
+import { useQuests, interact } from '../../stores/quests'
 import { forms } from '../transformations/engine'
 import { clamp } from '../../utils/math'
 import { useGame } from '../../stores/game'
@@ -119,7 +121,8 @@ export class GameInput {
         if (e.code === 'KeyE' && state().form === 'human') {
           if (trial.course && (trial.phase === 'seeking' || trial.phase === 'failed'))
             command('start')
-          else interact()
+          else if (useQuests.getState().prompt) interact()
+          else if (trial.phase !== 'running') operate(pose)
           return
         }
       }

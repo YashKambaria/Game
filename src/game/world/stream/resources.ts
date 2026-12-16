@@ -1,3 +1,4 @@
+import { settlement } from '../basin/buildings'
 import { ecology, type Library } from '../basin/ecology'
 import { architecture } from '../basin/architecture'
 import { current } from '../basin/current'
@@ -117,6 +118,7 @@ export function createPool(
   for (let i = 4; i < edge.length; i++) perimeter.push(edge[i - 4], edge[i])
   return {
     environment,
+    library,
     terrainHandles,
     config,
     bloom,
@@ -149,6 +151,7 @@ export interface Frame {
 export class ChunkResource implements Resource {
   private terrain: T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>
   private group = new T.Group()
+  private site?: ReturnType<typeof settlement>
   private ecology?: ReturnType<ReturnType<typeof ecology>['register']>
   private trees?: T.InstancedMesh
   private flowers?: T.InstancedMesh
@@ -176,6 +179,8 @@ export class ChunkResource implements Resource {
     physics: Physics,
     frame: Frame,
   ) {
+    if (pool.library && cell[0] === Math.floor(800 / size) && cell[1] === Math.floor(222 / size))
+      this.site = settlement(parent, pool.library, physics)
     this.physics = physics
     this.frame = frame
     this.pool = pool
@@ -232,6 +237,7 @@ export class ChunkResource implements Resource {
     this.ready = this.physical
   }
   private deactivate() {
+    this.site?.deactivate()
     for (const c of this.colliders) {
       this.pool.terrainHandles.delete(c.handle)
       this.physics.world.removeCollider(c, false)
@@ -259,6 +265,7 @@ export class ChunkResource implements Resource {
         ),
       )
     }
+    this.site?.activate(this.colliders)
     const hull = this.ecology?.hull()
     if (hull?.length) mesh(hull, 0x00010001)
     if (this.structure)
@@ -330,6 +337,7 @@ export class ChunkResource implements Resource {
       this.trees.castShadow = distance < f.range
       this.trees.count = Math.floor((this.tile.trees.length / 5) * (1 - 0.65 * this.density))
     }
+    this.site?.update(f.dt, this.ready)
     this.simulated = simulate && this.ready
     if (this.simulated) {
       if (!this.grass) {
@@ -379,6 +387,7 @@ export class ChunkResource implements Resource {
     this.structure?.geometry.dispose()
     this.water?.geometry.dispose()
     this.ecology?.release()
+    this.site?.dispose()
     this.trees?.dispose()
     this.overlay?.geometry.dispose()
     this.terrain.geometry.dispose()

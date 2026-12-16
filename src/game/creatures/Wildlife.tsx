@@ -18,6 +18,7 @@ import {
   distance,
   ecology,
   kinds,
+  inView,
   population,
   type Agent,
   type Habitat,
@@ -65,8 +66,8 @@ function Resident({
     const w = combat.residents.get(agent)
     const { a } = agent
     const d = distance(a, camera.position)
-    const cfg = ecology[slot.kind]
-    obj.visible = slot.active = d < cfg.range && (w?.hp !== 0 || w.defeat > 0)
+    obj.visible = slot.active =
+      inView(slot.kind, a, camera.position, pose.flying) && (w?.hp !== 0 || w.defeat > 0)
     if (!obj.visible) return
     const dt = Math.min(delta, 0.09)
     if (t.agent !== agent) {
@@ -277,11 +278,22 @@ export function Wildlife({ area }: { area: Area }) {
     if (Math.max(Math.abs(pose.x), Math.abs(pose.z)) < 32 && !scheduler.supported(0, 0)) return
     const owners = new Map<string, Point>()
     for (const [key, entry] of scheduler.entries)
-      if (entry.simulate && scheduler.live.get(key)?.solid()) owners.set(key, entry.cell)
-    animals.refresh(owners, area.config.size, area.config.seed, habitat, pose, (p) => {
-      screen.set(p.x, p.y + 0.45, p.z).project(camera)
-      return screen.z < 1 && screen.z > 0 && Math.abs(screen.x) < 1.15 && Math.abs(screen.y) < 1.15
-    })
+      if ((pose.flying ? entry.collision : entry.simulate) && scheduler.live.get(key)?.solid())
+        owners.set(key, entry.cell)
+    animals.refresh(
+      owners,
+      area.config.size,
+      area.config.seed,
+      habitat,
+      pose,
+      (p) => {
+        screen.set(p.x, p.y + 0.45, p.z).project(camera)
+        return (
+          screen.z < 1 && screen.z > 0 && Math.abs(screen.x) < 1.15 && Math.abs(screen.y) < 1.15
+        )
+      },
+      pose.flying ? pose.heading : undefined,
+    )
     for (const s of slots) if (s.agent && !animals.live.has(s.agent.n.id)) s.agent = undefined
     for (const agent of animals.live.values()) {
       if (slots.some((s) => s.agent === agent)) continue
@@ -289,7 +301,7 @@ export function Wildlife({ area }: { area: Area }) {
       if (slot) slot.agent = agent
     }
     const active = slots.flatMap((s) =>
-      s.agent && distance(s.agent.a, camera.position) < ecology[s.kind].range ? [s.agent] : [],
+      s.agent && inView(s.kind, s.agent.a, camera.position, pose.flying) ? [s.agent] : [],
     )
     combat.sync(active, contact)
     const awake = active.filter((agent) => combat.residents.get(agent)?.hp)
@@ -314,7 +326,11 @@ export function Wildlife({ area }: { area: Area }) {
           : undefined,
         form,
       )
-      if (a.state === 'hide' || distance(a, pose) > (n.kind === 'eagle' ? 34 : 15)) continue
+      if (
+        a.state === 'hide' ||
+        distance(a, pose) > (pose.flying ? 92 : n.kind === 'eagle' ? 34 : 15)
+      )
+        continue
       screen.set(a.x, a.y + 0.38, a.z).project(camera)
       const score = Math.hypot(screen.x, screen.y)
       if (

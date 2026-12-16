@@ -380,6 +380,13 @@ export function animal(n: Nest) {
 }
 
 export type Agent = ReturnType<typeof animal>
+// The flight footprint follows the ground under the camera, bounded by the
+// collision ring. Interactions and sight still use true 3D distances.
+export function inView(kind: Kind, at: Position, eye: Position, flying: boolean) {
+  return flying
+    ? Math.hypot(at.x - eye.x, at.z - eye.z) < 112
+    : distance(at, eye) < ecology[kind].range
+}
 export function population() {
   const live = new Map<string, Agent>()
   const tiles = new Map<string, Nest[]>()
@@ -391,23 +398,36 @@ export function population() {
     h: Habitat,
     player: Position,
     visible: (p: Position) => boolean = () => false,
+    heading?: number,
   ) {
+    const flying = heading !== undefined
+    const lateral = (n: Position) => Math.hypot(n.x - player.x, n.z - player.z)
+    const forward = (n: Position) =>
+      (n.x - player.x) * Math.sin(heading ?? 0) - (n.z - player.z) * Math.cos(heading ?? 0)
+    const score = (n: Position) =>
+      flying ? Math.abs(forward(n) - 46) + 0.55 * lateral(n) : distance(n, player)
     for (const key of tiles.keys()) if (!owners.has(key)) tiles.delete(key)
     for (const [key, cell] of owners)
       if (!tiles.has(key)) tiles.set(key, nests(cell, size, seed, h.height))
     for (const [id, { n }] of live) {
-      if (!tiles.has(n.owner) || distance(n, player) > ecology[n.kind].range + 15) live.delete(id)
+      if (
+        !tiles.has(n.owner) ||
+        (flying
+          ? lateral(n) > 100 || forward(n) < -46
+          : distance(n, player) > ecology[n.kind].range + 15)
+      )
+        live.delete(id)
     }
     const counts = { rabbit: 0, wolf: 0, eagle: 0 }
     for (const { n } of live.values()) counts[n.kind]++
     const nearby = Array.from(tiles.values())
       .flat()
-      .filter((n) => distance(n, player) < ecology[n.kind].range)
+      .filter((n) =>
+        flying ? lateral(n) < 90 && forward(n) > -32 : distance(n, player) < ecology[n.kind].range,
+      )
     nearby.sort(
       (a, b) =>
-        Number(b.resident) - Number(a.resident) ||
-        distance(a, player) - distance(b, player) ||
-        a.id.localeCompare(b.id),
+        Number(b.resident) - Number(a.resident) || score(a) - score(b) || a.id.localeCompare(b.id),
     )
     for (const n of nearby) {
       if (live.has(n.id) || counts[n.kind] >= ecology[n.kind].limit) continue

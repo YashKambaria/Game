@@ -1,10 +1,10 @@
 import * as T from 'three'
-import { climateAt } from '../plan/frontiers'
+import { climateAt } from '../plan/frontiers.ts'
 import type { Tile } from '../stream/generate'
 import type { Frame } from '../stream/resources'
 
 export type Library = Record<string, T.Object3D>
-type Plant = { name: string; matrix: T.Matrix4; tree: boolean; detail: boolean }
+type Plant = { name: string; matrix: T.Matrix4; tree: boolean; detail: boolean; lod?: number }
 const matrixAt = (x: number, y: number, z: number, r: number, a: number) =>
   new T.Matrix4()
     .makeRotationY(a)
@@ -54,9 +54,7 @@ export function ecology(root: T.Group, library: Library, wind: { value: number }
         batch.dispose()
       }
       next.receiveShadow = true
-      next.castShadow =
-        id.endsWith('0') ||
-        ['Elder', 'Cedar', 'Copper', 'Slate', 'Lichen', 'Chalk', 'Deadwood'].includes(id)
+      next.castShadow = id.endsWith('0') || ['Slate', 'Lichen', 'Chalk', 'Deadwood'].includes(id)
       next.frustumCulled = false
       batches.set(id, next)
       root.add(next)
@@ -148,7 +146,7 @@ export function ecology(root: T.Group, library: Library, wind: { value: number }
     }
   }
   function update(camera: T.Vector3, frame: Frame) {
-    if (!dirty && range === frame.range && last.distanceToSquared(camera) < 25) return
+    if (!dirty && range === frame.range && last.distanceToSquared(camera) < 6.25) return
     dirty = false
     range = frame.range
     last.copy(camera)
@@ -163,9 +161,12 @@ export function ecology(root: T.Group, library: Library, wind: { value: number }
         let id = p.name
         if (p.tree) {
           if (d > 360 ** 2) continue
-          if (d < (range * 0.42) ** 2 && id === 'Elm') id = e[0] > 0.72 ? 'Copper' : 'Elder'
-          else if (d < (range * 0.38) ** 2 && id === 'Fir') id = 'Cedar'
-          else id += d < range ** 2 ? '0' : d < (range * 2.47) ** 2 ? '1' : '2'
+          // Stagger individual cutovers and hold the previous mesh in a narrow band.
+          const radius = range * (1 + 0.09 * Math.sin(e[12] * 13 + e[14] * 7))
+          const near = radius + (p.lod === 0 ? 4 : 0)
+          const middle = radius * 2.47 + (p.lod === 1 ? 8 : 0)
+          p.lod = d < near ** 2 ? 0 : d < middle ** 2 ? 1 : 2
+          id += p.lod
         }
         place(id, p.matrix)
       }
