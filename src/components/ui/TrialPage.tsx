@@ -22,7 +22,7 @@ export function TrialPage({ course, close }: { course: Course; close: () => void
       <h2>{course.title}</h2>
       <p>
         Track the trial, then press E as Human beside the ring at the Ancient Ruins, north of camp.
-        The shrine lends you a form for two minutes. Finish the course to keep it.
+        The shrine lends you a form for three minutes. Finish the course to keep it.
       </p>
       <small>Course · In order</small>
       <ol>
@@ -70,7 +70,7 @@ export function TrialPage({ course, close }: { course: Course; close: () => void
   )
 }
 export function TrialTracker() {
-  const { course, index, phase, near, message, remaining } = useTrial()
+  const { course, index, phase, near, message, remaining, detail } = useTrial()
   const player = useGame()
   if (!course) return null
   const active = phase === 'running'
@@ -90,7 +90,8 @@ export function TrialTracker() {
               {index + 1}/{course.steps.length} · {course.steps[index].text}
             </span>
             <span>
-              <b>{remaining}s</b> · T retry · V cancel
+              <b>{remaining}s</b>
+              {detail && ' · ' + detail} · T retry · V cancel
             </span>
           </>
         ) : (

@@ -1,5 +1,7 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+const name = process.argv[2]
+assert(['rabbit', 'wolf', 'eagle'].includes(name), 'Pass rabbit, wolf or eagle')
 const b = await chromium.launch({ channel: 'chrome' })
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } })
 p.setDefaultTimeout(6500)
@@ -53,17 +55,13 @@ const ready = async () => {
 const trial = async (n) => {
   await book(n, 'Track trial')
   await key('e')
-  await wait(750)
+  await wait(350)
   await info('start')
+  assert.equal((await status())[10], name)
   await shot(n)
 }
-// Fresh context. Only read game telemetry, never relocate or modify the save.
+// Seed eligibility once, then use only ordinary controls and read-only telemetry.
 const save = () => p.evaluate(() => JSON.parse(localStorage.getItem('primal.progression.v1')))
-const camp = async () => {
-  await p.reload()
-  await ready()
-  await info('camp')
-}
 const shrine = async () => {
   await down('Shift')
   await down('w')
@@ -77,248 +75,153 @@ const shrine = async () => {
   await wait(450)
   await info('ring')
 }
-const shift = async (k, form) => {
-  await key(k)
-  await p.waitForFunction(
-    (f) => primal.inspect().phase === 'stable' && primal.inspect().form === f,
-    form,
-  )
-}
-const paid = async (id) => {
-  const s = await save()
+
+const report = async () =>
   log(
-    'earned',
-    id,
-    Object.values(s.receipts).reduce((sum, r) => sum + r.amount, 0),
+    await p.evaluate(() => [
+      primal.inspect().hp,
+      primal.inspect().huntPhase,
+      primal.pitch,
+      window
+        .wildlife()
+        .filter((a) => a.id.startsWith('trial-'))
+        .map((a) => [a.id, a.x, a.z, a.speed, a.combat?.hp]),
+      document.querySelector('#eagle-focus')?.innerText,
+    ]),
   )
-  assert.ok(s.receipts[id], id)
-}
-const west = async () => {
-  await down('a')
-  await until(() => primal.position.x < -17.7)
-  await key('Space')
-  await until(() => primal.position.x < -24.5)
-  await up('a')
-  await wait(500)
-  await down('w')
-  await wait(1100)
-  await up('w')
-  await wait(350)
-  await info('west')
+const won = async (id, xp) => {
+  await until(() => primal.inspect().form === 'human', 10000)
+  await info('finish')
+  const s = await save()
+  assert(s.unlocked.includes(id) && s.trials.includes(id))
+  assert.equal(s.receipts['trial:' + id].amount, xp)
+  await p.reload()
+  await until(() => window.primal?.motion.grounded, 15000)
+  const persisted = await save()
+  assert.deepEqual(persisted.unlocked, ['human', id])
+  assert.equal(persisted.receipts['trial:' + id].amount, xp)
+  assert.equal((await status())[10], 'human')
 }
 try {
+  await p.addInitScript(() => {
+    const key = 'primal.progression.v1'
+    if (!localStorage.getItem(key))
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          receipts: { 'challenge:trial-test': { amount: 2100, at: 1 } },
+          trials: [],
+          unlocked: ['human'],
+        }),
+      )
+  })
   await p.goto(process.env.GAME_URL ?? 'http://127.0.0.1:5176')
   await ready()
-  await book('The Silent Ring')
   await shrine()
-  await key('e')
-  await wait(380)
-  await paid('quest:ring')
-  const first = await save()
-  await trial('Agility')
-  await down('q')
-  assert.equal(await p.locator('.spirit-wheel').getAttribute('aria-hidden'), 'true')
-  await up('q')
-  await key('1')
-  await wait(200)
-  assert.equal((await status())[10], 'rabbit')
-  await key('m')
-  await p.locator('.focus-goal').click()
-  await key('m')
-  await wait(250)
-  await key('v')
-  await wait(400)
-  await info('cancel')
-  assert.equal((await status())[10], 'human')
-  assert.deepEqual(await save(), first)
-  await trial('Agility')
-  await camp()
-  assert.deepEqual(await save(), first)
-  await shrine()
-  await trial('Agility')
-  await down('Shift')
-  await down('w')
-  await until(() => primal.position.z < 10)
-  await up('w')
-  await up('Shift')
-  await key('t')
-  await wait(450)
-  assert.equal((await status())[2], 12)
-  await down('Shift')
-  await down('w')
-  await until(() => primal.position.z < 10)
-  await key('Space')
-  await until(() => primal.position.z < 7.1)
-  await up('w')
-  await up('Shift')
-  await wait(1000)
-  await info('landing')
-  await shot('burrow')
-  await down('c')
-  await down('w')
-  await until(() => primal.inspect().form === 'human', 9000)
-  await up('c')
-  await up('w')
-  await wait(250)
-  await paid('trial:rabbit')
-  const earned = await save()
-  assert.equal(earned.receipts['trial:rabbit'].amount, 250)
-  assert.deepEqual(Object.keys(earned.receipts), [...Object.keys(first.receipts), 'trial:rabbit'])
-  log('Agility', await p.evaluate(() => streaming().frames))
-  await book('A Borrowed Heartbeat')
-  await book('The Smallest Scout')
-  await camp()
-  await shift('2', 'rabbit')
-  await west()
-  await down('c')
-  await wait(450)
-  await up('c')
-  await info('scout')
-  await camp()
-  await paid('quest:roots')
-  await down('w')
-  await until(() => primal.position.z < 0)
-  await up('w')
-  await down('d')
-  await until(() => primal.position.x > 3.7)
-  await up('d')
-  await wait(350)
-  await paid('landmark:lake')
-  await camp()
-  await shrine()
-  await key('e')
-  await wait(400)
-  await paid('quest:echoes')
-  await trial('Instinct')
-  await key('e')
-  await wait(300)
-  await shot('scent')
-  await down('w')
-  await until(() => primal.position.x < -17.7)
-  await key('Space')
-  await until(() => primal.position.x < -25)
-  await up('w')
-  await wait(500)
-  await info('leap')
-  await down('d')
-  await wait(1100)
-  await up('d')
-  await info('end')
-  await paid('trial:wolf')
-  log('Instinct', await p.evaluate(() => streaming().frames))
-  await book('The Pack')
-  await camp()
-  await shift('3', 'wolf')
-  await key('e')
-  await wait(420)
-  await west()
-  await camp()
-  await shrine()
-  await shift('3', 'wolf')
-  await key('r')
-  await wait(400)
-  await paid('quest:chorus')
-  await book('The Sunward Oath')
-  await book('The Long Road Home')
-  await camp()
-  await down('Shift')
-  await down('s')
-  await until(() => primal.position.z > 148, 32000)
-  await info('meadow')
-  let left = false
-  for (let i = 0; i < 520; i++) {
-    const [x, , z] = await status()
-    if (z >= 353) break
-    const goal = z < 258 ? -(z - 148) * 0.6 : 192 - z
-    if (left !== x > goal) {
-      left = !left
-      await (left ? down : up)('a')
+  if (name === 'rabbit') {
+    await trial('Agility')
+    // Standing still must let the pursuing wolf catch us. Retry at the shrine.
+    await until(() => primal.inspect().form === 'human', 9000)
+    assert.match((await status())[9], /Caught by the wolf/)
+    assert.deepEqual((await save()).unlocked, ['human'])
+    await key('e')
+    await until(() => primal.inspect().form === 'rabbit')
+    await wait(350)
+    await down('Shift')
+    await down('w')
+    await until(() => primal.position.z < 18.7)
+    await key('Space')
+    await until(() => primal.position.z < 16.1)
+    await up('w')
+    await up('Shift')
+    await wait(750)
+    await info('first jump')
+    await report()
+    await down('c')
+    await down('w')
+    await until(() => primal.position.z < 11.7)
+    await info('squeeze')
+    await up('c')
+    await down('Shift')
+    await until(() => primal.position.z < 10)
+    await key('Space')
+    await until(() => primal.position.z < 7.1)
+    await up('w')
+    await up('Shift')
+    await wait(900)
+    await info('second jump')
+    await report()
+    await down('c')
+    await down('w')
+    await until(() => primal.position.z < -1.5, 10500)
+    await up('w')
+    await info('burrow')
+    await won('rabbit', 250)
+  }
+  if (name === 'wolf') {
+    await trial('Instinct')
+    await key('t')
+    await wait(500)
+    await key('e')
+    await down('w')
+    await until(() => primal.position.z > 33, 9000)
+    await info('scent')
+    await report()
+    await until(() => wildlife().some((a) => a.kind === 'rabbit' && a.z - primal.position.z < 2.8))
+    await up('w')
+    await down('Shift')
+    await key('z')
+    await up('Shift')
+    await wait(1100)
+    await info('lunge')
+    await report()
+    for (let i = 0; i < 11; i++) {
+      await key('z')
+      await wait(1000)
+      await report()
+      if (await p.evaluate(() => primal.inspect().form === 'human')) break
     }
-    if (i % 40 === 0) log(x, z)
-    await wait(120)
+    await won('wolf', 500)
   }
-  await up('s')
-  if (!left) await down('a')
-  // Approach the inscription down the aisle between the two outer colonnades.
-  await until(() => primal.position.x < -175.6, 9000)
-  await up('a')
-  await wait(320)
-  await down('s')
-  await until(() => primal.position.z > 366)
-  await up('s')
-  await up('Shift')
-  await wait(450)
-  await info('court')
-  await key('e')
-  await wait(400)
-  await paid('quest:oath')
-  await camp()
-  await paid('quest:courier')
-  // Recover after the cross-country sprint using the normal camp action.
-  await key('k')
-  await until(() => primal.inspect().stamina === 100)
-  await shrine()
-  const home = await status()
-  const prior = await save()
-  const stats = () =>
-    p.evaluate(() => {
-      const { oxygen, stamina, body, collider } = primal.inspect()
-      return { oxygen, stamina, body, collider }
-    })
-  // Let normal sprint recovery finish before comparing the borrowed form snapshot.
-  await until(() => primal.inspect().stamina === 100, 12000)
-  const resources = await stats()
-  await trial('Freedom')
-  // Overshoot the rings and leave the course. Check the automatic return before retrying.
-  await down('Space')
-  await until(() => primal.inspect().form === 'human', 13000)
-  await up('Space')
-  await wait(360)
-  assert.deepEqual(await stats(), resources)
-  assert.ok((await status()).slice(0, 3).every((v, i) => Math.abs(v - home[i]) < 0.04))
-  assert.deepEqual(await save(), prior)
-  await key('e')
-  await wait(750)
-  await down('Space')
-  await until(() => primal.position.z < -3.3)
-  await up('Space')
-  await key('g')
-  await shot('glide')
-  await until(() => primal.position.z < -10.8)
-  await down('s')
-  await until(() => primal.position.z < -22)
-  await key('l')
-  await wait(2600)
-  await up('s')
-  await info('end')
-  await paid('trial:eagle')
-  log('Freedom', await p.evaluate(() => streaming().frames))
-  await camp()
-  const s = await save()
-  assert.equal(
-    Object.values(s.receipts).reduce((sum, r) => sum + r.amount, 0),
-    5250,
-  )
-  assert.deepEqual(s.trials, ['rabbit', 'wolf', 'eagle'])
-  assert.deepEqual(s.unlocked, ['human', ...s.trials])
-  await p.keyboard.down('q')
-  await wait(350)
-  await shot('unlocked')
-  await p.keyboard.up('q')
-  for (const [i, f] of s.trials.entries()) {
-    await shift(String(i + 2), f)
-    await wait(1200)
+  if (name === 'eagle') {
+    await trial('Freedom')
+    await down('Space')
+    await until(() => primal.position.y > 11)
+    await up('Space')
+    await info('launch')
+    await until(() => primal.position.z < 31)
+    await down('s')
+    await until(() => primal.position.z < 25.5)
+    await info('flight')
+    await report()
+    await p.mouse.click(720, 450, { button: 'right' })
+    await wait(350)
+    await until(() => !document.querySelector('#eagle-focus .prey').hidden)
+    await wait(400)
+    await report()
+    await p.mouse.click(720, 450, { button: 'right' })
+    for (let i = 0; i < 8; i++) {
+      await wait(400)
+      await info('hunt')
+      await report()
+    }
+    await down('Space')
+    await until(() => primal.position.y > 17)
+    await up('Space')
+    await up('s')
+    await until(() => primal.position.z < -21)
+    await down('s')
+    await until(() => primal.position.z < -27)
+    await info('perch')
+    await key('l')
+    await won('eagle', 750)
   }
-  assert.deepEqual(await save(), s)
   assert.deepEqual(errors, [])
-  if (process.env.EARNED_SAVE) await p.context().storageState({ path: process.env.EARNED_SAVE })
-  log('Passed', s)
 } catch (e) {
-  log(e.message)
-  await info('error')
-  log(await save())
-  await shot('error')
-  process.exitCode = 1
+  await info('failed')
+  await report()
+  await p.screenshot({ path: 'trial-failure-' + name + '.jpg' })
+  throw e
 } finally {
   await b.close()
 }

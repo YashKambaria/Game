@@ -1,3 +1,4 @@
+import { encounter, type Encounter } from '../game/trials/encounter'
 import { sandbox } from '../game/core/mode.ts'
 import { saveResources } from '../game/resources/save'
 import { fullVitals, type Vitals } from '../game/resources/model'
@@ -18,6 +19,8 @@ interface TrialState {
   remaining?: number
   command?: Command
   message?: string
+  event?: Encounter
+  detail?: string
 }
 export const useTrial = create<TrialState>(() => ({ phase: 'idle', index: 0, near: false }))
 const set = useTrial.setState
@@ -50,8 +53,7 @@ export interface Port {
   ground: (x: number, z: number) => number
 }
 export function controller(port: Port) {
-  let home:
-    { pos: Position; yaw: number; resources: Vitals; motion: Motion } | undefined
+  let home: { pos: Position; yaw: number; resources: Vitals; motion: Motion } | undefined
   let run: ReturnType<typeof attempt> | undefined
   function finish(course: Course, m: Motion, result: 'complete' | 'failed' | 'cancel') {
     if (!home) return
@@ -59,7 +61,9 @@ export function controller(port: Port) {
     const player = useGame.getState()
     Object.assign(m, home.motion)
     Object.assign(player.resources, home.resources)
+    const reason = run?.reason
     home = run = undefined
+    set({ event: undefined, detail: undefined })
     if (
       result === 'complete' &&
       eligible(course, player.level, player.unlocked, sandbox || player.unlockAll)
@@ -75,7 +79,7 @@ export function controller(port: Port) {
         index: 0,
         command: undefined,
         near: true,
-        message: 'Trial failed · E to retry',
+        message: (reason || 'Trial failed') + ' · E to retry',
       })
   }
   function selectAfterReturn() {
@@ -133,13 +137,26 @@ export function controller(port: Port) {
       Object.assign(player.resources, fullVitals())
       m.scentCooldown = m.howlCooldown = 0
       run = attempt(course)
-      set({ phase: 'running', index: 0, remaining: run.remaining, message: undefined, near: false })
+      set({
+        phase: 'running',
+        event: encounter(course.form, port.ground),
+        detail: '',
+        index: 0,
+        remaining: run.remaining,
+        message: undefined,
+        near: false,
+      })
       return true
     }
     if (!run) return false
     const result = run.step(
       {
         ...pos,
+        hp: player.resources.hp,
+        pursued: !!state.event?.pursued,
+        hunted: !!state.event?.hunted,
+        locked: !!state.event?.locked,
+        rivalDefeated: !!state.event?.rivalDefeated,
         form: player.form,
         floor: port.ground(pos.x, pos.z),
         grounded: m.grounded,
@@ -155,7 +172,17 @@ export function controller(port: Port) {
       finish(course, m, result)
       return true
     }
-    if (run.index !== state.index) set({ index: run.index })
+    if (run.index !== state.index) {
+      const rival = course.steps[run.index].kind === 'defend'
+      set({
+        index: run.index,
+        event: rival ? encounter(course.form, port.ground, true) : state.event,
+      })
+    }
+    const kind = course.steps[run.index].kind
+    const detail =
+      kind === 'canyon' || kind === 'perch' ? Math.round(pos.y) + ' m high' : run.detail
+    if (detail !== state.detail) set({ detail })
     if (run.remaining !== state.remaining) set({ remaining: run.remaining })
     return false
   }

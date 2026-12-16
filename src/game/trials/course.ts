@@ -1,12 +1,37 @@
 import { species, type Species } from '../creatures/registry.ts'
 import type { Motion } from '../player/form.ts'
 import type { Point } from '../world/plan/coordinates.ts'
-import { shrineSite, spire } from '../world/region.ts'
+import { shrineSite } from '../world/region.ts'
 
 export type Animal = Exclude<Species, 'human'>
 export const ring: Point = [shrineSite.x, shrineSite.z]
+export const trackingPath: number[][] = [
+  [0, 14],
+  [0, 20],
+  [1, 25],
+  [0, 31],
+  [0, 37],
+]
+export const refuge: Point = [-32, -2]
+export const roost: Point = [0, -30]
+export const summit = 15
+export const duration = 180
 export type Gate = {
-  kind: 'sprint' | 'leap' | 'creep' | 'fragment' | 'takeoff' | 'fly' | 'glide' | 'perch'
+  kind:
+    | 'escape'
+    | 'leap'
+    | 'squeeze'
+    | 'hide'
+    | 'home'
+    | 'track'
+    | 'trail'
+    | 'hunt'
+    | 'defend'
+    | 'takeoff'
+    | 'canyon'
+    | 'lock'
+    | 'strike'
+    | 'perch'
   point: Point
   radius: number
   text: string
@@ -25,34 +50,45 @@ export const courses: Course[] = [
     form: 'rabbit',
     title: 'Trial of Agility',
     xp: 250,
-    start: [-32, 12],
+    start: [-32, 20],
     yaw: 0,
     steps: [
       {
-        kind: 'sprint',
-        point: [-32, 10],
-        radius: 1.1,
-        text: 'Shift + W. Press Space at the first arch',
+        kind: 'escape',
+        point: [-32, 18],
+        radius: 3,
+        text: 'Wolf behind you! Sprint north with Shift + W. Jump the fallen trunk.',
+      },
+      {
+        kind: 'leap',
+        point: [-32, 16],
+        radius: 1.6,
+        text: 'Space at the gold ring to leap the trunk. Release W in the air.',
+      },
+      {
+        kind: 'squeeze',
+        point: [-32, 12],
+        radius: 0.48,
+        text: 'Hold C + W through the narrow roots. Line up with the gap.',
       },
       {
         kind: 'leap',
         point: [-32, 7],
-        radius: 1.35,
-        text: 'Space over the log. Release W above it.',
+        radius: 1.6,
+        text: 'Release C. Sprint north and jump at the gold ring. Release W over the log.',
       },
       {
-        kind: 'creep',
-        point: [-32, 4.6],
-        radius: 1.35,
-        text: 'Hold C to crouch at the stump entrance',
-      },
-      {
-        kind: 'creep',
+        kind: 'hide',
         point: [-32, 1.8],
-        radius: 0.55,
-        text: 'C + W through the narrow root tunnel',
+        radius: 0.65,
+        text: 'Hold C + W through the slit in the stump. Stay low to lose the wolf.',
       },
-      { kind: 'creep', point: [-32, -0.8], radius: 0.85, text: 'Creep into the crystal hollow' },
+      {
+        kind: 'home',
+        point: refuge,
+        radius: 1.2,
+        text: 'Creep to the glowing crystal inside the burrow. Hold C to hide.',
+      },
     ],
   },
   {
@@ -60,31 +96,31 @@ export const courses: Course[] = [
     title: 'Trial of Instinct',
     xp: 500,
     start: [0, 14],
-    yaw: Math.PI / 2,
+    yaw: Math.PI,
     steps: [
       {
-        kind: 'fragment',
-        point: [-5, 16],
-        radius: 2.5,
-        text: 'Press E and follow the amber scent to fragment 1',
+        kind: 'track',
+        point: [0, 14],
+        radius: 5,
+        text: 'Press E to smell the rabbit. Look for amber sparks.',
       },
       {
-        kind: 'fragment',
-        point: [-13, 16],
-        radius: 2.5,
-        text: 'Follow the scent west to fragment 2',
+        kind: 'trail',
+        point: [0, 37],
+        radius: 5,
+        text: 'Follow the amber trail south with W. Press E again if it fades.',
       },
       {
-        kind: 'leap',
-        point: [-20, 14],
-        radius: 2.3,
-        text: 'Jump with Space a few strides before the log',
+        kind: 'hunt',
+        point: [0, 41],
+        radius: 6,
+        text: 'Face the moving rabbit. Shift + Z within 3 m to lunge, or Z twice up close.',
       },
       {
-        kind: 'fragment',
-        point: [-26, 10],
-        radius: 3,
-        text: 'Find fragment 3 by the trees with scent active',
+        kind: 'defend',
+        point: [0, 41],
+        radius: 13,
+        text: 'Stay in the clearing. Dodge the rival for 40s or drive it off with bites (Z).',
       },
     ],
   },
@@ -92,35 +128,40 @@ export const courses: Course[] = [
     form: 'eagle',
     title: 'Trial of Freedom',
     xp: 750,
-    start: [0, 14],
-    yaw: Math.atan2(8, 38),
+    start: [0, 52],
+    yaw: 0,
     steps: [
       {
         kind: 'takeoff',
-        point: [0, 14],
+        point: [0, 52],
+        radius: 6,
+        text: 'Hold Space to launch north. Hold S to slow down.',
+      },
+      {
+        kind: 'canyon',
+        point: [0, 26],
+        radius: 5,
+        y: 12,
+        text: 'Fly between the cliffs at 7–17 m. Space climbs, C descends, S brakes.',
+      },
+      {
+        kind: 'lock',
+        point: [0, 1],
         radius: 4,
-        text: 'Hold Space to launch north toward Sunspire',
+        text: 'Brake with S. Right-click to focus, aim down at the rabbit, then right-click to lock.',
       },
       {
-        kind: 'fly',
-        point: [-3, -1],
-        radius: 5,
-        y: 14,
-        text: 'Climb through the first ring at 14 m elevation',
-      },
-      {
-        kind: 'glide',
-        point: [-5, -10],
-        radius: 5,
-        y: 19,
-        text: 'Release Space and press G to glide through ring 2',
+        kind: 'strike',
+        point: [0, 1],
+        radius: 4,
+        text: 'Let the dive hit. If you miss, turn with A/D and lock again with two right-clicks.',
       },
       {
         kind: 'perch',
-        point: [spire.x, spire.z],
-        radius: 3.45,
-        y: spire.y,
-        text: 'Brake with S. Press L above the Sunspire platform',
+        point: roost,
+        radius: 5,
+        y: summit,
+        text: 'Climb above 15 m. Steer A/D to the gold nest north. Hold S and press L above it.',
       },
     ],
   },
@@ -142,68 +183,100 @@ export type Sample = Pick<
   z: number
   form: Species
   floor: number
+  hp: number
+  pursued: boolean
+  hunted: boolean
+  locked: boolean
+  rivalDefeated: boolean
 }
-// Evaluate the next gate only, using completed physics steps rather than input.
 export function attempt(course: Course) {
   let index = 0,
     elapsed = 0,
     jumped = false,
-    glide = 0
+    progress = 0,
+    entered = false,
+    furthest = course.start[1]
   let outcome: 'running' | 'failed' | 'complete' = 'running'
-  const step = (p: Sample, dt: number) => {
+  let reason = ''
+  function fail(text: string) {
+    reason = text
+    outcome = 'failed'
+    return outcome
+  }
+  function step(p: Sample, dt: number) {
     if (outcome !== 'running') return outcome
     elapsed += dt
-    const gate = course.steps[index]
-    if (
-      elapsed > 120 ||
-      p.form !== course.form ||
-      Math.hypot(p.x, p.z) > 64 ||
-      (p.form === 'eagle' && index > 0 && p.grounded && gate.kind !== 'perch')
-    )
-      return (outcome = 'failed')
-    const d = Math.hypot(p.x - gate.point[0], p.z - gate.point[1])
+    if (elapsed > duration) return fail('Time ran out')
+    if (p.hp <= 0) return fail('Defeated')
+    if (p.form === 'rabbit' && p.hp < 100) return fail('Caught by the wolf')
+    if (p.form !== course.form || Math.hypot(p.x, p.z) > 68) return fail('Left the trial area')
+    const g = course.steps[index]
+    const near = Math.hypot(p.x - g.point[0], p.z - g.point[1]) <= g.radius
     if (p.grounded) jumped = false
-    if (!p.grounded && p.vertical > 2) jumped = true
-    glide = p.flight === 'gliding' ? glide + dt : 0
-    let hit = false
-    switch (gate.kind) {
-      case 'sprint':
-        hit = p.grounded && p.speed > species.rabbit.speed + 1
+    else if (p.vertical > 2) jumped = true
+    let done = false
+    if (course.form === 'rabbit' && p.z < g.point[1] - 2 && !near)
+      return fail('Missed the passage or jump')
+    switch (g.kind) {
+      case 'escape':
+        done = p.pursued && p.speed > species.rabbit.speed + 1 && near
         break
       case 'leap':
-        hit =
-          jumped &&
-          !p.grounded &&
-          p.y - p.floor > 0.76 &&
-          d < gate.radius &&
-          (p.form === 'rabbit' ? p.z <= gate.point[1] : p.x <= gate.point[0])
+        done = jumped && near && p.z <= g.point[1] && p.y - p.floor > 0.76
         break
-      case 'creep':
-        hit = p.crouch && p.grounded && p.y < 3.2
+      case 'squeeze':
+      case 'hide':
+        done = near && p.crouch && p.grounded && Math.abs(p.x + 32) < 0.3
         break
-      case 'fragment':
-        hit = p.scent > 0 && p.grounded
+      case 'home':
+        progress = near && p.crouch && p.grounded && p.y < 3.2 ? progress + dt : 0
+        done = progress >= 6
+        break
+      case 'track':
+        done = p.scent > 0 && near
+        break
+      case 'trail': {
+        const onTrail = trackingPath.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 4)
+        // Only fresh ground covered along the southbound trail counts.
+        const advance = Math.max(0, p.z - furthest)
+        furthest = Math.max(furthest, p.z)
+        if (onTrail && p.scent > 0 && p.grounded && p.speed > 0.5)
+          progress += Math.min(advance, dt * 14)
+        if (p.z > 42 && progress < 14) return fail('Lost the scent · stay on the amber trail')
+        done = near && p.scent > 0 && progress >= 14
+        break
+      }
+      case 'hunt':
+        done = p.hunted
+        break
+      case 'defend':
+        if (!near) return fail('Left the territory')
+        if (p.pursued) progress += dt
+        done = p.rivalDefeated || progress >= 40
         break
       case 'takeoff':
-        hit = p.flight === 'takeoff' && !p.grounded
+        done = !p.grounded && p.flight === 'takeoff'
         break
-      case 'fly':
-      case 'glide':
-        hit =
-          !p.grounded &&
-          Math.hypot(p.x - gate.point[0], p.y - gate.y!) <= gate.radius &&
-          Math.abs(p.z - gate.point[1]) < 1 &&
-          (gate.kind === 'fly' || glide >= 0.35)
+      case 'canyon': {
+        const inside = !p.grounded && Math.abs(p.x) < 5 && Math.abs(p.y - g.y!) <= 5
+        if (p.z >= 35 && p.z <= 42 && inside) entered = true
+        if (!inside) entered = false
+        done = entered && near && p.z <= 26
+        if (p.z < 22 && !done) return fail('Missed the canyon · enter at 7–17 m')
+        break
+      }
+      case 'lock':
+        done = p.locked && !p.grounded
+        break
+      case 'strike':
+        done = p.hunted
         break
       case 'perch':
-        if (p.grounded) {
-          if (p.flight !== 'perched' || Math.abs(p.y - gate.y!) > 0.25 || d > gate.radius)
-            return (outcome = 'failed')
-          hit = true
-        }
+        done = p.grounded && p.flight === 'perched' && near && Math.abs(p.y - summit) < 0.25
     }
-    if (hit && d <= gate.radius) {
+    if (done) {
       index++
+      progress = 0
       if (index === course.steps.length) outcome = 'complete'
     }
     return outcome
@@ -213,8 +286,23 @@ export function attempt(course: Course) {
     get index() {
       return index
     },
+    get reason() {
+      return reason
+    },
     get remaining() {
-      return Math.ceil(120 - elapsed)
+      return Math.ceil(duration - elapsed)
+    },
+    get detail() {
+      switch (course.steps[index]?.kind) {
+        case 'home':
+          return 'Hidden ' + Math.min(6, Math.floor(progress)) + '/6s'
+        case 'trail':
+          return 'Tracked ' + Math.min(14, Math.floor(progress)) + '/14 m'
+        case 'defend':
+          return 'Survived ' + Math.floor(progress) + '/40s'
+        default:
+          return ''
+      }
     },
   }
 }

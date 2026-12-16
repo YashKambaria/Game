@@ -1,3 +1,5 @@
+import { useTrial } from '../../stores/trials'
+import { trackingPath } from '../trials/course'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef, type RefObject } from 'react'
 import * as T from 'three'
@@ -61,12 +63,12 @@ export const scents = [
     ],
   },
 ]
-function makeTrails(ground: Surface['ground']) {
+function makeTrails(ground: Surface['ground'], paths: typeof scents) {
   const points: number[] = [],
     colors: number[] = [],
     seeds: number[] = []
   const rand = randomStream(411)
-  for (const { color, path } of scents) {
+  for (const { color, path } of paths) {
     const curve = new T.CatmullRomCurve3(path.map(([x, z]) => new T.Vector3(x, 0, z)))
     const tint = new T.Color(color)
     for (let i = 0; i < 600; i++) {
@@ -85,9 +87,9 @@ function makeTrails(ground: Surface['ground']) {
   for (const [key, data] of Object.entries({ position: points, color: colors, seed: seeds })) {
     const array = new Float32Array(data.length)
     for (let i = 0; i < 600; i++)
-      for (let k = 0; k < scents.length; k++) {
+      for (let k = 0; k < paths.length; k++) {
         const j = (i + 600 * k) * 3
-        array.set(data.slice(j, j + 3), (i * scents.length + k) * 3)
+        array.set(data.slice(j, j + 3), (i * paths.length + k) * 3)
       }
     geometry.setAttribute(key, new T.BufferAttribute(array, 3))
   }
@@ -101,7 +103,12 @@ export function ScentTrails({
   motor: RefObject<Movement | null>
 }) {
   const ref = useRef<T.Points<T.BufferGeometry, T.ShaderMaterial>>(null!)
-  const g = useMemo(() => makeTrails(ground), [ground])
+  const tracking = useTrial((s) => s.phase === 'running' && s.course?.form === 'wolf')
+  const paths = useMemo(
+    () => (tracking ? [{ color: '#ffc44c', path: trackingPath }] : scents),
+    [tracking],
+  )
+  const g = useMemo(() => makeTrails(ground, paths), [ground, paths])
   const uniforms = useMemo(() => ({ clock: { value: 0 }, fade: { value: 0 } }), [])
   useFrame((_, dt) => {
     const m = motor.current?.motion,
@@ -113,9 +120,7 @@ export function ScentTrails({
     live.fade.value = Math.min(1, m.scent * 2)
     g.setDrawRange(
       0,
-      Math.round(
-        600 * scents.length * presets[state.quality].particles * (state.reduced ? 0.5 : 1),
-      ),
+      Math.round(600 * paths.length * presets[state.quality].particles * (state.reduced ? 0.5 : 1)),
     )
   })
   return (

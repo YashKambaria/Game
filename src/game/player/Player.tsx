@@ -173,7 +173,18 @@ export function Player({ surface }: { surface: PlaySurface }) {
           transfer, movement.motion, input,
         )
       }
-      trial.current = controller(transfer)
+      let homePitch: number | undefined
+      trial.current = controller({
+        ...transfer,
+        move(id, pos, yaw, restore) {
+          if (!transfer.move(id, pos, yaw, restore)) return false
+          combat.resetTrial(movement.motion, input, restore)
+          homePitch ??= input.pitch
+          input.pitch = restore ? homePitch : 0.18
+          if (restore) homePitch = undefined
+          return true
+        },
+      })
       const foot = ({ spawn: { x, z } }: Camp) => ({ x, z, y: ground(x, z) + 0.025 })
       const clear = (a: T.Vector3Like, b: T.Vector3Like) => {
         const ray = new rapier.Ray(

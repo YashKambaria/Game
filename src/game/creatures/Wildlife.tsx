@@ -277,6 +277,18 @@ export function Wildlife({ area }: { area: Area }) {
   useFrame(({ camera }, dt) => {
     const scheduler = area.link.stream
     if (!scheduler || useGame.getState().paused) return
+    const event = useTrial.getState().event
+    if (event) {
+      if (!slots.some((s) => s.agent === event.agent)) {
+        for (const slot of slots) slot.agent = undefined
+        slots.find((s) => s.kind === event.agent.n.kind)!.agent = event.agent
+        nearby.current = spatial<Agent>([], (v) => v.a)
+        combat.sync([event.agent], contact)
+        useObservation.setState({ candidate: undefined })
+      }
+      previousForm.current = ''
+      return
+    }
     clock.current += dt
     const form = useGame.getState().form
     if (clock.current < 0.25 && previousForm.current === form) return

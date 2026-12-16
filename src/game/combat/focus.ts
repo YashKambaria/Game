@@ -38,7 +38,8 @@ export function intercept(pos: Position, target: Position, velocity: Position, s
   }
 }
 
-export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
+export function createFocus(residents: Map<Agent, Wild>, player: Fighter, training = () => false) {
+  const protectedTarget = (p: Position) => !training() && sanctuary(p)
   let candidate: Agent | undefined, locked: Agent | undefined
   let phase: Phase = 'Normal',
     altitude = 0,
@@ -70,7 +71,9 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
     input.assist = {
       recovery: true,
       steer: 0,
-      speed: clamp(Math.hypot(m.speed, m.vertical), flight.pursuit, flight.attackDive),
+      speed: training()
+        ? 3
+        : clamp(Math.hypot(m.speed, m.vertical), flight.pursuit, flight.attackDive),
       vertical: flight.climb,
     }
   }
@@ -109,7 +112,7 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
         !candidate ||
         !target?.hp ||
         !target.view ||
-        sanctuary(target.view) ||
+        protectedTarget(target.view) ||
         !clear(pos, target.view)
       )
         return notify(m, 'Aim at visible wildlife')
@@ -143,7 +146,9 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
       input.assist = {
         recovery: true,
         steer: 0,
-        speed: clamp(Math.hypot(m.speed, m.vertical), flight.pursuit, flight.attackDive),
+        speed: training()
+          ? 3
+          : clamp(Math.hypot(m.speed, m.vertical), flight.pursuit, flight.attackDive),
         vertical: clamp(gap * 4 + 0.35, 0, 25),
       }
       return
@@ -154,7 +159,7 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
       !locked ||
       !target ||
       !w.hp ||
-      sanctuary(target) ||
+      protectedTarget(target) ||
       elapsed > 12 ||
       horizontal(pos, target) > 110 ||
       player.reaction
@@ -243,7 +248,7 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
     // The combat cast adds body height at both endpoints. Start at the lens.
     eye.copy(camera.position)
     eye.y -= 0.38
-    let best = 0.185
+    let best = training() ? 0.38 : 0.185
     candidate = undefined
     if (phase !== 'Recovery')
       for (const [agent, w] of residents) {
@@ -256,7 +261,9 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
         }
         if (
           !locked &&
-          (Math.hypot(g.range, g.height) < 2 || (g.forward < 0.55 && g.range > 5) || sanctuary(at))
+          (Math.hypot(g.range, g.height) < 2 ||
+            (g.forward < 0.55 && g.range > 5) ||
+            protectedTarget(at))
         )
           continue
         point.set(at.x, at.y + 0.35, at.z).project(camera)
@@ -294,6 +301,7 @@ export function createFocus(residents: Map<Agent, Wild>, player: Fighter) {
   }
   return {
     tick,
+    cancel,
     render,
     get phase() {
       return phase

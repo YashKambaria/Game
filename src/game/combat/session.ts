@@ -46,12 +46,13 @@ export function recoil(f: Fighter) {
 
 function createArena(surface: PlaySurface) {
   const player = fighter()
+  let homeFighter: ReturnType<typeof fighter> | undefined
   const hunt = useGame.getState().supplies.hunt
   const records = hunt.entries
   const prior = { x: 0, y: 0, z: 0 }
   let sweeping = false
   const residents = new Map<Agent, Wild>()
-  const focus = createFocus(residents, player)
+  const focus = createFocus(residents, player, () => !!useTrial.getState().event)
   let clear: Clear = () => false
   let target: Agent | undefined
   let timer = 0,
@@ -64,12 +65,27 @@ function createArena(surface: PlaySurface) {
     const { id, kind } = agent.n
     if (!w.hp) w.defeat = 0.55
     else if (kind === 'rabbit') agent.disengage(rules.recovery)
+    const event = useTrial.getState().event
+    if (event) {
+      if (agent === event.agent && !w.hp) {
+        if (kind === 'rabbit') event.hunted = true
+        else event.rivalDefeated = true
+      }
+      return
+    }
     const { x, z } = w.view ?? agent.a
     remember(hunt, id, kind, w.hp, { x, z, y: surface.ground(x, z) }, Date.now())
     saveResources(useGame.getState())
   }
   function sync(active: Agent[], sight: Clear) {
     clear = sight
+    const event = useTrial.getState().event
+    if (event) {
+      if (residents.has(event.agent)) return
+      residents.clear()
+      residents.set(event.agent, wildFighter(event.agent.n.kind))
+      return
+    }
     const now = Date.now()
     for (const agent of residents.keys()) if (!active.includes(agent)) residents.delete(agent)
     for (const [id, record] of Object.entries(records)) {
@@ -98,12 +114,20 @@ function createArena(surface: PlaySurface) {
     advance(player, STEP)
     if (ending && !player.move && !player.hit) notify(m, ending.name + ' missed')
     m.drive = 0
-    if (useTrial.getState().phase === 'running' || v.hp <= 0) {
+    const trial = useTrial.getState()
+    const event = trial.event
+    if ((event && !residents.has(event.agent)) || v.hp <= 0) {
       focus.tick(input, m, pos, v, false, clear)
       reset(m)
       return
     }
-    const safe = sanctuary(pos)
+    const objective = trial.course?.steps[trial.index]?.kind
+    const safe = event
+      ? objective === 'track' ||
+        objective === 'trail' ||
+        objective === 'takeoff' ||
+        objective === 'canyon'
+      : sanctuary(pos)
     const attack = input.pressed.has('KeyZ')
     const escape =
       input.pressed.has('KeyX') && (form === 'human' || form === 'rabbit') ? defense[form] : null
@@ -126,8 +150,17 @@ function createArena(surface: PlaySurface) {
       form === 'eagle' && aerial && stable && !safe && !state.choosing,
       clear,
     )
-    if (previousPhase !== focus.phase && focus.phase === 'Locked') saveResources(state)
-    if (stable && !state.choosing && !input.assist && (attack || escape)) {
+    if (previousPhase !== focus.phase && focus.phase === 'Locked') {
+      if (event) event.locked = true
+      else saveResources(state)
+    }
+    if (
+      stable &&
+      !state.choosing &&
+      !input.assist &&
+      (attack || escape) &&
+      !(event && form === 'eagle')
+    ) {
       if (safe) notify(m, 'Sanctuary · Combat disabled')
       else if (!m.grounded && !aerial) notify(m, 'Wait for stable footing')
       else if (player.cooldown || player.reaction) notify(m, 'Recovering')
@@ -176,7 +209,7 @@ function createArena(surface: PlaySurface) {
       }
       const view = w.view ?? a
       const d = distance(view, pos)
-      const protectedArea = sanctuary(view)
+      const protectedArea = !event && sanctuary(view)
       const valid = !safe && d < 6 && !protectedArea
       const role = relations[kind][form]
       const hostile =
@@ -247,7 +280,7 @@ function createArena(surface: PlaySurface) {
           v.hp = Math.max(0, v.hp - amount)
           m.drive = 0
           notify(m, species[kind].name + ' · −' + amount + ' health')
-          saveResources(state)
+          if (!event) saveResources(state)
         }
       }
     }
@@ -281,11 +314,7 @@ function createArena(surface: PlaySurface) {
     if (!panel) return
     const state = useGame.getState()
     const w = target && residents.get(target)
-    panel.hidden =
-      state.paused ||
-      state.choosing ||
-      (!w && !player.cooldown) ||
-      useTrial.getState().phase === 'running'
+    panel.hidden = state.paused || state.choosing || (!w && !player.cooldown)
     const flash = document.getElementById('hurt')
     if (flash) flash.style.opacity = state.reduced ? '0' : String(player.reaction / rules.reaction)
     if (panel.hidden) return
@@ -315,6 +344,14 @@ function createArena(surface: PlaySurface) {
     sync,
     tick,
     reset,
+    resetTrial(m: Motion, input: GameInput, restore: boolean) {
+      reset(m)
+      if (!restore) homeFighter ??= { ...player }
+      Object.assign(player, restore && homeFighter ? homeFighter : fighter())
+      if (restore) homeFighter = undefined
+      residents.clear()
+      focus.cancel(input)
+    },
     hud,
     focus,
     get clear() {
