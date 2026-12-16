@@ -232,7 +232,7 @@ Emerald Valley stays resident. Its 136 m square joins streamed 128 m chunks thro
 - Adjust `presets` in `src/config/game.ts` to tune pixel ratio, shadows, grass, vegetation range, reflection size and particle budget. Distant trees use simplified models. Grass density falls with distance.
 - Edit `cycle` in `src/game/environment/climate.ts` to change the initial hour, day duration in seconds or automatic weather interval. The default interval is 155 seconds. Each weather entry supplies cloud, rain and mist targets.
 - Add outer sites in `basin/routes.ts` and valley sites in `region.ts` with a stable ID, centre and discovery radius. The opportunity records describe a burrow, high roost, submerged passage, cliff ledge, blocked cave and hidden trail. The Agility course uses the original burrow, and Freedom ends on the elevated shrine.
-- Ground travel respects the wading boundary. Eagles can cross water in flight and must land on dry surfaces. Swimming and climbing remain future work.
+- Walk into water to wade and swim. Use **WASD** to paddle, **Shift** for harder strokes, **C/Ctrl** to dive and **Space** to rise faster. Let go to float and recover stamina. Currents carry you downstream even while resting. Swim toward the quieter margins to exit. Eagle can press **Space** again at the surface to take off with enough stamina and clearance.
 
 ## Gameplay checks
 

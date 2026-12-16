@@ -1,5 +1,6 @@
 import { exert, recover, impact, type Vitals } from '../resources/model.ts'
 import { STEP as dt } from '../../config/game.ts'
+import { afloat, inWater, paddle } from './swimming.ts'
 import { ease } from '../../utils/math.ts'
 import { skin } from '../transformations/clearance.ts'
 import {
@@ -74,6 +75,9 @@ export function createMovement(physics: Physics, surface: Surface, resources: Vi
   let vx = 0,
     vz = 0,
     coyote = 0
+  let snap = true
+  let bank = false
+  let shoreX = 0, shoreZ = 0
   function stop() {
     vx = vz = coyote = 0
     m.speed = m.vertical = m.landing = m.actionTime = m.idle = 0
@@ -83,6 +87,8 @@ export function createMovement(physics: Physics, surface: Surface, resources: Vi
     stop()
     m.vision = false
     m.impactTime = m.scent = m.airTime = m.bank = m.altitude = m.noticeTime = 0
+    m.water = 'dry'
+    m.paddling = false
     m.flight = 'grounded'
   }
   function groundIntent(form: CreatureDefinition, input: MovementInput, yaw: number) {
@@ -147,14 +153,28 @@ export function createMovement(physics: Physics, surface: Surface, resources: Vi
     dispose: () => world.removeCharacterController(controller),
     step(form, body, collider, input, yaw) {
       timers(m, dt)
+      const pos = body.translation()
+      const depth = surface.water(pos.x, pos.z) - pos.y + skin
+      const draft = form.swimming.draft
+      const swimming = inWater(m, depth, draft)
+      const wet = depth > 0.025
+      const flow = (wet && surface.current?.(pos.x, pos.z)) || { x: 0, y: 0, z: 0 }
       if (form.category === 'flying') {
+        if (airborne(m) && wet && m.flight !== 'takeoff' && !input.assist) {
+          m.flight = 'grounded'
+          m.canLand = false
+          m.airTime = m.bank = m.altitude = 0
+          m.vertical = Math.max(-3, m.vertical)
+          vx = vz = 0
+          input.jumpBuffer = 0
+        }
         m.impactTime = Math.max(0, m.impactTime - dt)
         if (m.grounded && !m.landing && input.pressed.has(bindings.stretch)) {
           m.action = 'stretch'
           m.actionTime = 2.4
         }
         if (
-          m.grounded &&
+          (m.grounded || (afloat(m) && depth <= draft + 0.09)) &&
           input.jumpBuffer > 0 &&
           !m.landing &&
           flight.launch(body, collider, input)
@@ -162,21 +182,55 @@ export function createMovement(physics: Physics, surface: Surface, resources: Vi
           vx = vz = coyote = 0
         }
         if (airborne(m)) {
+          m.water = 'dry'
+          m.paddling = false
           flight.step(body, collider, input)
           input.pressed.clear()
           return
         }
         if (!m.landing && (m.flight === 'landing' || m.speed > 0.1)) m.flight = 'grounded'
       }
-      groundIntent(form, input, yaw)
+      // Carry traction over the last metre of bank so the collider can clear the lip.
+      // Keep the normal slope limits on land and never step through a vertical face.
+      if (wet) {
+        shoreX = pos.x
+        shoreZ = pos.z
+      }
+      const exiting = wet || (bank && m.grounded && Math.hypot(pos.x - shoreX, pos.z - shoreZ) < 1)
+      if (exiting !== bank) {
+        bank = exiting
+        controller.setMaxSlopeClimbAngle(Math.PI * (bank ? 0.34 : 0.26))
+        controller.setMinSlopeSlideAngle(Math.PI * (bank ? 0.36 : 0.29))
+      }
+      if (snap === swimming) {
+        snap = !swimming
+        if (snap) controller.enableSnapToGround(0.26)
+        else controller.disableSnapToGround()
+      }
+      if (swimming) {
+        coyote = 0
+        const target = paddle(m, form, input, yaw, depth, flow, resources)
+        vx += (target.x - vx) * ease(6, dt)
+        vz += (target.z - vz) * ease(6, dt)
+      } else {
+        m.water = wet ? 'wading' : 'dry'
+        m.paddling = false
+        groundIntent(form, input, yaw)
+        if (wet) {
+          const immersion = Math.min(1, depth / draft)
+          const drag = ease(12 * immersion, dt)
+          vx += (flow.x - vx) * drag
+          vz += (flow.z - vz) * drag
+          m.vertical = Math.max(m.vertical, -7)
+        }
+      }
       input.pressed.clear()
-      const pos = body.translation()
       // Bursts use the same swept collider and ground snap as normal locomotion.
       const dx = m.drive ? -Math.sin(m.facing) * m.drive : vx
       const dz = m.drive ? -Math.cos(m.facing) * m.drive : vz
       controller.computeColliderMovement(collider, { x: dx * dt, y: m.vertical * dt, z: dz * dt })
       const delta = controller.computedMovement()
-      const grounded = controller.computedGrounded() && m.vertical <= 0
+      const grounded = !swimming && controller.computedGrounded() && m.vertical <= 0
       if (grounded && !m.grounded) {
         const damage = impact(resources, -m.vertical)
         if (damage) notify(m, 'Hard landing · −' + Math.ceil(damage) + ' health')

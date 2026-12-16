@@ -796,3 +796,97 @@ test('Eagle hillside impact on a steep face lands at the foot without spinning',
   }
   assert(a.m.grounded && a.pos().y < 0.1)
 })
+
+for (const id of ['human', 'rabbit', 'wolf', 'eagle']) {
+  test(id + ' wades, swims, dives, floats and regains footing', (t) => {
+    const a = arena(t, id)
+    const { draft, speed, stamina } = species[id].swimming
+    a.ground.water = () => 0.1
+    a.tick(12)
+    assert.equal(a.m.water, 'wading')
+    a.ground.water = () => 4
+    a.tick(200)
+    assert.equal(a.m.water, 'floating')
+    assert(Math.abs(a.pos().y - (4 - draft + skin)) < 0.01)
+    a.press('KeyW')
+    a.tick(60)
+    assert.equal(a.m.water, 'swimming')
+    assert(Math.abs(a.m.speed - speed) < 0.05)
+    assert(Math.abs(100 - a.resources.stamina - stamina) < 0.01)
+    a.release('KeyW')
+    a.press('KeyC')
+    a.tick(60)
+    assert.equal(a.m.water, 'submerged')
+    a.release('KeyC')
+    a.press('Space')
+    a.tick(120)
+    assert.equal(a.m.water, 'floating')
+    a.release('Space')
+    a.ground.water = () => -Infinity
+    a.tick(90)
+    assert.equal(a.m.water, 'dry')
+    assert(a.m.grounded)
+  })
+}
+
+test('swim drift, upstream thrust and solid collision', (t) => {
+  const a = arena(t)
+  a.solid(0, 3, -2, 4, 3, 0.2)
+  a.ground.water = () => 4
+  a.ground.current = () => ({ x: 0, y: 0, z: 1 })
+  a.tick(180)
+  assert(a.pos().z > 2.5)
+  a.press('KeyW')
+  a.tick(300)
+  assert(a.pos().z < -1 && a.pos().z > -1.8)
+})
+
+test('Eagle splashes into water, floats and launches through clear air', (t) => {
+  const a = arena(t, 'eagle')
+  a.press('Space')
+  a.tick(80)
+  a.release('Space')
+  a.ground.water = () => 3
+  a.press('KeyC')
+  a.tick(100)
+  a.release('KeyC')
+  a.tick(120)
+  assert.equal(a.m.water, 'floating')
+  a.press('Space')
+  a.tick(45)
+  assert.equal(a.m.water, 'dry')
+  assert(a.pos().y > 5)
+})
+
+test('swimming exhaustion still permits passive ascent and rest', (t) => {
+  const a = arena(t, 'rabbit')
+  a.ground.water = () => 4
+  a.tick(200)
+  a.press('KeyC')
+  a.tick(90)
+  a.resources.stamina = 0.01
+  a.tick()
+  assert(a.resources.exhausted)
+  a.release('KeyC')
+  a.tick(300)
+  assert.equal(a.m.water, 'floating')
+  assert(a.resources.stamina > 0)
+})
+
+test('swimmers cannot overpower a waterfall or launch through a bridge', (t) => {
+  const a = arena(t, 'eagle')
+  a.ground.water = () => 4
+  a.tick(180)
+  a.solid(0, 5, 0, 5, 0.1, 5)
+  a.press('Space')
+  a.tick(10)
+  a.release('Space')
+  assert.equal(a.m.water, 'floating')
+  assert.match(a.m.notice, /room/)
+  a.ground.current = () => ({ x: 0, y: -5, z: 4.85 })
+  a.press('KeyW')
+  a.press('ShiftLeft')
+  a.tick(30)
+  assert(a.pos().z > 0.5 && a.pos().y < 2.8)
+  assert.equal(a.m.water, 'submerged')
+})

@@ -76,7 +76,10 @@ export function resourceSession(
       }
       const player = useGame.getState(),
         v = player.resources
-      breathe(v, species[player.form].breathing, airway, surface, STEP)
+      const submerged = breathe(v, species[player.form].breathing, airway, surface, STEP)
+      // The animated airway decides the HUD state even when the current pitches the body.
+      if (m.water !== 'dry' && m.water !== 'wading')
+        m.water = submerged ? 'submerged' : m.paddling ? 'swimming' : 'floating'
       const distance = Math.hypot(pos.x - fire.x, pos.z - fire.z)
       const burning = m.grounded && distance < survival.fireRadius
       const camp = m.grounded && !burning && campAt(pos, surface)

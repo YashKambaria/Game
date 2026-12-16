@@ -12,7 +12,7 @@ export const inletEdge = 1664 + targets.chunk
 export const seaLevel = 1
 export const lakeLevel = 4
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
-const basin = (x: number, z: number) =>
+export const basin = (x: number, z: number) =>
   hypot((x - 413) / 229, (z - 32) / 198) +
   0.042 * sin(x * 0.039 + z * 0.015) +
   0.045 * cos(z * 0.042) +

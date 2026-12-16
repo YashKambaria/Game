@@ -1,3 +1,5 @@
+import { current } from '../src/game/world/currents.ts'
+import { riverX } from '../src/game/world/region.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { climateAt, outside, perimeter } from '../src/game/world/plan/frontiers.ts'
@@ -301,9 +303,9 @@ test('all strip triangles have upward winding, cover the join and match ground p
   for (let k = 225 * 225 * 3; k < vertices.length; k += 3)
     assert.equal(Math.fround(vertices[k + 1]), basinGround(vertices[k], vertices[k + 2]))
 })
-test('basin tile regeneration reproduces ecology, water, shore collision and signed edges', () => {
+test('basin tile regeneration reproduces ecology, open water and signed edges', () => {
   const t = generate([1, 0], basinRecipe)
-  assert(t.fence.length && t.water.length && t.reeds.length)
+  assert(!('fence' in t) && t.water.length && t.reeds.length)
   assert.deepEqual(t, generate([1, 0], basinRecipe))
   const a = generate([-1, -1], basinRecipe),
     b = generate([0, -1], basinRecipe)
@@ -445,4 +447,22 @@ test('regional understory and solid outcrops retain their tile, waterline and tr
       }
     }
   }
+})
+
+test('currents follow river bends across tiles, drop over falls and spare lakes', () => {
+  for (const river of [silverflow, brook]) {
+    for (const z of [-768, -512, -384, -256]) {
+      const flow = current(river(z), z)
+      assert(flow.z > 0)
+      assert(Math.abs(flow.x / flow.z - (river(z + 0.5) - river(z - 0.5))) < 1e-6)
+      assert(Math.abs(current(river(z), z + 0.01).x - flow.x) < 0.01)
+    }
+    assert(current(river(-579), -579).y < -4)
+  }
+  assert(current(riverX(-26), -26).y < -4)
+  assert(current(riverX(-42), -42).z > 1)
+  assert(current(800, outlet(800)).x > 0)
+  assert(current(800, outlet(800) + 13).x < 0.1)
+  for (const [x, z] of [[17, -7], [413, 32], [silverflow(-80), -80]])
+    assert.deepEqual(current(x, z), { x: 0, y: 0, z: 0 })
 })

@@ -39,6 +39,7 @@ export interface CreatureDefinition {
   level: number
   requires?: { discovery?: boolean; trial?: boolean }
   adaptation: Adaptation
+  swimming: { speed: number; stamina: number; draft: number; diveSpeed: number }
   breathing: Breathing
   abilities: readonly string[]
   advantages: readonly string[]
@@ -89,10 +90,11 @@ export const species = {
     collider: { shape: 'capsule', args: [0.61, 0.32] },
     centerHeight: 0.93,
     camera: { offset: [0, 1.72, 0], distance: 5.72 },
+    swimming: { speed: 2.55, stamina: 2.4, draft: 1.18, diveSpeed: 1.9 },
     breathing: { seconds: 40, medium: 'air', joint: 'Head', offset: [0, 0.209, 0.179] },
     abilities: ['interact'],
     advantages: ['marked trails'],
-    limitations: ['deep water', 'high ledges'],
+    limitations: ['strong currents', 'high ledges'],
     animations: 'Idle Walk Run Sprint Jump Fall Land Turn Crouch Interact Strike',
     once: ['jump', 'land', 'turn', 'interact', 'strike'],
     protected: ['land'],
@@ -128,10 +130,11 @@ export const species = {
     collider: { shape: 'capsule', args: [0.067, 0.167] },
     centerHeight: 0.234,
     camera: { offset: [0, 0.53, 0], distance: 3.45 },
+    swimming: { speed: 1.55, stamina: 3.5, draft: 0.18, diveSpeed: 0.95 },
     breathing: { seconds: 20, medium: 'air', joint: 'Nose', offset: [0, 0.019, 0.008] },
     abilities: ['small-body', 'squeeze', 'high-jump'],
     advantages: ['burrows', 'thickets'],
-    limitations: ['deep water'],
+    limitations: ['strong currents'],
     animations: 'Idle EarTwitch LookAround Hop FastHop HighJump Fall Land Crouch Sniff Sit Kick',
     once: ['earTwitch', 'lookAround', 'highJump', 'land', 'sniff', 'kick'],
     protected: ['land'],
@@ -168,6 +171,7 @@ export const species = {
     collider: { shape: 'capsule', args: [0.12, 0.42] },
     centerHeight: 0.54,
     camera: { offset: [0, 1.13, 0], distance: 5 },
+    swimming: { speed: 3.45, stamina: 2, draft: 0.65, diveSpeed: 1.6 },
     breathing: { seconds: 30, medium: 'air', joint: 'Head', offset: [0, 0.429, 0.012] },
     abilities: ['track', 'howl', 'night-vision'],
     advantages: ['forest paths'],
@@ -201,6 +205,7 @@ export const species = {
     collider: { shape: 'ball', args: [0.32] },
     centerHeight: 0.32,
     camera: { offset: [0, 0.86, 0], distance: 5.4 },
+    swimming: { speed: 1.8, stamina: 4, draft: 0.4, diveSpeed: 1.15 },
     breathing: { seconds: 15, medium: 'air', joint: 'Head', offset: [0, 0.238, 0.134] },
     abilities: ['flight', 'glide', 'dive-flight', 'perch'],
     advantages: ['ridge platforms'],

@@ -12,7 +12,7 @@ import { lazy, Suspense, useMemo } from 'react'
 import { Sparkles } from '@react-three/drei'
 import { Game } from '../core/Game'
 import { Wildlife } from '../creatures/Wildlife'
-import { species } from '../creatures/registry'
+import { current } from './currents'
 import { Valley } from './Valley'
 import { arch, ground, lake } from './terrain'
 import { base } from './stone'
@@ -45,16 +45,19 @@ function valleyArea() {
     sources: new Map(),
     ground,
     visit,
+    current,
     water(x, z) {
       if (Math.max(Math.abs(x), Math.abs(z)) > 68) return waterLevel(x, z)
-      if (z >= -55 && z < -27 && Math.abs(x - riverX(z)) < riverWidth(z)) return riverY(z)
+      if (z >= -55 && z < -25.1 && Math.abs(x - riverX(z)) < riverWidth(z) + 0.22) {
+        // Invert the falling sheet in Water.tsx, down to the lake surface.
+        const fall = Math.max(0, (z + 27) / 1.9) ** (1 / 0.64)
+        return Math.max(lake.y, riverY(z) - 9.27 * fall * fall)
+      }
       return pondRadius(x, z) < 1.08 ? lake.y : -Infinity
     },
     restrict({ x, y, z }, id) {
       // A larger form could fit in the chamber but cannot get back through its only exit.
       if (y < 4.1 && z < 0.47 && inDen(x, z) && id !== 'rabbit') return 'burrow'
-      if (y < waterLevel(x, z) - species[id].centerHeight) return 'environment'
-      if (pondRadius(x, z) < 1.15 && y < lake.y - species[id].centerHeight) return 'environment'
     },
   }
 

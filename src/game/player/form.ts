@@ -30,6 +30,7 @@ export interface Surface {
   flight?: { border: number; ceiling: number; probe: number }
   ground(x: number, z: number): number
   water(x: number, z: number): number
+  current?(x: number, z: number): { x: number; y: number; z: number }
 }
 export type FlightState =
   | 'grounded'
@@ -40,8 +41,11 @@ export type FlightState =
   | 'approach'
   | 'landing'
   | 'perched'
+export type WaterState = 'dry' | 'wading' | 'swimming' | 'floating' | 'submerged'
 export function newMotion() {
   return {
+    water: 'dry' as WaterState,
+    paddling: false,
     drive: 0,
     speed: 0,
     grounded: false,

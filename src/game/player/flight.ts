@@ -21,8 +21,7 @@ const approach = (v: number, target: number, rate: number) =>
   v + clamp(target - v, -rate * dt, rate * dt)
 export const airborne = (m: Motion) => !['grounded', 'perched', 'landing'].includes(m.flight)
 
-// Uses the player's actual ball for swept travel. The shoreline fence only
-// constrains grounded movement. Water itself is a no-landing surface.
+// Landing probes require solid support. Descending into open water hands off to buoyancy.
 export function createFlight(
   { world, rapier }: Physics,
   surface: Surface,
@@ -289,7 +288,7 @@ export function createFlight(
     const nx = pos.x + delta.x,
       nz = pos.z + delta.z
     const water = surface.water(nx, nz)
-    if (pos.y + delta.y < water + cfg.waterClearance) {
+    if (assist && pos.y + delta.y < water + cfg.waterClearance) {
       m.vertical = Math.max(0, m.vertical)
       delta.y = Math.min(dt * 3, water + cfg.waterClearance - pos.y)
     }
@@ -376,7 +375,7 @@ export function createFlight(
           (speed > 0.5 || Math.abs(m.vertical) > 0.1) &&
           Math.hypot(x, z) <= Math.max(border, radial) &&
           y <= ceiling &&
-          y >= surface.water(x, z) + cfg.waterClearance
+          (!assist || y >= surface.water(x, z) + cfg.waterClearance)
         ) {
           contact.x = center.x + delta.x
           contact.y = center.y + delta.y

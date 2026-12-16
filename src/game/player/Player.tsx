@@ -387,15 +387,15 @@ export function Player({ surface }: { surface: PlaySurface }) {
       gl.domElement,
       climate.day,
       state.reduced,
-      state.form === 'wolf',
+      state.form,
     )
     const flying = airborne(m)
     if (flying && input.assist && !state.reduced) facing.current.rotation.z += m.bank * 0.72
     facing.current.rotation.order = 'YXZ'
-    facing.current.rotation.x +=
-      ((flying ? Math.max(-0.18, Math.min(0.26, m.vertical * 0.035)) : 0) -
-        facing.current.rotation.x) *
-      ease(7, dt)
+    const pitch = flying
+      ? Math.max(-0.18, Math.min(0.26, m.vertical * 0.035))
+      : m.paddling && id === 'human' ? -0.38 : 0
+    facing.current.rotation.x += (pitch - facing.current.rotation.x) * ease(7, dt)
     feet.current.getWorldPosition(position)
     // Rapier can interpolate the rendered feet across the valley for one frame.
     // Keep the camera, discoveries and quest zones at the real destination.

@@ -138,7 +138,8 @@ function Help() {
         </div>
       ))}
       <p className="breath-tip">
-        {species[form].breathing.seconds}s of oxygen underwater. Surface to refill before you lose health.
+        Swim with WASD, hold Shift for speed or stop to float. Hold C to dive and release to rise.
+        Space rises faster or launches a floating Eagle. Surface within {species[form].breathing.seconds}s to avoid drowning.
       </p>
     </section>
   )

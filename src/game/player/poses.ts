@@ -1,9 +1,16 @@
 import type { Animator } from '../creatures/animation'
 import type { CreatureDefinition } from '../creatures/registry'
 import type { Motion } from './form'
+import { afloat } from './swimming.ts'
 import { airborne } from './flight.ts'
 
 export function pose(form: CreatureDefinition, m: Motion) {
+  if (afloat(m)) {
+    if (!m.paddling) return 'idle'
+    if (form.category === 'hopping') return 'hop'
+    if (form.category === 'flying') return 'flap'
+    return 'walk'
+  }
   if (m.flight === 'takeoff') return 'takeoff'
   if (m.flight === 'approach') return m.speed > 5 || m.vertical < -3 ? 'glide' : 'flap'
   if (m.flight === 'diving') return 'dive'
@@ -29,7 +36,8 @@ export function animate(form: CreatureDefinition, animator: Animator, m: Motion,
     next: null,
     sync: !!form.stride[key] && !!form.stride[animator.state],
   })
-  if (form.stride[key]) animator.matchSpeed(m.speed)
+  if (afloat(m)) animator.current.setEffectiveTimeScale(m.paddling ? 0.7 + m.speed * 0.13 : 1)
+  else if (form.stride[key]) animator.matchSpeed(m.speed)
   else if (key === 'flap')
     animator.current.setEffectiveTimeScale(0.83 + m.speed * 0.025 + Math.max(m.vertical, 0) * 0.04)
   else if (key === 'land' && form.category === 'flying')

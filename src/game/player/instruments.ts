@@ -1,3 +1,4 @@
+import type { Species } from '../creatures/registry'
 import { maximum, eagleCapacity } from '../resources/config'
 import { eaglePoints, warning, type Vitals } from '../resources/model'
 import type { Motion } from './form'
@@ -13,7 +14,7 @@ export function instruments(
   canvas: HTMLCanvasElement,
   day: number,
   reduced: boolean,
-  wolf: boolean,
+  form: Species,
 ) {
   const percent = Math.ceil((v.stamina * 100) / maximum.stamina)
   gauge('bolt', percent)
@@ -21,7 +22,16 @@ export function instruments(
   gauge('heart', Math.ceil((v.hp * 100) / maximum.hp))
   gauge('grain', Math.ceil((v.satiety * 100) / maximum.satiety))
   gauge('water', Math.ceil((v.hydration * 100) / maximum.hydration))
-  const status = warning(v)
+  const water =
+    m.water === 'dry'
+      ? ''
+      : m.water === 'wading'
+        ? 'Wading'
+        : m.water +
+          (m.water !== 'submerged' && form === 'eagle'
+            ? ' · C dive · Space launch'
+            : ' · C dive · Space rise')
+  const status = [warning(v), water].filter(Boolean).join(' · ')
   write(
     document.getElementById('needs-status'),
     status + (m.camp ? (status ? ' · ' : '') + 'K Rest' : ''),
@@ -37,7 +47,7 @@ export function instruments(
   }
   if (!panel) return
   const flight = airborne(m) || m.flight === 'perched' || m.flight === 'landing'
-  panel.hidden = !(flight || (wolf && (m.scentCooldown || m.howlCooldown || m.vision)))
+  panel.hidden = !(flight || (form === 'wolf' && (m.scentCooldown || m.howlCooldown || m.vision)))
   if (panel.hidden) return
   const title = flight ? m.flight : m.scent > 0 ? 'Tracking' : m.vision ? 'Night vision' : 'Wolf'
   const data = flight

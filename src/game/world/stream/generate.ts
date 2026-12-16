@@ -92,7 +92,6 @@ export interface Tile {
   reeds?: Float32Array
   blooms?: Float32Array
   water?: Float32Array
-  fence?: Float32Array
   cut?: Uint32Array
 }
 const fine = topology(1)

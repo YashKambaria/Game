@@ -1,35 +1,12 @@
 import { useEffect, useMemo } from 'react'
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
-import { TrimeshCollider } from '@react-three/rapier'
 import { ground, lake } from './terrain'
 import { riverX, riverWidth, riverY } from './region'
 import { uniforms, linkClimate } from '../environment/climate'
 import { useGame } from '../../stores/game'
 import { presets } from '../../config/game'
 
-// Trace the wading limit on the actual bed. This barrier only affects the human, never the orbit probe.
-function shoreline() {
-  const p: number[] = [],
-    idx: number[] = []
-  for (let i = 0; i <= 128; i++) {
-    const a = (Math.PI * i) / 64,
-      x = Math.cos(a) * 15,
-      z = Math.sin(a) * 18
-    let lo = 0.55,
-      hi = 1.15
-    for (let k = 0; k < 12; k++) {
-      const mid = (lo + hi) * 0.5
-      if (ground(lake.x + x * mid, lake.z + z * mid) < lake.y - 0.47) lo = mid
-      else hi = mid
-    }
-    for (const y of [-5, 3.5]) p.push(lake.x + x * hi, y, lake.z + z * hi)
-    const j = i * 2
-    if (i) idx.push(j - 2, j - 1, j, j, j - 1, j + 1)
-  }
-  return [new Float32Array(p), new Uint32Array(idx)] as [Float32Array, Uint32Array]
-}
-const shore = shoreline()
 const shader = {
   uniforms: { tDiffuse: { value: null }, color: { value: null }, textureMatrix: { value: null } },
   vertexShader: `
@@ -128,7 +105,6 @@ export function Water() {
   useEffect(() => () => flow.dispose(), [flow])
   return (
     <>
-      <TrimeshCollider args={shore} collisionGroups={0x00020001} />
       <primitive object={mirror} />
       <mesh geometry={flow}>
         <shaderMaterial

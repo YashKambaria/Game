@@ -332,7 +332,7 @@ export function populate(
   return data
 }
 
-// Clip the wading fence to the same pair of triangles as the visible bed.
+// Water follows the terrain triangles. Only the bed is solid.
 export function channels(
   west: number,
   north: number,
@@ -340,8 +340,7 @@ export function channels(
   indices: Uint32Array,
 ) {
   const depth = new Float32Array(positions.length / 3)
-  const surface: number[] = [],
-    fence: number[] = []
+  const surface: number[] = []
   for (let i = 0; i < depth.length; i++) {
     const x = west + positions[i * 3],
       z = north + positions[i * 3 + 2]
@@ -359,22 +358,6 @@ export function channels(
         positions[j * 3 + 2],
         depth[j],
       )
-    if (
-      Math.min(depth[a], depth[b], depth[c]) > 0.47 ||
-      Math.max(depth[a], depth[b], depth[c]) <= 0.47
-    )
-      continue
-    const edge = (p: number, q: number) => {
-      const t = (0.47 - depth[p]) / (depth[q] - depth[p])
-      const coord = (k: number) => positions[3 * p + k] * (1 - t) + positions[3 * q + k] * t
-      return [coord(0), coord(1), coord(2)]
-    }
-    const inside = depth[a] > 0.47
-    const [p, q, r] =
-      inside === depth[b] > 0.47 ? [c, a, b] : inside === depth[c] > 0.47 ? [b, c, a] : [a, b, c]
-    const [x, y, z] = edge(p, q),
-      [u, v, w] = edge(p, r)
-    fence.push(x, y - 2, z, u, v - 2, w, x, y + 5, z, x, y + 5, z, u, v - 2, w, u, v + 5, w)
   }
-  return { water: new Float32Array(surface), fence: new Float32Array(fence) }
+  return { water: new Float32Array(surface) }
 }

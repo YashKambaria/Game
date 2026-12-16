@@ -21,7 +21,7 @@ export function breathe(
   if (profile.medium === 'both' || profile.medium === (submerged ? 'water' : 'air')) {
     const restored = v.oxygen + recovery * dt
     v.oxygen = restored >= maximum.oxygen - 1e-9 ? maximum.oxygen : restored
-    return
+    return submerged
   }
   // Only charge damage for the fraction of the step after the last breath.
   const rate = maximum.oxygen / profile.seconds
@@ -32,4 +32,5 @@ export function breathe(
     const hp = v.hp - drowning * depletedSeconds
     v.hp = hp > 1e-9 ? hp : 0
   }
+  return submerged
 }

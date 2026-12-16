@@ -278,7 +278,6 @@ export class ChunkResource implements Resource {
     if (hull?.length) mesh(hull, 0x00010001)
     if (this.structure)
       mesh(this.structure.geometry.attributes.position.array as Float32Array, 0x00010001)
-    if (this.tile.fence?.length) mesh(this.tile.fence, 0x00020001)
     if (this.tile.oaks?.length)
       this.colliders.push(
         world.createCollider(
