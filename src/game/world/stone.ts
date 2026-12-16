@@ -5,7 +5,11 @@ import { arch, ground, pathDistance } from './terrain'
 import { Shapes, type Point } from './shapes'
 const { sin, cos, hypot, PI } = Math
 
-export function rocks(scree?: Shapes) {
+export function rocks(
+  scree: Shapes,
+  replace: (x: number, z: number, transform: T.Matrix4) => boolean,
+) {
+  const visible = new Shapes()
   const scatter = randomStream(573)
   const s = new Shapes(),
     rand = randomStream(763)
@@ -33,7 +37,14 @@ export function rocks(scree?: Shapes) {
           [0.18, a, 0.23],
         )
       }
-    s.clump([x, ground(x, z) + size * 0.11, z], [size, height, size * 0.87], color, 0, rotation)
+    const origin: Point = [x, ground(x, z) + size * 0.11, z],
+      scale: Point = [size, height, size * 0.87]
+    s.clump(origin, scale, color, 0, rotation)
+    const transform = new T.Matrix4()
+      .makeRotationFromEuler(new T.Euler(...rotation))
+      .scale(new T.Vector3(...scale))
+      .setPosition(...origin)
+    if (!replace(x, z, transform)) visible.clump(origin, scale, color, 0, rotation)
   }
   for (const [x, z, w] of [
     [-4, 9, 1.33],
@@ -63,7 +74,7 @@ export function rocks(scree?: Shapes) {
     rock(x, z, size)
     if (pathDistance(x + size, z - 0.4) > 1.65 + size * 0.7) rock(x + size, z - 0.4, size * 0.52)
   }
-  return s.geometry()
+  return { collision: s.geometry(), visible: visible.geometry() }
 }
 export function pebbles(s = new Shapes()) {
   const rand = randomStream(74)
@@ -84,7 +95,7 @@ export function pebbles(s = new Shapes()) {
   return s.geometry()
 }
 export const base = ground(arch.x, arch.z)
-export function ruins() {
+export function ruins(column: (matrix: T.Matrix4, broken: boolean) => void) {
   const s = new Shapes(),
     rand = randomStream(12)
   const block = (
@@ -117,6 +128,12 @@ export function ruins() {
         dx = sign * (4 + k * 1.23)
       const h = rand() * 1.74 + 1.1
       block(dx, h * 0.5 - 2, dz, 1.05, h + 2, 1.08, mid, sign * 0.14)
+      column(
+        new T.Matrix4()
+          .makeRotationZ(sign * 0.14)
+          .setPosition(arch.x + dx, base + h - 1, arch.z + dz),
+        k === 1,
+      )
       block(dx, h - 1, dz, 1.24, 0.24, 1.32, pale, sign * 0.14)
     }
   }

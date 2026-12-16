@@ -211,13 +211,14 @@ function cliffs(s: Shapes) {
     if (p !== grotto) s.clump([p.x, y + 0.24, p.z - 1.44], [1.85, 1.28, 1.33], moss, 1)
   }
 }
-export function landmarks() {
+export function landmarks(log: (a: Point, b: Point) => void) {
   const s = new Shapes()
   camp(s)
   shrine(s)
   cliffs(s)
   hollow(s)
   highTemple(s)
+  const visible = s.geometry()
   for (const [x, z, u, v] of [
     [-26, 4, -22, 2],
     [-32, 7, -35, 4],
@@ -226,10 +227,11 @@ export function landmarks() {
   ]) {
     const a: Point = [x, ground(x, z) + 0.37, z],
       b: Point = [u, ground(u, v) + 0.37, v]
+    log(a, b)
     s.branch(a, b, 0.49, 0.41, wood, 10)
     s.branch(b, [u + 0.04 * (u - x), b[1], v + 0.04 * (v - z)], 0.37, 0.36, '#dbac68', 10)
     s.branch(a, [x - 0.62, a[1] + 0.84, z + 0.5], 0.17, 0.087, wood)
     s.clump([x, a[1] + 0.37, z], [0.68, 0.21, 0.49], moss)
   }
-  return s.geometry()
+  return { visible, collision: s.geometry() }
 }

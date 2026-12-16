@@ -10,9 +10,10 @@ import { RigidBody, TrimeshCollider } from '@react-three/rapier'
 import * as T from 'three'
 import { groundGeometry, triangles, vertices } from './terrain'
 import { undergrowth, blooms, bushes, grove, grassTiles, type Instance } from './flora'
-import { pebbles, rocks, ruins } from './stone'
+import { pebbles } from './stone'
+import { Greenward, arrange, inWood } from './Greenward'
 import { Shapes } from './shapes'
-import { landmarks } from './landmarks'
+
 import { Water } from './Water'
 import { Effects } from '../environment/Effects'
 import type { RapierCollider } from '@react-three/rapier'
@@ -105,6 +106,10 @@ function obstacleMesh(stones: T.BufferGeometry, temple: T.BufferGeometry, sites:
   ]
 }
 
+const outerBushes = bushes.filter((t) => !inWood(t.x, t.z))
+const outside = undergrowth.map(({ items }, i) =>
+  i === 0 ? items.filter((t) => !inWood(t.x, t.z)) : items,
+)
 export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
   const density = useGame((s) => presets[s.quality].grass)
   const groundRef = useRef<RapierCollider>(null!)
@@ -117,8 +122,9 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
   }, [terrainHandles])
   const landscape = useMemo(() => {
     const scree = new Shapes(),
-      stones = rocks(scree),
-      temple = ruins()
+      kit = arrange(scree),
+      stones = kit.stones.visible,
+      sites = kit.sites.visible
     const grain = mineralGrain(),
       soil = groundGeometry(),
       litter = forestFloor(soil)
@@ -128,8 +134,7 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
     const grassMaterial = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
     const glow = new Shapes()
     jewels(glow)
-    const sites = landmarks(),
-      details = undergrowth.map((t) => t.build())
+    const details = undergrowth.map((t) => t.build())
     const canopy = new T.MeshLambertMaterial({
       vertexColors: true,
       map: atlas,
@@ -189,9 +194,9 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
       solid,
       grassMaterial,
       stones,
-      temple,
+      kit,
       trees: canopyMesh(),
-      obstacles: obstacleMesh(stones, temple, sites),
+      obstacles: obstacleMesh(kit.stones.collision, kit.temple, kit.sites.collision),
       soil,
       litter,
       grain,
@@ -209,7 +214,7 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
   })
   useEffect(
     () => () => {
-      const { soil, stones, temple, gravel, bush, grass, flowers, solid, grassMaterial } = landscape
+      const { soil, stones, kit, gravel, bush, grass, flowers, solid, grassMaterial } = landscape
       for (const resource of [
         landscape.caps,
         landscape.litter,
@@ -222,7 +227,9 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
         ...landscape.details,
         soil,
         stones,
-        temple,
+        kit.stones.collision,
+        kit.sites.collision,
+        kit.temple,
         gravel,
 
         bush,
@@ -242,20 +249,21 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
         <TrimeshCollider args={landscape.obstacles} />
         <TrimeshCollider args={landscape.trees} collisionGroups={0x00010005} />
       </RigidBody>
-      {[landscape.soil, landscape.stones, landscape.temple, landscape.gravel].map((g, i) => (
+      {[landscape.soil, landscape.stones, landscape.gravel].map((g, i) => (
         <mesh
           key={i}
           geometry={g}
           receiveShadow
-          castShadow={i === 1 || i === 2}
+          castShadow={i === 1}
           material={i === 0 ? landscape.earth : landscape.solid}
         />
       ))}
+      <Greenward kit={landscape.kit} wind={landscape.wind} />
       {grove.map((items, i) => (
         <Grove key={i} species={i} items={items} material={landscape.canopy} />
       ))}
       <mesh geometry={landscape.litter} material={landscape.canvas} receiveShadow />
-      <Scatter geometry={landscape.bush} items={bushes} material={landscape.canopy} shadow />
+      <Scatter geometry={landscape.bush} items={outerBushes} material={landscape.canopy} shadow />
       {grassTiles.map((items, i) => (
         <Scatter
           key={i}
@@ -274,7 +282,7 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
         />
       ))}
       <mesh geometry={landscape.sites} material={landscape.canvas} castShadow receiveShadow />
-      {undergrowth.map(({ items }, i) => (
+      {outside.map((items, i) => (
         <Scatter
           key={i}
           geometry={landscape.details[i]}

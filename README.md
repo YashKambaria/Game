@@ -255,6 +255,8 @@ See [AGENTS.md](AGENTS.md) for development conventions and verification guidance
 
 ## Screenshot gallery
 
+[Greenward · Blender asset renders, matched gameplay views and moving benchmarks](docs/greenward/README.md)
+
 [Phase 11C.0A · Compare the clearing, Ancient Forest and Eagle views](docs/valley-art/README.md)
 
 ### The valley in Phases 1 and 2
