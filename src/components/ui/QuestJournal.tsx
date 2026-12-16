@@ -3,13 +3,13 @@ import { guidance, instruction } from '../../game/quests/guidance'
 import { useSite } from '../../game/world/basin/settlement'
 import { FieldNotes } from './FieldNotes'
 import { species } from '../../game/creatures/registry'
-import { courses } from '../../game/trials/course'
+import { courses, eligible } from '../../game/trials/course'
 import { TrialPage, TrialTracker } from './TrialPage'
 import { useTrial, selectCourse } from '../../stores/trials'
 import { useEffect, useState } from 'react'
 import { quests } from '../../game/quests/catalog'
 import { status, current } from '../../game/quests/engine'
-import { useGame } from '../../stores/game'
+import { journal, useGame } from '../../stores/game'
 import { context, dispatch, previewing, tracked, useQuests } from '../../stores/quests'
 import './quests.css'
 
@@ -78,11 +78,19 @@ function Book() {
   const player = context()
   const trial = useTrial()
   const [notes, showNotes] = useState(false)
-  const [selected, setSelected] = useState(trial.course)
   const unlocked = useGame((s) => s.unlocked)
-  const [id, select] = useState(
-    log.tracked ?? quests.find((q) => status(q, log, player) === 'Available')?.id ?? quests[0].id,
+  const next =
+    quests.find((q) => status(q, log, player) === 'Active') ??
+    quests.find((q) => status(q, log, player) === 'Available')
+  // Suggest a local trial before sending the player east. Only an explicit click tracks it.
+  const [selected, setSelected] = useState(
+    () =>
+      trial.course ??
+      (!log.tracked && (!next || next.id === 'mill')
+        ? courses.find((course) => eligible(course, player.level, unlocked, previewing()))
+        : undefined),
   )
+  const [id, select] = useState(log.tracked ?? next?.id ?? quests[0].id)
   const q = quests.find((item) => item.id === id)!
   const state = status(q, log, player)
   const close = () => useGame.getState().set({ journalOpen: false, paused: false })
@@ -236,7 +244,8 @@ function Book() {
             <div className="requirements">Requires {requirements.join(' · ')}</div>
             <footer>
               <strong>
-                {complete ? 'Earned' : 'Reward'}　{q.xp} XP
+                {complete ? 'Earned' : 'Reward'}{' '}
+                {journal.receipts['quest:' + q.id]?.amount ?? q.xp} XP
               </strong>
               {previewing() ? (
                 <span>Preview · Quests paused</span>

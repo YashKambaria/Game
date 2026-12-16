@@ -12,7 +12,8 @@ const places: Record<string, string> = {
   roots: 'West trail',
   chorus: 'Ancient Forest',
   courier: 'Southern trail',
-  survey: 'Rainwood Survey',
+  survey: 'Campfire',
+  mill: 'Sedge Crossing · Mill',
 }
 const destinations: Record<string, string> = {
   release: 'Camp',
@@ -26,7 +27,7 @@ const destinations: Record<string, string> = {
   sighting: 'Look nearby · camp is a fallback',
   fork: 'Waystone Meadow',
   court: 'Court of the Sun',
-  report: 'Rainwood Survey · Glass lab',
+  report: 'Campfire',
 }
 const advice: Record<string, string> = {
   harvest: 'South of camp, follow the road past Waystone Meadow. The market is west of the well.',
@@ -35,8 +36,7 @@ const advice: Record<string, string> = {
     'Find the boards at the pottery workshop. Approach the bridge from the south beside the mill.',
   supplies: 'Look on the ground on the east side of the wagon southwest of the well.',
   mill: 'Enter the mill from the south ramp. The chest and lever are on the right. The runner is on the left.',
-  survey:
-    'Approach the ranger on the boardwalk. Enter the glass lab from the north to give your report.',
+  survey: 'Look for the fire just east of the starting clearing. Press E beside it as Human.',
   ring: 'Stand next to each glowing seal in order. Start east, then go south, then west.',
   echoes:
     'Stay at least four metres from wolves. Follow the trail southeast toward camp. If the hare escapes, return to the snare.',
@@ -49,8 +49,7 @@ const advice: Record<string, string> = {
     'Face east as Human. Walk forward and press Space about one metre before each striped spar.',
   roots: 'After the Rabbit trial, press 2 to change form and hold C on the west trail.',
   chorus: 'After the Wolf trial, press 3. Release movement keys before using E or R.',
-  courier:
-    'Leave camp southward. Take the southwest bend to the Court of the Sun.',
+  courier: 'Leave camp southward. Take the southwest bend to the Court of the Sun.',
 }
 const steps: Record<string, string> = {
   'deliver-apples': 'Return to the market stall west of the well. Press E near the merchant.',
@@ -59,12 +58,12 @@ const steps: Record<string, string> = {
   patch: 'Approach the bridge from the south. Stand on the wooden deck at the star and press E.',
   pin: 'Walk up the ramp south of the wheel. Press E at the door, then at the chest on your right.',
   install: 'Face the entrance from outside. The runner is on the left inside, opposite the chest.',
-  report:
-    'Walk south along the boardwalk and enter the lab on its north side. Stand beside the researcher.',
+  report: 'Return to the campfire east of the clearing and press E to file the sighting.',
   sighting:
     'Any live animal counts. Get within 15 m and center it until the Observe prompt appears.',
   snare: 'Wait for the wolves to pass before picking up the hare.',
   heart: 'Continue north through the gap on the same side as the seal you opened.',
+  'mill-order': 'Enter the south door with E and walk straight to the ledger on the back wall.',
   'Mill.book':
     'Walk up the south ramp, press E at the mill door, then go straight to the rear wall.',
   'Mill.chest': 'The chest sits to the right as you enter. If open, close it first.',

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { attempt, courses, eligible } from '../src/game/trials/course.ts'
 import { grant, restore, standing } from '../src/game/progression/rewards.ts'
 import { advance } from '../src/game/quests/engine.ts'
-import { quests } from '../src/game/quests/catalog.ts'
+import { archivedQuests, quests } from '../src/game/quests/catalog.ts'
 import { newMotion } from '../src/game/player/form.ts'
 
 const [rabbit, wolf, eagle] = courses
@@ -23,7 +23,7 @@ function simulate(course) {
 }
 test('level, preview and permanent completion gate all courses', () => {
   for (const [i, c] of courses.entries()) {
-    const level = [2, 5, 10][i]
+    const level = [2, 5, 7][i]
     assert(!eligible(c, level - 1, ['human'], false))
     assert(!eligible(c, level, ['human'], true))
     assert(!eligible(c, level, ['human', c.form], false))
@@ -101,7 +101,7 @@ test('7A receipt migration recalculates standing without replaying quests or los
     quests: { tracked: 'echoes', active: { echoes: ['forest'] } },
   }
   const migrated = restore(JSON.stringify(prior))
-  assert.deepEqual(migrated, prior)
+  assert.deepEqual(migrated, { ...prior, quests: { tracked: 'echoes', active: { echoes: [] } } })
   assert.deepEqual(standing(migrated), {
     total: 500,
     level: 3,
@@ -119,7 +119,7 @@ test('ability checkpoints require the right place as well as the real action', (
   const log = { active: { roots: ['edge'] } }
   const act = (point) =>
     advance(
-      quests,
+      archivedQuests,
       log,
       { kind: 'ability', ability: 'crouch', point },
       { level: 3, form: 'rabbit', has: () => false },
@@ -142,22 +142,15 @@ test('the short campaign reaches each threshold before spending its trial reward
     assert.ok(eligible(course, standing(book).level, book.unlocked, false))
     earn('trial', course.form, course.xp)
   }
+  // One automatic discovery at spawn is enough. Skip the distant mill and wildlife XP.
   earn('landmark', 'clearing')
-  earn('landmark', 'ruins')
-  quest('ring')
-  trial(rabbit)
-  earn('landmark', 'forest')
-  quest('roots')
-  earn('landmark', 'lake')
+  quest('harvest')
+  quest('well')
   quest('echoes')
+  quest('survey')
+  trial(rabbit)
   trial(wolf)
-  quest('chorus')
-  earn('region', 'heartlands')
-  earn('landmark', 'waystones')
-  earn('landmark', 'court')
-  quest('oath')
-  quest('courier')
-  assert.equal(standing(book).total, 4500)
+  assert.equal(standing(book).total, 2100)
   trial(eagle)
-  assert.equal(standing(book).total, 5250)
+  assert.equal(standing(book).total, 2850)
 })

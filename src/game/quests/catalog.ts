@@ -54,7 +54,7 @@ function pass(id: string, point: Point, text: string, radius = 6): Objective {
   return { id, kind: 'checkpoint', point, text, radius }
 }
 export const bridgeDeck = waterLevel(...site('span')) + 9
-export const quests: Quest[] = [
+const catalog: Quest[] = [
   ...village,
   {
     id: 'ring',
@@ -102,8 +102,7 @@ export const quests: Quest[] = [
     title: 'A Borrowed Heartbeat',
     kind: 'Adventure',
     level: 2,
-    requires: ['ring'],
-    xp: 250,
+    xp: 350,
     intro:
       'A leveret is caught on the west trail. Watch the wolves before you kneel. Circle south and keep four metres away while carrying it.',
     stages: [
@@ -420,3 +419,8 @@ export const quests: Quest[] = [
     ],
   },
 ]
+
+// One ordered list drives the journal, navigation, interaction dispatch and save migration.
+const route = ['harvest', 'well', 'echoes', 'survey', 'mill']
+export const quests = route.map((id) => catalog.find((q) => q.id === id)!)
+export const archivedQuests = catalog.filter((q) => !route.includes(q.id))

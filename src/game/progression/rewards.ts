@@ -1,5 +1,5 @@
 import { readLog, type Log } from '../quests/engine.ts'
-import { quests } from '../quests/catalog.ts'
+import { archivedQuests, quests } from '../quests/catalog.ts'
 import { species, type Species } from '../creatures/registry.ts'
 
 export const progression = { base: 100, landmark: 50, region: 150, wildlife: 25 }
@@ -13,6 +13,7 @@ type Receipt = { amount: number; at: number }
 export type Journal = {
   observations?: Partial<Record<Species, string[]>>
   quests?: Log
+  archivedQuests?: Log
   receipts: Record<string, Receipt>
   trials: Species[]
   unlocked: Species[]
@@ -64,12 +65,17 @@ export function restore(raw: string | null): Journal {
       )
         empty.receipts[key] = { at: item.at, amount: item.amount }
     }
-    if (data?.quests)
-      empty.quests = readLog(quests, data.quests, {
+    if (data?.quests || data?.archivedQuests) {
+      const context = {
         level: standing(empty).level,
-        form: 'human',
-        has: (key) => Object.hasOwn(empty.receipts, key),
-      })
+        form: 'human' as const,
+        has: (key: string) => Object.hasOwn(empty.receipts, key),
+      }
+      empty.quests = readLog(quests, data.quests, context)
+      // Park unfinished adventures separately so they cannot trigger prompts or rewards.
+      const parked = readLog(archivedQuests, data.archivedQuests ?? data.quests, context)
+      if (Object.keys(parked.active).length) empty.archivedQuests = parked
+    }
     for (const id of Object.keys(species) as Species[]) {
       if (id === 'human') continue
       const notes = data.observations?.[id]

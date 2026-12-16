@@ -1,7 +1,7 @@
 import { courses, eligible } from '../src/game/trials/course.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { quests } from '../src/game/quests/catalog.ts'
+import { archivedQuests, quests } from '../src/game/quests/catalog.ts'
 import { advance, current, status, readLog } from '../src/game/quests/engine.ts'
 import { grant, restore, standing, requiredXP } from '../src/game/progression/rewards.ts'
 import { outside } from '../src/game/world/plan/frontiers.ts'
@@ -16,7 +16,8 @@ const context = (level = 1, keys = [], form = 'human') => ({
 const accept = (id) => ({ kind: 'accept', id })
 const interact = (object, ...point) => ({ kind: 'interact', object, point })
 const position = (x, z) => ({ kind: 'position', point: [x, z] })
-const [ring, echoes] = quests.filter((q) => q.kind === 'Adventure')
+const ring = archivedQuests.find((q) => q.id === 'ring')
+const echoes = quests.find((q) => q.id === 'echoes')
 
 test('stable IDs, reachable targets, valid prerequisites and creature access', () => {
   const ids = new Set()
@@ -33,22 +34,70 @@ test('stable IDs, reachable targets, valid prerequisites and creature access', (
     ids.add(q.id)
   }
 })
-test('level and prerequisite gates both apply, completed IDs never reopen', () => {
-  const log = empty()
-  assert.equal(status(echoes, log, context(10)), 'Locked')
-  assert.equal(status(echoes, log, context(1, ['quest:ring'])), 'Locked')
-  assert.equal(advance(quests, log, accept('echoes'), context()).log, log)
-  const c = context(2, ['quest:ring'])
-  assert.equal(status(echoes, log, c), 'Available')
-  assert.equal(status(ring, log, c), 'Completed')
-  assert.equal(advance(quests, log, accept('ring'), c).log, log)
+test('only five quests are playable and the rescue needs no archived puzzle', () => {
+  assert.deepEqual(
+    quests.map((q) => [q.id, q.xp]),
+    [
+      ['harvest', 150],
+      ['well', 250],
+      ['echoes', 350],
+      ['survey', 550],
+      ['mill', 450],
+    ],
+  )
+  assert.equal(status(echoes, empty(), context()), 'Locked')
+  assert.equal(status(echoes, empty(), context(2)), 'Available')
+  assert.equal(archivedQuests.length, 11)
+  for (const q of archivedQuests)
+    assert.deepEqual(advance(quests, empty(), accept(q.id), context(10)).log, empty())
 })
+
+test('migration parks inactive adventures and retains exact receipts, handoffs and unlocks', () => {
+  const book = restore(null)
+  book.trials.push('rabbit')
+  book.unlocked.push('rabbit')
+  grant(book, { kind: 'quest', id: 'ring', amount: 150 })
+  grant(book, { kind: 'quest', id: 'harvest', amount: 100 })
+  book.quests = {
+    active: {
+      supplies: ['lost-order'],
+      harvest: [],
+      survey: ['survey-order', 'sighting'],
+      mill: ['mill-order', 'pin'],
+      echoes: ['snare'],
+    },
+    tracked: 'supplies',
+  }
+  const loaded = restore(JSON.stringify(book))
+  assert.deepEqual(loaded.quests, {
+    active: {
+      survey: ['survey-order', 'sighting'],
+      mill: ['mill-order', 'pin'],
+      echoes: ['snare'],
+    },
+  })
+  assert.deepEqual(loaded.archivedQuests, {
+    active: { supplies: ['lost-order'] },
+    tracked: 'supplies',
+  })
+  assert.deepEqual(loaded.receipts, book.receipts)
+  assert.deepEqual(loaded.trials, book.trials)
+  assert.deepEqual(loaded.unlocked, book.unlocked)
+  assert.equal(grant(loaded, { kind: 'quest', id: 'harvest', amount: 150 }), 0)
+  assert.equal(standing(loaded).total, 250)
+  assert.deepEqual(restore(JSON.stringify(loaded)), loaded)
+})
+
 test('legacy progress rebases, symbol order and increasing hints survive reload', () => {
   const c = context()
-  let log = readLog(quests, { active: { ring: ['ruins'], water: ['falls'] }, tracked: 'ring' }, c)
+  let log = readLog(
+    archivedQuests,
+    { active: { ring: ['ruins'], water: ['falls'] }, tracked: 'ring' },
+    c,
+  )
   assert.deepEqual(log, { active: { ring: [], water: [] }, tracked: 'ring' })
   const step = (e) => {
-    const result = advance(quests, log, e, c)
+    const result = advance(archivedQuests, log, e, c)
     log = result.log
     return result
   }
@@ -58,12 +107,12 @@ test('legacy progress rebases, symbol order and increasing hints survive reload'
   step(interact('verse', -8, -15))
   const miss = interact('moon-disc', -11, -18)
   const hint = step(miss).dialogue
-  log = readLog(quests, log, c)
+  log = readLog(archivedQuests, log, c)
   assert.notEqual(step(miss).dialogue, hint)
   step(interact('sun-disc', -11, -18))
   assert.deepEqual(log.active.ring, ['verse'])
   step(interact('sun-disc', -5, -18))
-  log = readLog(quests, log, c)
+  log = readLog(archivedQuests, log, c)
   step(interact('star-disc', -8, -14.7))
   assert.deepEqual(step(miss).completed, [ring])
   const book = restore(null)
@@ -75,7 +124,7 @@ test('legacy progress rebases, symbol order and increasing hints survive reload'
   assert.deepEqual(loaded.unlocked, ['human', 'rabbit'])
   assert.equal(grant(loaded, reward), 0)
   assert.equal(standing(loaded).total, 150)
-  assert.deepEqual(loaded.quests.active, { water: [] })
+  assert.deepEqual(loaded.archivedQuests.active, { water: [] })
 })
 test('rescue fails on danger and both cavern routes persist without granting the chamber', () => {
   const c = context(2, ['quest:ring'])
@@ -86,15 +135,15 @@ test('rescue fails on danger and both cavern routes persist without granting the
   assert.deepEqual(log.active.echoes, [])
   for (const sign of [-1, 1]) {
     const start = advance(
-      quests,
-      advance(quests, log, accept('moon'), c).log,
+      archivedQuests,
+      advance(archivedQuests, log, accept('moon'), c).log,
       position(-786, -262),
       c,
     ).log
     const choice = sign < 0 ? 'root' : 'stream'
     const saved = readLog(
-      quests,
-      advance(quests, start, interact(choice, -786 + 1.95 * sign, -268.5), c).log,
+      archivedQuests,
+      advance(archivedQuests, start, interact(choice, -786 + 1.95 * sign, -268.5), c).log,
       c,
     )
     assert.equal(saved.choices.fork, choice)
@@ -103,11 +152,11 @@ test('rescue fails on danger and both cavern routes persist without granting the
 })
 test('bridge ignores walking, low jumps, reversed stages and flights', () => {
   const c = context(2)
-  let log = advance(quests, empty(), accept('crossing'), c).log
-  const q = quests.find((q) => q.id === 'crossing')
+  let log = advance(archivedQuests, empty(), accept('crossing'), c).log
+  const q = archivedQuests.find((q) => q.id === 'crossing')
   const [a, b, d, e] = q.stages.flat()
   const step = (event, ctx = c) => {
-    const result = advance(quests, log, event, ctx)
+    const result = advance(archivedQuests, log, event, ctx)
     log = result.log
     return result
   }
@@ -141,16 +190,15 @@ test('form and ability conditions gate events independently', () => {
 test('campaign XP and trial eligibility thresholds', () => {
   const threshold = (level) =>
     Array.from({ length: level - 1 }, (_, i) => requiredXP(i + 1)).reduce((a, b) => a + b, 0)
-  assert.deepEqual([2, 5, 10].map(threshold), [100, 1000, 4500])
+  assert.deepEqual([2, 5, 7].map(threshold), [100, 1000, 2100])
   assert.equal(
     quests.reduce((sum, q) => sum + q.xp, 0),
-    6100,
+    1750,
   )
 })
 
 test('reachable quest rewards unlock each trial without borrowing a locked form', () => {
   const book = restore(null)
-  for (const id of ['clearing', 'ruins']) grant(book, { kind: 'landmark', id })
   function quest(id) {
     const q = quests.find((q) => q.id === id)
     const player = {
@@ -168,12 +216,15 @@ test('reachable quest rewards unlock each trial without borrowing a locked form'
     grant(book, { kind: 'trial', id, amount: course.xp })
     book.unlocked.push(id)
   }
-  quest('ring')
+  quest('harvest')
   trial('rabbit')
-  quest('roots')
+  quest('well')
+  quest('echoes')
+  assert.equal(standing(book).total, 1000)
   trial('wolf')
-  for (const id of ['echoes', 'oath', 'return', 'chorus', 'courier']) quest(id)
-  assert(standing(book).total >= 4500)
+  quest('mill')
+  quest('survey')
+  assert.equal(standing(book).total, 2500)
   trial('eagle')
 })
 
@@ -183,7 +234,7 @@ test('village handoffs require each unique pickup, survive reload and pay only o
   const village = quests.filter((q) => q.kind === 'Village')
   assert.deepEqual(
     village.map((q) => q.xp),
-    [100, 150, 200, 250, 300, 350],
+    [150, 250, 550, 450],
   )
   for (const q of village) {
     let log = advance(quests, empty(), accept(q.id), c).log
@@ -215,31 +266,5 @@ test('village handoffs require each unique pickup, survive reload and pay only o
       }
     }
   }
-  assert.equal(standing(book).total, 1350)
-})
-test('village work plus exploration can reach Eagle without any ancient puzzle', () => {
-  const book = restore(null)
-  for (const q of quests.filter((q) => q.kind === 'Village'))
-    grant(book, { kind: 'quest', id: q.id, amount: q.xp })
-  for (const course of courses.slice(0, 2)) {
-    assert(eligible(course, standing(book).level, book.unlocked, false))
-    grant(book, { kind: 'trial', id: course.form, amount: course.xp })
-    book.unlocked.push(course.form)
-  }
-  for (const id of ['roots', 'chorus', 'courier', 'crossing']) {
-    const q = quests.find((q) => q.id === id)
-    assert.equal(
-      status(q, empty(), context(standing(book).level, Object.keys(book.receipts))),
-      'Available',
-    )
-    grant(book, { kind: 'quest', id, amount: q.xp })
-  }
-  assert(
-    eligible(
-      courses.find((c) => c.form === 'eagle'),
-      standing(book).level,
-      book.unlocked,
-      false,
-    ),
-  )
+  assert.equal(standing(book).total, 1400)
 })

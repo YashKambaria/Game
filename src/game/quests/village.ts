@@ -1,3 +1,4 @@
+import { fire } from '../world/region.ts'
 import { hamlet, station, type Routine } from '../world/basin/districts.ts'
 import type { Point } from '../world/plan/coordinates.ts'
 import type { Objective, Quest } from './engine.ts'
@@ -33,7 +34,7 @@ export const village: Quest[] = [
     ...beginner,
     id: 'harvest',
     title: 'Orchard Harvest',
-    xp: 100,
+    xp: 150,
     intro:
       'Start at Orchard Row, south of camp. Press E beside the market merchant. Follow the gold star to each apple bush.',
     stages: [
@@ -53,7 +54,7 @@ export const village: Quest[] = [
           'deliver-apples',
           'merchant',
           'Give the merchant all five apples',
-          '“Five good apples! The market can open.”',
+          '“Five good apples! The market can open. The villager by the bench needs help with the well.”',
         ),
       ],
     ],
@@ -62,7 +63,7 @@ export const village: Quest[] = [
     ...beginner,
     id: 'well',
     title: 'Broken Well',
-    xp: 150,
+    xp: 250,
     intro:
       'A villager at Orchard Row needs help with the well. The pottery workshop is northeast of the square.',
     stages: [
@@ -87,7 +88,7 @@ export const village: Quest[] = [
           'tie',
           [-43, 198],
           'Tie the rope to the well bucket',
-          'The new rope holds. The bucket can draw water again.',
+          'The new rope holds. The bucket can draw water again. Head north toward camp for A Borrowed Heartbeat.',
           2.7,
         ),
       ],
@@ -161,17 +162,22 @@ export const village: Quest[] = [
     ...beginner,
     id: 'mill',
     title: 'Silent Mill',
-    xp: 300,
+    xp: 450,
     intro:
-      'Ask the Orchard Row worker about Sedge Crossing. Enter the mill from the south ramp. Its spare drive pin is in the chest on the right.',
+      'Save the trip east for Eagle flight. At Sedge Crossing, enter the mill via the south ramp and read the ledger on the back wall.',
     stages: [
       [
-        talk(
-          'mill-order',
-          'worker',
-          'Ask the worker about the mill',
-          '“Open the chest inside Sedge mill. Fit the spare pin at the runner opposite it.”',
-        ),
+        {
+          ...action(
+            'mill-order',
+            [790, 228.16],
+            'Read the repair order in the mill ledger',
+            'Missing drive pin. Open the chest on the right, then fit the spare at the opposite runner.',
+            2.1,
+          ),
+          object: 'Mill.book',
+          site: true,
+        },
       ],
       [
         {
@@ -214,15 +220,15 @@ export const village: Quest[] = [
     ...beginner,
     id: 'survey',
     title: 'Ranger’s Request',
-    xp: 350,
+    xp: 550,
     intro:
-      'Meet the ranger on the Rainwood Survey boardwalk. Observe any live animal, then report inside the glass laboratory.',
+      'Read the ranger’s request at the campfire. Observe a live animal nearby and leave your report for the researcher at the same fire.',
     stages: [
       [
-        talk(
+        action(
           'survey-order',
-          'ranger',
-          'Speak to the ranger on the boardwalk',
+          [fire.x, fire.z],
+          'Read the ranger’s note by the campfire',
           '“Face a nearby animal and press O. Even a familiar species counts.”',
         ),
       ],
@@ -236,11 +242,11 @@ export const village: Quest[] = [
         },
       ],
       [
-        talk(
+        action(
           'report',
-          'researcher',
-          'Report to the researcher inside the lab',
-          '“I’ve logged your sighting in the survey.”',
+          [fire.x, fire.z],
+          'Leave the researcher’s report by the campfire',
+          'Report filed. Open J to check shrine trials at the Ancient Ruins north of camp.',
         ),
       ],
     ],

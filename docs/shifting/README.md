@@ -33,9 +33,9 @@ Run `npm run dev`, open the printed address and press Escape. Check **Unlock all
 | 1 | Human | 1 | 0 | Walk, run, sprint and Space to jump |
 | 2 | Rabbit | 2 | 5 | Hop and fast hop |
 | 3 | Wolf | 5 | 10 | Walk, trot, run and sprint |
-| 4 | Eagle | 10 | 20 | Walk with wings folded |
+| 4 | Eagle | 7 | 20 | Walk with wings folded |
 
-Everyone uses WASD. Hold Shift to accelerate where supported. The Phase 4 baseline covered grounded movement. See [Phase 5](../locomotion/README.md) for the current animal controls and flight model. Energy has no automatic regeneration or drain. The developer override bypasses progression gates only. New players start at level 1 with Human unlocked. Levels 2, 5 and 10 establish Rabbit, Wolf and Eagle trial eligibility. Track a [shrine trial](../trials/README.md) with J and begin with E as Human at the Ancient Ruins. P shows current and lifetime XP plus remaining form requirements.
+Everyone uses WASD. Hold Shift to accelerate where supported. The Phase 4 baseline covered grounded movement. See [Phase 5](../locomotion/README.md) for the current animal controls and flight model. Energy has no automatic regeneration or drain. The developer override bypasses progression gates only. New players start at level 1 with Human unlocked. Levels 2, 5 and 7 establish Rabbit, Wolf and Eagle trial eligibility. Track a [shrine trial](../trials/README.md) with J and begin with E as Human at the Ancient Ruins. P shows current and lifetime XP plus remaining form requirements.
 
 ## Transaction and player state
 

@@ -83,7 +83,7 @@ test('registry uses grounded clips and initial costs and levels', () => {
       ['human', 1, 0],
       ['rabbit', 2, 5],
       ['wolf', 5, 10],
-      ['eagle', 10, 20],
+      ['eagle', 7, 20],
     ],
   )
   for (const def of Object.values(species)) {

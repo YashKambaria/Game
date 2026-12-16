@@ -194,8 +194,7 @@ export function advance(quests: Quest[], log: Log, event: Event, c: Context) {
         done.push(o.id)
         messages.push('✓ ' + o.text)
         if (o.kind === 'observe' && event.kind === 'observe')
-          dialogue =
-            'Recorded ' + event.species + '. Report to the researcher inside Rainwood Survey lab.'
+          dialogue = 'Recorded ' + event.species + '. Leave your report at the campfire.'
         if (o.kind === 'interact') dialogue = o.dialogue
       }
       first = false

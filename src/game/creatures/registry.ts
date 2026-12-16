@@ -186,7 +186,7 @@ export const species = {
     description: 'A highland raptor with an ivory crown, copper coverts and dark flight feathers.',
     category: 'flying',
     ground: { gaits: [[0.08, 'walk']], jump: false, sprint: false },
-    level: 10,
+    level: 7,
     requires: { trial: true },
     speed: 1.17,
     sprint: 16,

@@ -82,7 +82,7 @@ test('trial eligibility and temporary developer unlocks cannot grant permanent f
   for (const [id, level] of [
     ['rabbit', 2],
     ['wolf', 5],
-    ['eagle', 10],
+    ['eagle', 7],
   ]) {
     const journal = restore(null)
     const state = { ...standing(journal), level, unlockAll: false }

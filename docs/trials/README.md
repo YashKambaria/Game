@@ -8,7 +8,7 @@ In **J**, choose a trial and select **Track trial**. Alternatively, open **P**, 
 | [Instinct](scent.jpg) | Press E, follow the amber trail west through two fragments, then jump a few strides before the log. Turn north toward the last fragment. Collect each with scent active. Press E again after cooldown if needed. |
 | [Freedom](glide.jpg) | Hold Space through the first ring, release it and press G. Glide through the second ring. Brake with S and press L over the Sunspire terrace. Wait for the perch. |
 
-**T** starts the current course over. **V** cancels. Leaving the valley course, landing early or running out of time returns you to the shrine. Press **E** there to try again. Winning returns you as Human too. Select the earned form with **Q** or its number key. Each permanent unlock and its XP are awarded once. Follow the [six-quest route](../quests/README.md#progression-budget) to earn all three.
+**T** starts the current course over. **V** cancels. Leaving the valley course, landing early or running out of time returns you to the shrine. Press **E** there to try again. Winning returns you as Human too. Select the earned form with **Q** or its number key. Each permanent unlock and its XP are awarded once. Follow the [local route](../quests/README.md#progression-budget) to earn all three.
 
 ## Implementation
 
@@ -17,7 +17,7 @@ In **J**, choose a trial and select **Track trial**. Alternatively, open **P**, 
 - Only the next gate replaces the normal tracked marker. Custom waypoints stay independent. Trial actions cannot complete quests or spend shift energy. Developer unlock preview prevents trial entry and completion. Form selection, developer refill and relocation are blocked during an attempt.
 - The existing `primal.progression.v1` save stores the trial ID, permanent unlock and `trial:<species>` receipt together. Lifetime receipts determine level and remainder under the new curve. The old map and quest records remain valid. Borrowed forms and partial courses stay in memory. Reloading returns you to camp as Human. Use a single browser tab with local storage enabled.
 
-## Verification
+## Historical verification before the quest archive
 
 Run `npm test`, `npm run build` and the development server. Use the [isolated Playwright setup](../shifting/README.md#repeat-verification) and the actual development port.
 

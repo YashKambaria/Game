@@ -22,7 +22,7 @@ Start in Emerald Valley and explore the surrounding **Verdant Basin**. Follow fo
 | 1 | Human | 1 | 0 | Walk, run, sprint, jump |
 | 2 | [Rabbit](docs/shifting/tree.jpg) | 2 | 5 | Hop, sprint, high jump and crouch |
 | 3 | [Wolf](docs/shifting/sprint3.jpg) | 5 | 10 | Run, sprint, leap, track, howl and use night vision |
-| 4 | [Eagle](docs/shifting/rock.jpg) | 10 | 20 | Walk, fly, glide, dive and perch |
+| 4 | [Eagle](docs/shifting/rock.jpg) | 7 | 20 | Walk, fly, glide, dive and perch |
 
 Start with 100 energy. Shifts take 0.9 seconds, require stable ground and sufficient space, then have a one-second cooldown. Only a successful swap spends energy. In development, press Escape and select **Reset energy** to refill. There is no passive recharge yet. Pause settings also include **Reduced effects** and opt-in **Transformation sounds**. The temporary unlock resets on reload.
 
@@ -58,7 +58,7 @@ Heat increases water use. Cold increases food use. Both make exertion more costl
 | [Ancient Forest](docs/emerald/forest.jpg) | Follow the fork west of camp through ferns, mushrooms, fallen logs and branching side trails. |
 | [Crystal Lake](docs/emerald/lake.jpg) | Turn east before the arch. Follow the reeds, watch the reflections, and wade along the shallows. |
 | [Whispering Waterfall](docs/emerald/falls.jpg) | Walk around the lake to the northern cliffs. The upland river spills beside a sealed cave. |
-| [Ancient Ruins](docs/emerald/ruins.jpg) | Walk beneath the arch to read the ring during The Silent Ring. |
+| [Ancient Ruins](docs/emerald/ruins.jpg) | Start transformation trials at the ring beneath the arch. |
 | [Mountain Ridge](docs/emerald/ridge.jpg) | Follow the path around the southern lake edge and uphill to the sunset lookout. |
 
 The first visit to each location displays its name. Open the Verdant Basin section of the pause menu to see the discovery list. First-visit timestamps stay in this browser under `primal.emerald.discoveries.v1`. Private sessions or blocked storage may limit persistence. The development and preview ports have separate records.
@@ -67,15 +67,15 @@ The first visit to each location displays its name. Open the Verdant Basin secti
 
 New players begin with **0 XP**. Discovering Adventurer’s Clearing immediately grants 50 XP. Each new landmark earns 50 XP and each major region earns 150 XP once. Step beyond Emerald Valley to discover Verdant Basin. The other regional rewards follow the borders of Rainwood, Silverfen and Sunlit Strand.
 
-Press **P** to see total XP, progress toward the next level and form requirements. Each level costs `100 × current level` XP. Extra XP carries forward. Rabbit, Wolf and Eagle become eligible for trials at levels 2, 5 and 10. Complete the matching trial to keep the form. Existing saves recalculate level from lifetime XP and keep their reward history.
+Press **P** to see total XP, progress toward the next level and form requirements. Each level costs `100 × current level` XP. Extra XP carries forward. Rabbit, Wolf and Eagle become eligible for trials at levels 2, 5 and 7. Complete the matching trial to keep the form. Existing saves recalculate level from lifetime XP and keep their reward history.
 
 Returning players receive credit once for saved landmarks and the outer regions those locations establish. Saves stay in this browser. [Level-up screenshot](docs/progression/level-up.jpg) · [Progression panel](docs/progression/progression.jpg)
 
-## Phase 7A · The first oath
+## Village quests
 
-Press **J**, accept **The Silent Ring** and follow the trail north from camp. Pass under the arch and press **E** beside the ring. Four main quests, two side quests and a bridge challenge can all be completed as Human. Track one quest at a time. The gold star guides you alongside your personal waypoint. Developer preview pauses quest progress.
+Press **J** to accept Orchard Harvest and Broken Well at Orchard Row south of camp. Return via the west trail for A Borrowed Heartbeat and finish Ranger’s Request at the campfire. Track shrine trials before heading east for Silent Mill. Press **E** as Human to interact and **O** to observe wildlife.
 
-[Quest guide and XP budget](docs/quests/README.md) · [Journal](docs/quests/journal.jpg) · [Shrine](docs/quests/shrine.jpg) · [Objective map](docs/quests/map.jpg)
+[Quest guide and XP budget](docs/quests/README.md)
 
 ## Phase 7B · Transformation trials
 
@@ -85,9 +85,9 @@ Open **J**, select a trial and choose **Track trial**. Follow the gold star nort
 | --- | --- | --- | --- |
 | [Agility](docs/trials/Agility.jpg) | Level 2 · 100 XP | Sprint, leap the log, crouch through the root tunnel | Rabbit + 250 XP |
 | [Instinct](docs/trials/scent.jpg) | Level 5 · 1,000 XP | Follow scent, find three fragments and clear the log | Wolf + 500 XP |
-| [Freedom](docs/trials/glide.jpg) | Level 10 · 4,500 XP | Launch, fly through two rings, glide and perch at Sunspire | Eagle + 750 XP |
+| [Freedom](docs/trials/glide.jpg) | Level 7 · 2,100 XP | Launch, fly through two rings, glide and perch at Sunspire | Eagle + 750 XP |
 
-The journal adds three one-time challenges. See the [route to level 10](docs/quests/README.md#progression-budget) and [trial controls and verification](docs/trials/README.md).
+The journal adds three one-time challenges. See the [route to level 7](docs/quests/README.md#progression-budget) and [trial controls and verification](docs/trials/README.md).
 
 ## Phase 8B · Wildlife and field notes
 
@@ -135,7 +135,7 @@ Choose a clip to play it. The infinity symbol marks loops. One-shots hold their 
 | [Human](docs/creatures/Human.jpg) | 1 | 2.03 m | 15 | 4,196 | 10 | 813,696 | 2.3 ms | 8.9 ms |
 | [Rabbit](docs/creatures/Rabbit.jpg) | 2 | 0.69 m | 14 | 5,372 | 11 | 705,528 | 3.0 ms | 2.3 ms |
 | [Wolf](docs/creatures/Wolf.jpg) | 5 | 1.39 m | 24 | 7,452 | 12 | 1,024,892 | 2.1 ms | 3.1 ms |
-| [Eagle](docs/creatures/Eagle.jpg) | 10 | 0.86 m | 13 | 8,472 | 12 | 1,038,516 | 4.0 ms | 2.0 ms |
+| [Eagle](docs/creatures/Eagle.jpg) | 7 | 0.86 m | 13 | 8,472 | 12 | 1,038,516 | 4.0 ms | 2.0 ms |
 
 Heights include hair and ears. Fetch times are individual Chrome Resource Timing samples on localhost, one request per model including the two rabbits. Parse times are separate GLTFLoader samples from in-memory bytes in Node 25.2.1. Neither measurement includes first-frame GPU work. See the [asset workflow, clip list and test notes](docs/creatures/README.md).
 

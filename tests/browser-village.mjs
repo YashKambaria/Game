@@ -57,7 +57,7 @@ try {
     await wait(250)
   }
   const npc = async (role) => {
-    await relocate(...(['ranger', 'researcher'].includes(role) ? [-1094, 557] : [-42, 194]))
+    await relocate(-42, 194)
     await wait(950)
     const [x, z] = await p.evaluate(
       async (role) => (await import('/src/game/quests/village.ts')).contacts.get(role).point,
@@ -88,13 +88,21 @@ try {
   await act(-31, 191.5)
   await act(-42, 198)
   await paid('well')
-  await accept('Missing Supplies')
-  await npc('villager')
-  await act(-47, 202)
-  await npc('villager')
-  await paid('supplies')
+  await accept('A Borrowed Heartbeat')
+  await act(-24, 9)
+  await p.keyboard.down('d')
+  await p.waitForFunction(() => primal.position.x > -19)
+  await p.keyboard.down('s')
+  await p.waitForFunction(() => primal.position.z > 14)
+  await p.keyboard.up('s')
+  await p.waitForFunction(() => primal.position.x > -4.4)
+  await p.keyboard.up('d')
+  await wait(300)
+  await press('e')
+  await wait(300)
+  await paid('echoes')
   await accept('Ranger’s Request')
-  await npc('ranger')
+  await act(1.5, 13)
   await p.reload()
   await ready()
   await wait(1500)
@@ -114,8 +122,12 @@ try {
     if ((await save()).quests.active.survey.includes('sighting')) break
   }
   console.log((await save()).quests)
-  await npc('researcher')
+  await act(1.5, 13)
   await paid('survey')
+  await press('j')
+  await book.locator('article h2').getByText('Trial of Agility').waitFor()
+  await press('j')
+  await wait(250)
   const walk = async (key, axis, target, sign) => {
     await p.keyboard.down(key)
     await p.waitForFunction(([a, t, s]) => s * (primal.position[a] - t) > 0, [axis, target, sign], {
@@ -129,12 +141,13 @@ try {
   }
 
   await accept('Silent Mill')
-  await npc('worker')
   await relocate(790, 240.1)
   await walk('w', 'z', 235.95, -1)
   await press('e')
   await wait(650)
-  await walk('w', 'z', 231.45, -1)
+  await walk('w', 'z', 229.4, -1)
+  await press('e')
+  await walk('s', 'z', 231.1, 1)
   await walk('d', 'x', 790.71, 1)
   await press('e')
   await walk('a', 'x', 789.87, -1)
@@ -146,80 +159,6 @@ try {
   console.log((await save()).quests)
 
   await paid('mill')
-  await accept('Across the River')
-  await npc('worker')
-  await act(-35, 191.7)
-  await act(-32, 192)
-  await act(-29, 192)
-  await relocate(800, 262)
-  await p.keyboard.down('w')
-  await p.waitForFunction(() => primal.position.z < 234.6)
-  await p.keyboard.up('w')
-  await wait(400)
-  console.log(
-    await p.evaluate(() => [primal.position, document.querySelector('.read-rune')?.innerText]),
-  )
-  await press('e')
-  await wait(400)
-  await paid('planking')
-  const receipts = (await save()).receipts
-  assert.equal(
-    Object.keys(receipts)
-      .filter((k) => k.startsWith('quest:'))
-      .reduce((n, k) => n + receipts[k].amount, 0),
-    1350,
-  )
-  // Only the following three checks need an existing profile with earned forms.
-  await p.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem('primal.progression.v1'))
-    for (const [id, amount] of [
-      ['rabbit', 250],
-      ['wolf', 500],
-    ]) {
-      data.receipts['trial:' + id] = { amount, at: Date.now() }
-      data.unlocked.push(id)
-      data.trials.push(id)
-    }
-    localStorage.setItem('primal.progression.v1', JSON.stringify(data))
-  })
-  await p.reload()
-  await ready()
-  await wait(1200)
-  await accept('The Smallest Scout')
-  await press('2')
-  await p.waitForFunction(() => primal.inspect().form === 'rabbit')
-  await wait(800)
-  await relocate(-24, 9)
-  await p.keyboard.down('c')
-  await wait(600)
-  await p.keyboard.up('c')
-  await relocate(0, 14)
-  await wait(400)
-  await paid('roots')
-  await accept('The Pack’s Reply')
-  await press('3')
-  await p.waitForFunction(() => primal.inspect().form === 'wolf')
-  await wait(850)
-  await press('e')
-  await wait(500)
-  await relocate(-26, 9)
-  await wait(400)
-  await relocate(-8, -15)
-  await wait(550)
-  await press('r')
-  await wait(500)
-  await paid('chorus')
-  await accept('The Long Road Home')
-  for (const [x, z] of [
-    [0, 143],
-    [-66, 258],
-    [-176, 370],
-    [0, 14],
-  ]) {
-    await relocate(x, z)
-    await wait(400)
-  }
-  await paid('courier')
   assert.deepEqual(errors, [])
   console.log('Village quests passed')
 } finally {
