@@ -5,7 +5,8 @@ import { arch, ground, pathDistance } from './terrain'
 import { Shapes, type Point } from './shapes'
 const { sin, cos, hypot, PI } = Math
 
-export function rocks() {
+export function rocks(scree?: Shapes) {
+  const scatter = randomStream(573)
   const s = new Shapes(),
     rand = randomStream(763)
   function rock(x: number, z: number, size: number) {
@@ -15,6 +16,23 @@ export function rocks() {
     const rotation: Point = [rand() * 0.48, rand() * 6, rand() * 0.4]
     if (Math.abs(x + 32) < 3 + size && z > -4.5 - size && z < 3.6 + size) return
     if ((z > 23 && Math.abs(x) < size + 2.4) || (z < -28 && Math.abs(x + 8) < size + 2.4)) return
+    // Small shale chips live in the gravel batch only, outside the solid mesh.
+    if (scree && size > 0.65)
+      for (let i = 0; i < 13; i++) {
+        const a = rotation[1] + i * 2.4,
+          d = size * (0.76 + 0.61 * scatter())
+        const u = x + cos(a) * d,
+          v = z + sin(a) * d,
+          r = 0.04 + 0.22 * scatter() ** 2
+        if (pathDistance(u, v) < 1.12 || reserved(u, v)) continue
+        scree.clump(
+          [u, ground(u, v), v],
+          [r, r * 0.53, r * 0.72],
+          i % 3 ? '#777675' : '#868759',
+          0,
+          [0.18, a, 0.23],
+        )
+      }
     s.clump([x, ground(x, z) + size * 0.11, z], [size, height, size * 0.87], color, 0, rotation)
   }
   for (const [x, z, w] of [
@@ -47,9 +65,8 @@ export function rocks() {
   }
   return s.geometry()
 }
-export function pebbles() {
-  const s = new Shapes(),
-    rand = randomStream(74)
+export function pebbles(s = new Shapes()) {
+  const rand = randomStream(74)
   for (let i = 0; i < 7800; i++) {
     const x = rand() * 50 - 25,
       z = rand() * 70 - 35

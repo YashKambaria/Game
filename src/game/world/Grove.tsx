@@ -1,7 +1,8 @@
 import { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
-import { tree, type Instance } from './flora'
+import type { Instance } from './flora'
+import { woodland as tree } from './woodland'
 import { presets } from '../../config/game'
 import { useGame } from '../../stores/game'
 

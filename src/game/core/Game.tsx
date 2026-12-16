@@ -26,17 +26,25 @@ function Sun({ expanded }: { expanded: boolean }) {
     fog.color.copy(c.fog)
     const distance = Math.hypot(camera.position.x, camera.position.z, camera.position.y)
     const local = 1 - T.MathUtils.smoothstep(distance, 28, 112)
+    const valley = expanded
+      ? (1 - T.MathUtils.smoothstep(distance, 46, 90)) * c.day * (1 - c.cloud * 0.7)
+      : 0
+    fog.color.lerp(valleyHaze, valley * 0.65)
     const altitude = T.MathUtils.smoothstep(camera.position.y, 12, 140)
     fog.density =
-      uniforms.uDensity.value * (expanded ? 0.26 - 0.128 * altitude + 0.57 * local : 0.48)
+      uniforms.uDensity.value *
+      (expanded ? 0.26 - 0.128 * altitude + 0.57 * local + 0.34 * valley : 0.48)
     const el = document.getElementById('world-time')
     const label = clockText() + '  ·  ' + c.forecast
     if (el && el.textContent !== label) el.textContent = label
-    ambient.current.color.copy(c.ambient)
-    ambient.current.intensity = 0.84 + 0.86 * c.day + 0.18 * c.cloud
-    ambient.current.groundColor.set('#786998').lerp(dayGround, c.day)
+    ambient.current.color.copy(c.ambient).lerp(skylight, valley * 0.72)
+    ambient.current.intensity = 0.84 + 0.86 * c.day + 0.18 * c.cloud - 0.35 * valley
+    ambient.current.groundColor
+      .set('#786998')
+      .lerp(dayGround, c.day)
+      .lerp(bounce, valley * 0.78)
     light.current.color.copy(c.light)
-    light.current.intensity = (0.53 + 1.68 * c.day) * (1 - 0.74 * c.cloud)
+    light.current.intensity = (0.53 + 1.68 * c.day + 0.76 * valley) * (1 - 0.74 * c.cloud)
     offset.copy(c.sun)
     offset.y = Math.max(0.22, Math.abs(offset.y))
     offset.normalize().multiplyScalar(44)
@@ -74,6 +82,9 @@ function Sun({ expanded }: { expanded: boolean }) {
     </>
   )
 }
+const valleyHaze = new T.Color('#95bddf'),
+  skylight = new T.Color('#98cfff'),
+  bounce = new T.Color('#9e84a9')
 const dayGround = new T.Color('#ffded4')
 const offset = new T.Vector3(26, 33, 12)
 function Counter() {

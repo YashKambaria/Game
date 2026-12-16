@@ -1,22 +1,15 @@
 import { jewels } from './secrets'
 import { Sparkles } from '@react-three/drei'
+import { woodlandAtlas, thicket } from './woodland'
+import { meadow, wildflowers } from './meadow'
+import { forestFloor, mineralGrain, weathered } from './patina'
 import { Grove } from './Grove'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { RigidBody, TrimeshCollider } from '@react-three/rapier'
 import * as T from 'three'
 import { groundGeometry, triangles, vertices } from './terrain'
-import {
-  undergrowth,
-  blooms,
-  bushes,
-  flowers,
-  grove,
-  shrub,
-  tuft,
-  grassTiles,
-  type Instance,
-} from './flora'
+import { undergrowth, blooms, bushes, grove, grassTiles, type Instance } from './flora'
 import { pebbles, rocks, ruins } from './stone'
 import { Shapes } from './shapes'
 import { landmarks } from './landmarks'
@@ -123,25 +116,45 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
     }
   }, [terrainHandles])
   const landscape = useMemo(() => {
-    const stones = rocks(),
+    const scree = new Shapes(),
+      stones = rocks(scree),
       temple = ruins()
-    const solid = new T.MeshLambertMaterial({ vertexColors: true })
+    const grain = mineralGrain(),
+      soil = groundGeometry(),
+      litter = forestFloor(soil)
+    const solid = weathered(grain, true),
+      earth = weathered(grain),
+      atlas = woodlandAtlas()
     const grassMaterial = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
     const glow = new Shapes()
     jewels(glow)
     const sites = landmarks(),
       details = undergrowth.map((t) => t.build())
-    const canopy = new T.MeshLambertMaterial({ vertexColors: true })
+    const canopy = new T.MeshLambertMaterial({
+      vertexColors: true,
+      map: atlas,
+      alphaTest: 0.39,
+      side: T.DoubleSide,
+    })
+    canopy.shadowSide = T.DoubleSide
     const canvas = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
     const wind = { value: 0 }
     canopy.onBeforeCompile = (shader) => {
       shader.uniforms.wind = wind
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <normal_fragment_begin>',
+        `#include <normal_fragment_begin>
+        if(vMapUv.y>.5)normal*=faceDirection;
+      `,
+      )
       shader.vertexShader =
         'uniform float wind;\n' +
         shader.vertexShader.replace(
           '#include <begin_vertex>',
           `
        #include <begin_vertex>
+       float phase=sin(instanceMatrix[3].x*1.34+instanceMatrix[3].z*.47);
+       vColor.rgb*=vec3(1.+phase*.26,1.+phase*.095,1.-phase*.18);
        transformed.x+=smoothstep(1.,7.,position.y)*.096*sin(wind+instanceMatrix[3].x*.63+position.z*.51);
       `,
         )
@@ -160,6 +173,8 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
           (1.-smoothstep(3.8,6.2,-viewPatch.z))*(1.-smoothstep(.48,1.25,abs(viewPatch.y)));
         transformed.y*=1.-.92*corridor;
         vec2 patchOrigin=instanceMatrix[3].xz;
+        float drift=sin(dot(patchOrigin,vec2(.73,.34)))+sin(dot(patchOrigin,vec2(-.36,1.17)));
+        vColor.rgb*=1.+drift*vec3(.105,.06,-.035);
         transformed.x+=max(position.y,0.)*.16*sin(wind*1.7+dot(patchOrigin,vec2(.64,.29)));
       `,
         )
@@ -177,12 +192,16 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
       temple,
       trees: canopyMesh(),
       obstacles: obstacleMesh(stones, temple, sites),
-      soil: groundGeometry(),
-      gravel: pebbles(),
+      soil,
+      litter,
+      grain,
+      atlas,
+      earth,
+      gravel: pebbles(scree),
 
-      bush: shrub(),
-      grass: tuft(),
-      flowers: ['#fff5d7', '#ffb72c', '#a282ff'].map(flowers),
+      bush: thicket(),
+      grass: meadow(),
+      flowers: ['#fff5d7', '#ffb72c', '#a282ff'].map(wildflowers),
     }
   }, [])
   useFrame((_, dt) => {
@@ -193,6 +212,10 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
       const { soil, stones, temple, gravel, bush, grass, flowers, solid, grassMaterial } = landscape
       for (const resource of [
         landscape.caps,
+        landscape.litter,
+        landscape.grain,
+        landscape.atlas,
+        landscape.earth,
         landscape.sites,
         landscape.canvas,
         landscape.canopy,
@@ -225,13 +248,14 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
           geometry={g}
           receiveShadow
           castShadow={i === 1 || i === 2}
-          material={landscape.solid}
+          material={i === 0 ? landscape.earth : landscape.solid}
         />
       ))}
       {grove.map((items, i) => (
         <Grove key={i} species={i} items={items} material={landscape.canopy} />
       ))}
-      <Scatter geometry={landscape.bush} items={bushes} material={landscape.solid} shadow />
+      <mesh geometry={landscape.litter} material={landscape.canvas} receiveShadow />
+      <Scatter geometry={landscape.bush} items={bushes} material={landscape.canopy} shadow />
       {grassTiles.map((items, i) => (
         <Scatter
           key={i}

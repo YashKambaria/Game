@@ -122,15 +122,12 @@ function fern() {
       h * sin(t * 2.3),
       0.61 * t * sin(a) - w * cos(a),
     ]
-    for (let j = 0; j < 5; j++) {
-      const t = j / 5
+    for (let j = 0; j < 8; j++) {
+      const t = j / 8
+      const tint = t < 0.3 ? '#246547' : t < 0.65 ? '#519544' : '#a3c643'
+      s.tri(point(t, -0.012), point(t + 0.16), point(t, 0.012), tint)
       for (const k of [-1, 1])
-        s.tri(
-          point(t),
-          point(t + 0.29, k * (0.13 - t * 0.08)),
-          point(t + 0.22),
-          j < 2 ? '#38824b' : '#8abe3c',
-        )
+        s.tri(point(t), point(t + 0.18, k * (0.116 - t * 0.086)), point(t + 0.11), tint)
     }
   }
   return s.geometry()
