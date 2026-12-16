@@ -1,6 +1,7 @@
 import { testing, modeName, sandbox, switchMode } from '../../game/core/mode.ts'
 import { profiles, simulation, type Simulation } from '../../game/resources/exposure'
-import { maximum } from '../../game/resources/config'
+import { wolfPoints } from '../../game/resources/model'
+import { maximum, wolfCapacity } from '../../game/resources/config'
 import { ObserveHint } from './FieldNotes'
 import { QuestJournal } from './QuestJournal'
 import { requiredXP } from '../../game/progression/rewards'
@@ -25,9 +26,11 @@ const symbols = {
 }
 function Gauge({
   symbol,
+  limit = 100,
   value,
   name,
 }: {
+  limit?: number
   symbol: keyof typeof symbols
   value: number
   name: string
@@ -39,13 +42,13 @@ function Gauge({
       aria-label={name}
       aria-valuenow={value}
       aria-valuemin={0}
-      aria-valuemax={100}
+      aria-valuemax={limit}
     >
       <svg viewBox="0 0 24 24">
         <path fill="currentColor" fillRule="evenodd" d={symbols[symbol]} />
       </svg>
       <div className="track">
-        <div style={{ width: value + '%' }} />
+        <div style={{ width: (value / limit) * 100 + '%' }} />
       </div>
     </div>
   )
@@ -352,6 +355,7 @@ export function Hud({
     paused,
     set,
     level,
+    form,
     resources,
     xp,
     total,
@@ -376,7 +380,8 @@ export function Hud({
         <Gauge
           name="Stamina"
           symbol="bolt"
-          value={Math.ceil((resources.stamina * 100) / maximum.stamina)}
+          limit={form === 'wolf' ? wolfCapacity : maximum.stamina}
+          value={Math.ceil(form === 'wolf' ? wolfPoints(resources) : resources.stamina)}
         />
         <Gauge name="Oxygen" symbol="oxygen" value={Math.ceil(resources.oxygen)} />
         <div className="needs">

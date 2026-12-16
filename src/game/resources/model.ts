@@ -1,6 +1,6 @@
 import { thermal } from './exposure.ts'
 import { species, type Species } from '../creatures/registry.ts'
-import { costs, eagleCapacity, maximum, survival as cfg } from './config.ts'
+import { costs, eagleCapacity, wolfCapacity, maximum, survival as cfg } from './config.ts'
 
 export function fullVitals() {
   const { hp, stamina, oxygen, satiety, hydration } = maximum
@@ -8,6 +8,8 @@ export function fullVitals() {
 }
 export type Vitals = ReturnType<typeof fullVitals>
 // Persist one fraction on the original 0–100 scale. Exchange points only at the boundaries.
+export const wolfUnits = (points: number) => (points * maximum.stamina) / wolfCapacity
+export const wolfPoints = (v: Vitals) => (v.stamina * wolfCapacity) / maximum.stamina
 export const eagleUnits = (points: number) => (points * maximum.stamina) / eagleCapacity
 export const eaglePoints = (v: Vitals) => (v.stamina * eagleCapacity) / maximum.stamina
 
@@ -30,25 +32,28 @@ export function price(v: Vitals, base: number) {
 }
 export function exert(v: Vitals, base: number, delay = costs.delay) {
   if (base <= 0) return
-  v.stamina = Math.max(0, v.stamina - price(v, base))
+  // Repeated fractional ticks can leave a few trillionths at exhaustion.
+  const remaining = v.stamina - price(v, base)
+  v.stamina = remaining < 1e-9 ? 0 : remaining
   if (!v.stamina) v.exhausted = true
   v.delay = Math.max(v.delay, v.exhausted ? costs.exhaustionDelay : delay)
 }
-export function recoveryRate(v: Vitals) {
+export const baseRecovery = (form: string) => (form === 'wolf' ? costs.wolfRecovery : costs.recover)
+export function recoveryRate(v: Vitals, form = 'human') {
   return (
-    costs.recover *
+    baseRecovery(form) *
     (1 - cfg.recoveryPenalty * shortage(v)) *
     (1 - thermal.recovery * Math.max(v.heat, v.cold))
   )
 }
-export function recover(v: Vitals, dt: number, eagle = false) {
+export function recover(v: Vitals, dt: number, form = 'human') {
   const time = Math.max(0, dt - v.delay)
   v.delay = Math.max(0, v.delay - dt)
-  if (!v.delay)
-    v.stamina = Math.min(
-      maximum.stamina,
-      v.stamina + (eagle ? eagleUnits(recoveryRate(v)) : recoveryRate(v)) * time,
-    )
+  if (!v.delay) {
+    const rate = recoveryRate(v, form)
+    const units = form === 'wolf' ? wolfUnits(rate) : form === 'eagle' ? eagleUnits(rate) : rate
+    v.stamina = Math.min(maximum.stamina, v.stamina + units * time)
+  }
   if (v.stamina >= costs.resumeFraction * maximum.stamina) v.exhausted = false
 }
 export function impact(v: Vitals, downSpeed: number) {

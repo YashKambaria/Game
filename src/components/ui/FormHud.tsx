@@ -4,7 +4,8 @@ import { assign, preferences, slotCount } from '../../game/transformations/wheel
 import { useCollection, customize } from '../../stores/collection'
 import { foods, canEat } from '../../game/resources/forage'
 import { rates, fullVitals } from '../../game/resources/model'
-import { costs } from '../../game/resources/config'
+import { attacks } from '../../game/combat/model'
+import { costs, wolfCapacity } from '../../game/resources/config'
 import { Portrait } from './Portrait'
 import './wheel.css'
 import { useTrial, selectCourse } from '../../stores/trials'
@@ -301,6 +302,16 @@ function Collection() {
               {def.speed} m/s · {def.ground.sprint ? 'Sprint' : 'Flight'} {def.sprint} m/s
               {def.jump.enabled ? ' · Jump' : ''}
             </dd>
+            {id === 'wolf' && (
+              <>
+                <dt>Stamina</dt>
+                <dd>
+                  {wolfCapacity} max · Recover {costs.wolfRecovery}/s · Swim {def.swimming.stamina}/s
+                </dd>
+                <dt>Attack costs</dt>
+                <dd>Bite {attacks.wolf.cost} · Lunge {attacks.lunge.cost}</dd>
+              </>
+            )}
             <dt>Abilities</dt>
             <dd>{def.abilities.join(' · ').replaceAll('-', ' ')}</dd>
             <dt>{profile.diet}</dt>

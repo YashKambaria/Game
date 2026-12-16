@@ -1,7 +1,7 @@
 import { STEP as dt } from '../../config/game.ts'
 import { clamp, ease } from '../../utils/math.ts'
 import type { CreatureDefinition } from '../creatures/registry.ts'
-import { exert, recover, type Vitals } from '../resources/model.ts'
+import { wolfUnits, exert, recover, type Vitals } from '../resources/model.ts'
 import type { Motion, MovementInput } from './form.ts'
 import { lower, sprint } from './tuning.ts'
 
@@ -35,8 +35,10 @@ export function paddle(
   m.grounded = m.crouch = m.vision = false
   m.idle = m.actionTime = m.landing = input.jumpBuffer = 0
   if (length) m.facing = yaw + Math.atan2(-x, -z)
-  if ((length || dive) && !resources.exhausted) exert(resources, stamina * (fast ? 2 : 1) * dt)
-  else recover(resources, dt, form.id === 'eagle')
+  if ((length || dive) && !resources.exhausted) {
+    const drain = form.id === 'wolf' ? wolfUnits(stamina) : stamina
+    exert(resources, drain * (fast ? 2 : 1) * dt)
+  } else recover(resources, dt, form.id)
 
   // Exhaustion leaves a slow survival stroke. Passive buoyancy always works.
   const thrust = length ? speed * (resources.exhausted ? 0.48 : fast ? 1.4 : 1) : 0

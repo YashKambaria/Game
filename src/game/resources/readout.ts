@@ -1,8 +1,7 @@
 import { testing } from '../core/mode.ts'
 import { species, type Species } from '../creatures/registry'
 import { thermal, simulation, type conditions } from './exposure'
-import { price, rates, recoveryRate, type Vitals } from './model'
-import { costs } from './config'
+import { baseRecovery, price, rates, recoveryRate, type Vitals } from './model'
 
 const percent = (n: number) => Math.round(100 * n) + '%'
 export function readout(
@@ -27,7 +26,7 @@ export function readout(
           ' · Effort ×' +
           price(v, 1).toFixed(2) +
           ' · Recovery ×' +
-          (recoveryRate(v) / costs.recover).toFixed(2)
+          (recoveryRate(v, form) / baseRecovery(form)).toFixed(2)
     if (alert.textContent !== warning) alert.textContent = warning
   }
   if (testing) {
@@ -52,7 +51,7 @@ export function readout(
       'Effort ×' +
         price(v, 1).toFixed(2) +
         '　Regen potential +' +
-        recoveryRate(v).toFixed(1) +
+        recoveryRate(v, form).toFixed(1) +
         '/s',
     ].join('\n')
   }

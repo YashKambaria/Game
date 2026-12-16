@@ -29,7 +29,10 @@ for (const [key, move] of Object.entries(attacks)) {
       v = fullVitals()
     assert(begin(a, move, v))
     assert(!begin(a, move, v))
-    const spent = form === 'eagle' ? move.cost / 2.5 : move.cost
+    if (key === 'wolf') assert.deepEqual([move.cost, move.damage, move.cooldown], [6, 24, 0.9])
+    if (key === 'lunge') assert.deepEqual([move.cost, move.damage, move.cooldown], [12, 32, 1.6])
+    const capacity = form === 'eagle' ? 250 : form === 'wolf' ? 200 : 100
+    const spent = (move.cost * 100) / capacity
     assert.equal(v.stamina, 100 - spent)
     assert.equal(impact(a, b, 'rabbit'), 0)
     advance(a, move.duration * 0.5)

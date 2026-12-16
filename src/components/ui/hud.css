@@ -112,6 +112,14 @@ h1 svg {
   --deep: #39ab66;
   width: clamp(202px, 16.6vw, 278px);
 }
+.bolt[aria-valuemax='200']::after {
+  content: attr(aria-valuenow) '/' attr(aria-valuemax);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 7ch;
+  text-align: right;
+}
 .oxygen {
   color: #6ddcff;
   --deep: #347fdd;

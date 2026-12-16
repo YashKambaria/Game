@@ -1,4 +1,4 @@
-import { exert, recover, impact, type Vitals } from '../resources/model.ts'
+import { wolfUnits, exert, recover, impact, type Vitals } from '../resources/model.ts'
 import { STEP as dt } from '../../config/game.ts'
 import { afloat, inWater, paddle } from './swimming.ts'
 import { ease } from '../../utils/math.ts'
@@ -111,9 +111,9 @@ export function createMovement(physics: Physics, surface: Surface, resources: Vi
       (!mode.drain || (!resources.exhausted && resources.stamina > 0))
     const drain = (sprinting ? mode.drain : 0) + (m.vision ? costs.vision : 0)
     if (drain > 0) {
-      exert(resources, drain * dt)
+      exert(resources, (wolf ? wolfUnits(drain) : drain) * dt)
       if (resources.exhausted) m.vision = false
-    } else if (m.grounded) recover(resources, dt, form.id === 'eagle')
+    } else if (m.grounded) recover(resources, dt, form.id)
     const speed =
       (m.crouch ? 1.1 : sprinting ? form.sprint : form.speed) / Math.max(1, Math.hypot(x, z))
     const sin = Math.sin(yaw),

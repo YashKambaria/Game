@@ -1,9 +1,10 @@
-import { price, exert, type Vitals } from '../resources/model.ts'
+import { wolfUnits, price, exert, type Vitals } from '../resources/model.ts'
 import { bindings, costs, tracking } from './tuning.ts'
 import { notify, type Motion, type MovementInput } from './form.ts'
 
 export function wolfAbilities(m: Motion, input: MovementInput, resources: Vitals) {
-  const spend = (base: number) => {
+  const spend = (points: number) => {
+    const base = wolfUnits(points)
     if (resources.exhausted || resources.stamina < price(resources, base)) {
       notify(m, 'Rest to restore stamina')
       return false

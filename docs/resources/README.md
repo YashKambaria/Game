@@ -48,11 +48,11 @@ Each maximum starts at 100 except the Eagle’s 250 stamina. Rates use seconds o
 | Resource | Consumption and recovery |
 | --- | --- |
 | Health | Ground impact costs 6 HP per m/s above 13 m/s downward. Fire within 0.72 m costs 12 HP/s on the ground. Empty satiety and hydration cost 1 and 2 HP/s respectively, stacking. |
-| Stamina | Human, Rabbit and Wolf sprint at 3, 7 and 9 points/s. Scent costs 9, howl 5 and vision 1.25/s. Eagle launch costs 5. Cruise costs 0.8/s, boost 1.5/s and climbing 2/s total. Glide recovers 3/s. Approach is free. A homing lock costs 15 including recovery. |
+| Stamina | Human, Rabbit and Wolf sprint at 3, 7 and 2.5 points/s. Wolf has 200 points and swims at a cost of 2 points/s. Scent costs 9, howl 5 and vision 1.25/s. Eagle launch costs 5. Cruise costs 0.8/s, boost 1.5/s and climbing 2/s total. Glide recovers 3/s. Approach is free. A homing lock costs 15 including recovery. |
 | Oxygen | Human 40 s, Rabbit 20 s, Wolf 30 s, Eagle 15 s. A submerged nose or beak drains the reserve. At zero, lose 5 HP/s. Surface to recover 20 points/s. |
 | Satiety and hydration | Base 0.04 and 0.06 points/s. Multiply by 1 + min(1.5, horizontal speed / 8), then by the relevant climate multiplier and divide by the form’s efficiency. |
 
-Ground stamina regeneration is 13/s after 0.65 seconds without exertion, 1.8 seconds after scent or howl, or 2 seconds after exhaustion. Exhausted players need 20% stamina before sprinting, using wolf abilities or launching again. Eagles can steer and land while exhausted. Eagle capacity is 250. The persistent gauge stays on the original 0–100 scale so changing form never rounds or refills it. Continuous flight rates and homing charges are fixed. Other exertion and ground recovery keep their environmental modifiers. Below 25% satiety or hydration, the lower fraction scales stamina costs up to 150% and regeneration down to 35%. Diet remains descriptive.
+Ground stamina regeneration is 15/s for Wolf and 13/s for other forms after 0.65 seconds without exertion, 1.8 seconds after scent or howl, or 2 seconds after exhaustion. Exhausted players need 20% stamina before sprinting, using wolf abilities or launching again. Eagles can steer and land while exhausted. Eagle capacity is 250. The persistent gauge stays on the original 0–100 scale so changing form never rounds or refills it. Continuous flight rates and homing charges are fixed. Other exertion and ground recovery keep their environmental modifiers. Below 25% satiety or hydration, the lower fraction scales stamina costs up to 150% and regeneration down to 35%. Diet remains descriptive.
 
 ## Environmental adaptation
 

@@ -8,8 +8,8 @@ Face a nearby animal and left-click or press **Z**. Shift works with either inpu
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Human strike | Z | 16 | 1.8 | 8 | 0.85 | 42–62% |
 | Rabbit kick | Z | 6 | 1.25 | 4 | 0.70 | 40–60% |
-| Wolf bite | Z | 24 | 2 | 10 | 0.90 | 40–63% |
-| Wolf lunge | Shift + Z | 32 | 2 | 18 | 1.60 | 38–68% |
+| Wolf bite | Z | 24 | 2 | 6 | 0.90 | 40–63% |
+| Wolf lunge | Shift + Z | 32 | 2 | 12 | 1.60 | 38–68% |
 | Eagle talons | Z | 18 | 1.85 | 8 | 0.95 | 38–65% |
 | Eagle dive strike | Hold W + C, then Z in a dive | 36 | 2.6 | 15 | 1.60 | 28–71% |
 

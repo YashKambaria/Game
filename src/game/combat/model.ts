@@ -1,7 +1,7 @@
 import { profileKey } from '../core/mode.ts'
 import type { Species } from '../creatures/registry.ts'
 import type { Kind, Position } from '../creatures/wildlifeAI.ts'
-import { eagleUnits, exert, price, type Vitals } from '../resources/model.ts'
+import { eagleUnits, wolfUnits, exert, price, type Vitals } from '../resources/model.ts'
 import { camps } from '../resources/forage.ts'
 import { courses, ring } from '../trials/course.ts'
 
@@ -55,7 +55,7 @@ export const attacks: Record<Species | 'lunge' | 'dive', Move> = {
     clip: 'attack',
     damage: 24,
     reach: 2,
-    cost: 10,
+    cost: 6,
     duration: 0.6,
     cooldown: 0.9,
     window: [0.4, 0.63],
@@ -69,7 +69,7 @@ export const attacks: Record<Species | 'lunge' | 'dive', Move> = {
     clip: 'attack',
     damage: 32,
     reach: 2,
-    cost: 18,
+    cost: 12,
     duration: 0.72,
     cooldown: 1.6,
     window: [0.38, 0.68],
@@ -220,7 +220,9 @@ export type Fighter = ReturnType<typeof fighter>
 export function begin(f: Fighter, move: Move, v?: Vitals) {
   if (f.cooldown > 0 || f.move || f.reaction > 0) return false
   if (v) {
-    const cost = move === attacks.eagle || move === attacks.dive ? eagleUnits(move.cost) : move.cost
+    let cost = move.cost
+    if (move === attacks.wolf || move === attacks.lunge) cost = wolfUnits(cost)
+    if (move === attacks.eagle || move === attacks.dive) cost = eagleUnits(cost)
     if (v.exhausted || v.stamina < price(v, cost)) return false
     exert(v, cost)
   }

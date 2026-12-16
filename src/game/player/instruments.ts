@@ -1,6 +1,6 @@
 import type { Species } from '../creatures/registry'
-import { maximum, eagleCapacity } from '../resources/config'
-import { eaglePoints, warning, type Vitals } from '../resources/model'
+import { maximum, wolfCapacity, eagleCapacity } from '../resources/config'
+import { eaglePoints, wolfPoints, warning, type Vitals } from '../resources/model'
 import type { Motion } from './form'
 import { airborne } from './flight'
 
@@ -16,8 +16,8 @@ export function instruments(
   reduced: boolean,
   form: Species,
 ) {
-  const percent = Math.ceil((v.stamina * 100) / maximum.stamina)
-  gauge('bolt', percent)
+  if (form === 'wolf') gauge('bolt', Math.ceil(wolfPoints(v)), wolfCapacity)
+  else gauge('bolt', Math.ceil(v.stamina))
   gauge('oxygen', Math.ceil(v.oxygen))
   gauge('heart', Math.ceil((v.hp * 100) / maximum.hp))
   gauge('grain', Math.ceil((v.satiety * 100) / maximum.satiety))
@@ -75,10 +75,15 @@ export function instruments(
   write(panel.lastElementChild, data)
 }
 
-function gauge(symbol: string, percent: number) {
+function gauge(symbol: string, value: number, limit = 100) {
   const meter = document.querySelector('.gauge.' + symbol)
-  if (meter && meter.getAttribute('aria-valuenow') !== String(percent)) {
-    meter.setAttribute('aria-valuenow', String(percent))
-    meter.querySelector<HTMLElement>('.track div')!.style.width = percent + '%'
-  }
+  if (!meter) return
+  if (
+    meter.getAttribute('aria-valuenow') === String(value) &&
+    meter.getAttribute('aria-valuemax') === String(limit)
+  )
+    return
+  meter.setAttribute('aria-valuenow', String(value))
+  meter.setAttribute('aria-valuemax', String(limit))
+  meter.querySelector<HTMLElement>('.track div')!.style.width = (value / limit) * 100 + '%'
 }

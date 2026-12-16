@@ -162,7 +162,7 @@ test('wolf scent, howl and night vision respect cooldown and clear on switch', (
   a.tick()
   assert.equal(a.animation(), 'howl')
   assert(a.m.vision)
-  assert(a.resources.stamina < 90)
+  assert(Math.abs((100 - a.resources.stamina) * 2 - (9 + 5 + 1.25 / 60)) < 1e-6)
   const left = a.resources.stamina,
     handle = a.body.handle
   assert.equal(a.shift.request('rabbit'), undefined)
@@ -812,7 +812,7 @@ for (const id of ['human', 'rabbit', 'wolf', 'eagle']) {
     a.tick(60)
     assert.equal(a.m.water, 'swimming')
     assert(Math.abs(a.m.speed - speed) < 0.05)
-    assert(Math.abs(100 - a.resources.stamina - stamina) < 0.01)
+    assert(Math.abs(100 - a.resources.stamina - (id === 'wolf' ? 1 : stamina)) < 0.01)
     a.release('KeyW')
     a.press('KeyC')
     a.tick(60)
@@ -889,4 +889,67 @@ test('swimmers cannot overpower a waterfall or launch through a bridge', (t) => 
   a.tick(30)
   assert(a.pos().z > 0.5 && a.pos().y < 2.8)
   assert.equal(a.m.water, 'submerged')
+})
+
+test('Wolf endurance lasts 80 seconds, recovers at 15/s and resumes sprint at 40 points', (t) => {
+  const a = arena(t, 'wolf')
+  a.press('KeyW')
+  a.press('ShiftLeft')
+  // Alternate direction to stay on the test floor for the full run.
+  for (let i = 0; i < 16; i++) {
+    a.input.yaw = i % 2 ? Math.PI : 0
+    a.tick(299)
+    assert(Math.abs(a.m.speed - 14) < 0.01)
+    assert(!a.resources.exhausted)
+    a.tick()
+    assert(Math.abs(2 * a.resources.stamina - (200 - 12.5 * (i + 1))) < 1e-7)
+  }
+  assert(a.resources.exhausted)
+  a.tick(120)
+  assert.equal(a.resources.stamina, 0)
+  assert(Math.abs(a.m.speed - 6) < 0.01)
+  a.tick(60)
+  assert(Math.abs(a.resources.stamina * 2 - 15) < 1e-7)
+  a.tick(99)
+  assert(a.resources.exhausted && a.m.speed < 6.01)
+  a.tick(15)
+  assert(!a.resources.exhausted && a.m.speed > 10)
+})
+
+test('Wolf endurance retains the shared percentage across form changes and reload', async (t) => {
+  const { restoreResources } = await import('../src/game/resources/save.ts')
+  const { wolfPoints, eaglePoints } = await import('../src/game/resources/model.ts')
+  const a = arena(t, 'wolf')
+  a.resources.stamina = 37.125
+  for (const target of ['human', 'rabbit', 'eagle', 'wolf']) {
+    assert.equal(a.shift.request(target), undefined)
+    a.shift.step(1)
+    a.world.step()
+    a.shift.step(1.1)
+    assert.equal(a.player.form, target)
+    a.m.grounded = true
+    const saved = JSON.stringify({ version: 1, ...a.resources })
+    Object.assign(a.resources, restoreResources(saved).resources)
+    assert.equal(a.resources.stamina, 37.125)
+    assert.equal(wolfPoints(a.resources), 74.25)
+    assert.equal(eaglePoints(a.resources), 92.8125)
+  }
+})
+
+test('Wolf endurance applies hunger, hydration and thermal penalties to sprint and recovery', (t) => {
+  for (const penalty of [{ satiety: 0 }, { hydration: 0 }, { heat: 1 }, { cold: 1 }]) {
+    const a = arena(t, 'wolf')
+    Object.assign(a.resources, penalty, { stamina: 50 })
+    a.press('KeyW')
+    a.press('ShiftLeft')
+    a.tick(60)
+    const left = a.resources.stamina * 2
+    assert(left < 97.5)
+    a.release('ShiftLeft')
+    a.tick(39)
+    assert.equal(a.resources.stamina * 2, left)
+    a.tick(60)
+    const gained = a.resources.stamina * 2 - left
+    assert(gained > 0 && gained < 15)
+  }
 })
