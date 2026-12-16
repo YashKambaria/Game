@@ -50,6 +50,7 @@ try {
   await press('j')
   await book.waitFor()
   await shot('journal')
+  await book.locator('nav button').filter({ hasText: 'The Silent Ring' }).click()
   await button('Accept quest').click()
   await p.locator('.goal-bearing').waitFor()
   await press('j')
@@ -175,7 +176,7 @@ try {
   await p.reload()
   await ready()
   await press('j')
-  await book.getByText('7 of 10 complete').waitFor()
+  await book.getByText('7 of 16 complete').waitFor()
   assert.deepEqual(await save(), finished)
   if (process.env.PREVIEW_URL) {
     await p.goto(process.env.PREVIEW_URL)

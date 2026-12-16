@@ -1,3 +1,5 @@
+import { useObservation } from '../../stores/observations'
+import { useSite } from '../../game/world/basin/settlement'
 import { useTrial, trialGoal } from '../../stores/trials'
 import { tracked, useQuests } from '../../stores/quests'
 import { useEffect, useRef, useState } from 'react'
@@ -221,8 +223,11 @@ export function Navigation() {
   const [pin, setPin] = useState<Point | null>(null)
   const [chart, setChart] = useState<ReturnType<typeof createChart>>()
   const canvas = useRef<HTMLCanvasElement>(null)
+  useSite((s) => s.prompt)
   const objective = tracked(useQuests((s) => s.log))?.objective
-  const goal = useTrial(trialGoal) ?? objective?.point ?? null
+  const animal = useObservation((s) => (objective?.kind === 'observe' ? s.candidate?.a : undefined))
+  const trial = useTrial(trialGoal)
+  const goal: Point | null = trial ?? (animal ? [animal.x, animal.z] : (objective?.point ?? null))
   const questNeedle = useRef<HTMLDivElement>(null)
   const needle = useRef<HTMLDivElement>(null)
   const seen = useDiscovery((s) => s.seen)
@@ -252,9 +257,11 @@ export function Navigation() {
           symbol + (angle < -0.83 ? '‹ ' : angle > 0.83 ? '› ' : '◆ ') + Math.round(distance) + ' m'
       }
       guide(pin, needle.current, '')
-      guide(goal, questNeedle.current, '✦ ')
+      const target: Point | null = animal && !trial ? [animal.x, animal.z] : goal
+      guide(target, questNeedle.current, '✦ ')
       if (!canvas.current) return
       const next = [
+        target?.join(),
         pose.x.toFixed(1),
         pose.z.toFixed(1),
         pose.heading.toFixed(2),
@@ -268,7 +275,7 @@ export function Navigation() {
           chart,
           { x: pose.x, z: pose.z, scale: canvas.current.clientWidth / (pose.flying ? 330 : 145) },
           pin,
-          goal,
+          target,
           true,
         )
       }
@@ -276,7 +283,7 @@ export function Navigation() {
     tick()
     const id = window.setInterval(tick, 80)
     return () => clearInterval(id)
-  }, [chart, pin, goal, mapOpen, mini, revision, seen])
+  }, [chart, pin, goal, mapOpen, mini, revision, seen, animal, trial])
   return (
     <div id="navigation">
       {goal && <div className="way-bearing goal-bearing" ref={questNeedle} />}

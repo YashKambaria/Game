@@ -1,3 +1,4 @@
+import { contacts } from '../../quests/village.ts'
 import * as T from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { pose } from '../navigation/pose.ts'
@@ -5,6 +6,7 @@ import type { Library } from './ecology.ts'
 import type { District, Routine } from './districts.ts'
 
 function resident(parent: T.Group, library: Library, r: Routine) {
+  const contact = contacts.get(r.role)!
   const model = library[r.role]
   const actor = clone(model)
   actor.name = r.role
@@ -78,10 +80,14 @@ function resident(parent: T.Group, library: Library, r: Routine) {
       const diff = angle - actor.rotation.y
       actor.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-dt * 8))
       actor.position.set(x + dx * u, r.floor, z + dz * u)
+      contact.point[0] = parent.position.x + actor.position.x
+      contact.point[1] = parent.position.z + actor.position.z
+      contact.live = true
       mixer.update(dt)
       if (!close || clip !== 'Walk') elapsed = (elapsed + dt) % (dwell + 2 * walk + 4.1)
     },
     dispose() {
+      contact.live = false
       mixer.stopAllAction()
       mixer.uncacheRoot(actor)
       actor.traverse((obj) => {

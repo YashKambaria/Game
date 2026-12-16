@@ -317,3 +317,18 @@
 .field-notes small {
   margin-top: 6px;
 }
+
+.next-action {
+  background: #fff3cc;
+  border-left: 3px solid #896227;
+  padding: 10px 14px;
+  line-height: 1.45;
+  color: #263c35;
+  font: 14px/1.5 system-ui;
+}
+.next-action button {
+  color: #145449;
+  text-decoration: underline;
+  font-weight: 600;
+  padding: 4px 0;
+}

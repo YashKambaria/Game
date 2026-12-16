@@ -1,3 +1,5 @@
+import { contacts } from '../game/quests/village'
+import { guidance } from '../game/quests/guidance'
 import { ground } from '../game/world/terrain'
 import { enabled, houses } from '../game/world/basin/settlement'
 import { sandbox } from '../game/core/mode.ts'
@@ -28,7 +30,7 @@ export function context() {
 export function tracked(log: Log) {
   const quest = quests.find((q) => q.id === log.tracked)
   if (!quest) return
-  return { quest, objective: current(quest, log.active[quest.id])[0] }
+  return guidance(quest, log)
 }
 
 type Interaction = Extract<Objective, { kind: 'interact' }>
@@ -64,16 +66,19 @@ let zones: Objective[] = []
 function pending(log: Log) {
   if (cached !== log) {
     cached = log
-    zones = quests.flatMap((q) => (log.active[q.id] ? current(q, log.active[q.id]) : []))
+    const ordered = quests
+      .slice()
+      .sort((a, b) => Number(b.id === log.tracked) - Number(a.id === log.tracked))
+    zones = ordered.flatMap((q) => (log.active[q.id] ? current(q, log.active[q.id]) : []))
   }
   return zones
 }
 export function siteAction(object?: string) {
   if (!object || previewing()) return
-  if (object === 'bearing' && enabled(houses[0], 'mill')) {
+  if ((object === 'bearing' || object === 'install') && enabled(houses[0], 'mill')) {
     useQuests.setState({
       notice: {
-        messages: ['The axle is turning. Stop the wheel before seating the bearing.'],
+        messages: ['The axle is turning. Stop the wheel with the lever beside the entrance.'],
         dialogue: '',
       },
     })
@@ -108,7 +113,12 @@ export function observe(grounded: boolean, ability: string) {
     return
   }
   const { x, z } = pose
-  if (log === previous && (x - lastX) ** 2 + (z - lastZ) ** 2 < 0.01) return
+  if (
+    log === previous &&
+    !zones.some((o) => o.kind === 'interact' && o.npc) &&
+    (x - lastX) ** 2 + (z - lastZ) ** 2 < 0.01
+  )
+    return
   previous = log
   lastX = x
   lastZ = z
@@ -120,7 +130,9 @@ export function observe(grounded: boolean, ability: string) {
   let next: Interaction | undefined
   for (const o of pending(useQuests.getState().log)) {
     if (o.kind !== 'interact' || o.site || !within(o, point)) continue
-    const floor = o.id === 'bearing' ? houses[0].y : ground(x, z)
+    if (o.npc && !contacts.get(o.npc)?.live) continue
+    const floor =
+      o.id === 'patch' ? 10 : ['bearing', 'install'].includes(o.id) ? houses[0].y : ground(x, z)
     if (Math.abs(pose.y - floor) > 2.1) continue
     const option = optionAt(o, point)
     if (o.options && !option) continue
@@ -131,6 +143,7 @@ export function observe(grounded: boolean, ability: string) {
 }
 export function interact() {
   const { prompt } = useQuests.getState()
-  if (prompt?.object === 'bearing') return siteAction(prompt.object)
+  if (prompt?.npc && (!contacts.get(prompt.npc)?.live || !within(prompt, [pose.x, pose.z]))) return
+  if (prompt?.object === 'bearing' || prompt?.object === 'install') return siteAction(prompt.object)
   if (prompt) dispatch({ kind: 'interact', object: prompt.object, point: [pose.x, pose.z] })
 }

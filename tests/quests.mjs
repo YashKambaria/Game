@@ -16,7 +16,7 @@ const context = (level = 1, keys = [], form = 'human') => ({
 const accept = (id) => ({ kind: 'accept', id })
 const interact = (object, ...point) => ({ kind: 'interact', object, point })
 const position = (x, z) => ({ kind: 'position', point: [x, z] })
-const [ring, echoes] = quests
+const [ring, echoes] = quests.filter((q) => q.kind === 'Adventure')
 
 test('stable IDs, reachable targets, valid prerequisites and creature access', () => {
   const ids = new Set()
@@ -144,7 +144,7 @@ test('campaign XP and trial eligibility thresholds', () => {
   assert.deepEqual([2, 5, 10].map(threshold), [100, 1000, 4500])
   assert.equal(
     quests.reduce((sum, q) => sum + q.xp, 0),
-    4750,
+    6100,
   )
 })
 
@@ -175,4 +175,71 @@ test('reachable quest rewards unlock each trial without borrowing a locked form'
   for (const id of ['echoes', 'oath', 'return', 'chorus', 'courier']) quest(id)
   assert(standing(book).total >= 4500)
   trial('eagle')
+})
+
+test('village handoffs require each unique pickup, survive reload and pay only once', () => {
+  const book = restore(null)
+  const c = { level: 1, form: 'human', has: (k) => Object.hasOwn(book.receipts, k) }
+  const village = quests.filter((q) => q.kind === 'Village')
+  assert.deepEqual(
+    village.map((q) => q.xp),
+    [100, 150, 200, 250, 300, 350],
+  )
+  for (const q of village) {
+    let log = advance(quests, empty(), accept(q.id), c).log
+    const step = (e) => {
+      const result = advance(quests, log, e, c)
+      log = readLog(quests, JSON.parse(JSON.stringify(result.log)), c)
+      return result
+    }
+    const last = q.stages.at(-1)[0]
+    assert.equal(step(interact(last.object, ...last.point)).completed.length, 0)
+    for (const stage of q.stages) {
+      for (const o of [...stage].reverse()) {
+        const e =
+          o.kind === 'observe'
+            ? { kind: 'observe', species: 'rabbit' }
+            : interact(o.object, ...o.point)
+        const result = step(e)
+        if (o !== last) {
+          assert(log.active[q.id].includes(o.id))
+          assert.equal(step(e).completed.length, 0)
+          assert.equal(log.active[q.id].filter((id) => id === o.id).length, 1)
+        } else {
+          assert.deepEqual(result.completed, [q])
+          const reward = { kind: 'quest', id: q.id, amount: q.xp }
+          assert.equal(grant(book, reward), q.xp)
+          assert.equal(grant(restore(JSON.stringify(book)), reward), 0)
+          assert.equal(status(q, log, c), 'Completed')
+        }
+      }
+    }
+  }
+  assert.equal(standing(book).total, 1350)
+})
+test('village work plus exploration can reach Eagle without any ancient puzzle', () => {
+  const book = restore(null)
+  for (const q of quests.filter((q) => q.kind === 'Village'))
+    grant(book, { kind: 'quest', id: q.id, amount: q.xp })
+  for (const course of courses.slice(0, 2)) {
+    assert(eligible(course, standing(book).level, book.unlocked, false))
+    grant(book, { kind: 'trial', id: course.form, amount: course.xp })
+    book.unlocked.push(course.form)
+  }
+  for (const id of ['roots', 'chorus', 'courier', 'crossing']) {
+    const q = quests.find((q) => q.id === id)
+    assert.equal(
+      status(q, empty(), context(standing(book).level, Object.keys(book.receipts))),
+      'Available',
+    )
+    grant(book, { kind: 'quest', id, amount: q.xp })
+  }
+  assert(
+    eligible(
+      courses.find((c) => c.form === 'eagle'),
+      standing(book).level,
+      book.unlocked,
+      false,
+    ),
+  )
 })

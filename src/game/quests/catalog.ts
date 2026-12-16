@@ -1,3 +1,4 @@
+import { village } from './village.ts'
 import { waterLevel } from '../world/basin/field.ts'
 import { sites } from '../world/basin/routes.ts'
 import { locations as valley, shrineSite } from '../world/region.ts'
@@ -54,10 +55,11 @@ function pass(id: string, point: Point, text: string, radius = 6): Objective {
 }
 export const bridgeDeck = waterLevel(...site('span')) + 9
 export const quests: Quest[] = [
+  ...village,
   {
     id: 'ring',
     title: 'The Silent Ring',
-    kind: 'Main',
+    kind: 'Adventure',
     level: 1,
     xp: 150,
     intro:
@@ -67,7 +69,7 @@ export const quests: Quest[] = [
         read(
           'verse',
           shrine,
-          'Read the inscription under the arch',
+          'Read the ring just north of the arch',
           'Morning fire • evening spark • silver sickle. Three seals surround the ring.',
           4,
         ),
@@ -75,21 +77,21 @@ export const quests: Quest[] = [
       tune(
         'dawn',
         'sun-disc',
-        'Wake the first seal',
+        'Touch the sun east of the ring',
         'The eastern sun rises first.',
         'A golden thread catches in the stone.',
       ),
       tune(
         'dusk',
         'star-disc',
-        'Wake the second seal',
+        'Touch the star south of the ring',
         'Look south for the evening star.',
         'A second note joins the first.',
       ),
       tune(
         'night',
         'moon-disc',
-        'Complete the chord',
+        'Touch the moon west of the ring',
         'The western crescent answers last.',
         'The ring sings. A frightened heartbeat answers from the western trail.',
       ),
@@ -98,7 +100,7 @@ export const quests: Quest[] = [
   {
     id: 'echoes',
     title: 'A Borrowed Heartbeat',
-    kind: 'Main',
+    kind: 'Adventure',
     level: 2,
     requires: ['ring'],
     xp: 250,
@@ -128,7 +130,7 @@ export const quests: Quest[] = [
   {
     id: 'oath',
     title: 'The Sunward Oath',
-    kind: 'Main',
+    kind: 'Adventure',
     level: 3,
     requires: ['echoes'],
     xp: 450,
@@ -140,7 +142,7 @@ export const quests: Quest[] = [
         return search(
           sign < 0 ? 'west-lens' : 'east-lens',
           [x, -99.9],
-          sign < 0 ? 'Aim the western mirror' : 'Aim the eastern mirror',
+          sign < 0 ? 'Tilt the west mirror inward' : 'Tilt the east mirror inward',
           'Light strikes the altar.',
           [
             {
@@ -172,7 +174,7 @@ export const quests: Quest[] = [
   {
     id: 'return',
     title: 'Three Shadows',
-    kind: 'Main',
+    kind: 'Adventure',
     level: 4,
     requires: ['oath'],
     xp: 500,
@@ -199,7 +201,7 @@ export const quests: Quest[] = [
         search(
           'verdict',
           [-42, 194],
-          'Search the square and reconstruct the escape',
+          'Inspect rope marks on the freight northeast of the well',
           'Three rope scars lead over the wall. Their signal pennant rises again.',
           [
             {
@@ -295,7 +297,7 @@ export const quests: Quest[] = [
         search(
           'fork',
           site('grot', 0, 2),
-          'Explore either side passage',
+          'Take either side and use its glowing seal',
           'Stone slides aside. Follow the light into the hidden chamber.',
           [-1, 1].map((sign) => ({
             object: sign < 0 ? 'root' : 'stream',
@@ -308,12 +310,12 @@ export const quests: Quest[] = [
         search(
           'heart',
           site('grot', 0, -2.45),
-          'Awaken the crystal heart',
+          'Walk through the opening and touch the crystal',
           'The chamber fills with moonlight.',
           [-1, 1].map((sign) => ({
             object: sign < 0 ? 'left-heart' : 'right-heart',
             point: site('grot', sign * 1.65, -2.75),
-            text: 'Awaken the crystal heart',
+            text: 'Walk through the opening and touch the crystal',
           })),
         ),
       ],
@@ -359,7 +361,7 @@ export const quests: Quest[] = [
           id: 'hide',
           form: 'rabbit',
           ability: 'crouch',
-          text: 'As Rabbit, crouch with C on the west trail',
+          text: 'Rabbit (2) · Hold C on the west trail',
           point: [-24, 9],
           radius: 6,
         },
@@ -383,7 +385,7 @@ export const quests: Quest[] = [
           id: 'track',
           form: 'wolf',
           ability: 'sniff',
-          text: 'As Wolf, stand still and press E at camp',
+          text: 'Wolf (3) · Stand still and press E at camp',
           point: [0, 14],
           radius: 6,
         },
@@ -395,7 +397,7 @@ export const quests: Quest[] = [
           id: 'call',
           form: 'wolf',
           ability: 'howl',
-          text: 'Stop at the ruins and howl with R',
+          text: 'As Wolf, stop at the ruins and howl with R',
           point: site('ruins'),
           radius: 8,
         },
@@ -411,9 +413,9 @@ export const quests: Quest[] = [
     intro:
       'Retrace the sun court courier route. Follow the southwest fork past the meadow, then return with news of the southern pass.',
     stages: [
-      [pass('fork', site('waystones'), 'Find the southern fork', 14)],
-      [pass('bend', [-66, 258], 'Follow the southwest bend', 16)],
-      [pass('court', site('court'), 'Pass between the pillars', 5)],
+      [pass('fork', site('waystones'), 'Reach the fork at Waystone Meadow', 14)],
+      [pass('bend', [-66, 258], 'Follow the trail southwest of Waystone Meadow', 16)],
+      [pass('court', site('court'), 'Walk between the Court of the Sun pillars', 5)],
       [pass('home', [0, 14], 'Return to the clearing', 7)],
     ],
   },

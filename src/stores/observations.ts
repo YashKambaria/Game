@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { Agent } from '../game/creatures/wildlifeAI'
 import { species } from '../game/creatures/registry'
 import { pose } from '../game/world/navigation/pose'
-import { previewing } from './quests'
+import { dispatch, previewing } from './quests'
 import { useTrial } from './trials'
 import { award, journal } from './game'
 
@@ -25,5 +25,6 @@ export function observeAnimal() {
     notes.push(state)
     award([{ kind: 'wildlife', id }], species[id].name + ' observed')
   }
+  dispatch({ kind: 'observe', species: id })
   feedback(species[id].name + ' · ' + state + ' · Saved in J')
 }

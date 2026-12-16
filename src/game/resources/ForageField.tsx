@@ -8,7 +8,7 @@ import { chunkAt } from '../world/plan/coordinates'
 import { foods, camps, sources, type Source } from './forage'
 
 type Model = Source['kind'] | 'camp' | 'bundle' | 'fur' | 'feathers'
-function model(kind: Model) {
+export function model(kind: Model) {
   const s = new Shapes()
   const leaf = '#509433',
     lime = '#a9d54a',

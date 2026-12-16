@@ -1,3 +1,5 @@
+import { useObservation } from '../../stores/observations'
+import { guidance, instruction } from '../../game/quests/guidance'
 import { useSite } from '../../game/world/basin/settlement'
 import { FieldNotes } from './FieldNotes'
 import { species } from '../../game/creatures/registry'
@@ -11,6 +13,31 @@ import { useGame } from '../../stores/game'
 import { context, dispatch, previewing, tracked, useQuests } from '../../stores/quests'
 import './quests.css'
 
+function Guide({ goal }: { goal: ReturnType<typeof guidance> }) {
+  const [step, setStep] = useState(0)
+  return (
+    <div className="next-action">
+      <strong>
+        {goal.destination} {goal.items && ' · ' + goal.items}
+      </strong>
+      <div>{instruction(goal.objective)}</div>
+      <button type="button" onClick={() => setStep((step + 1) % 3)}>
+        {['Show hint', 'More help', 'Hide hints'][step]}
+      </button>
+      {step > 0 && <div>{goal.hint}</div>}
+      {step > 1 && (
+        <div>
+          Press M and click Quest objective to center the gold star.{' '}
+          {goal.objective.kind === 'observe'
+            ? 'Face a visible animal within 15 m. Try the rabbits near camp.'
+            : goal.objective.kind === 'interact'
+              ? 'Use Human (1). Get close enough for the E prompt.'
+              : 'Follow the gold compass distance to the marked area.'}
+        </div>
+      )}
+    </div>
+  )
+}
 function ValleyInk() {
   return (
     <svg className="valley-ink" viewBox="0 0 500 100" aria-hidden="true">
@@ -60,7 +87,7 @@ function Book() {
   const state = status(q, log, player)
   const close = () => useGame.getState().set({ journalOpen: false, paused: false })
   const done = log.active[q.id] ?? []
-  const pending = current(q, done)
+  const pending = state === 'Completed' ? [] : current(q, done)
   const inscription = q.stages
     .flat()
     .reverse()
@@ -161,30 +188,50 @@ function Book() {
               {q.kind}　 /　 {state}
             </small>
             <h2>{q.title}</h2>
-            <ValleyInk />
+            {state === 'Active' ? (
+              <Guide key={id + pending[0]?.id} goal={guidance(q, log)} />
+            ) : (
+              <ValleyInk />
+            )}
             <p>{complete && inscription?.kind === 'interact' ? inscription.dialogue : q.intro}</p>
             <small>Objectives</small>
             <ol>
-              {q.stages.flat().map((o) => {
-                const checked = complete || done.includes(o.id)
-                return (
-                  <li
-                    key={o.id}
-                    className={checked ? 'checked' : pending.includes(o) ? 'pending' : ''}
-                  >
-                    <b>{checked ? '✓' : pending.includes(o) ? '◆' : '◇'}</b>
-                    {o.text}
-                    {checked && o.kind === 'interact' && !complete && <small> {o.dialogue}</small>}
-                    {o.kind === 'interact' && log.misses?.[o.id] && (
-                      <small>
-                        {' '}
-                        {o.hints?.[Math.min(log.misses[o.id] - 1, o.hints.length - 1)]}
-                      </small>
-                    )}
-                    {o.kind === 'interact' && !checked ? ' (E)' : ''}
-                  </li>
-                )
-              })}
+              {q.stages
+                .flatMap((stage) => {
+                  const first = stage[0]
+                  if (!first.id.startsWith('apple-') && !first.id.startsWith('board-')) return stage
+                  const count = complete
+                    ? stage.length
+                    : stage.filter((o) => done.includes(o.id)).length
+                  const label = first.id.startsWith('apple-')
+                    ? 'Pick apples east of the well'
+                    : 'Collect planks at the workshop'
+                  return [
+                    {
+                      ...(stage.find((o) => !done.includes(o.id)) ?? first),
+                      text: label + ' · ' + count + '/' + stage.length,
+                    },
+                  ]
+                })
+                .map((o) => {
+                  const live = pending.some((item) => item.id === o.id)
+                  const checked = complete || done.includes(o.id)
+                  return (
+                    <li key={o.id} className={checked ? 'checked' : live ? 'pending' : ''}>
+                      <b>{checked ? '✓' : live ? '◆' : '◇'}</b>
+                      {checked ? o.text : instruction(o)}
+                      {checked && o.kind === 'interact' && !complete && (
+                        <small> {o.dialogue}</small>
+                      )}
+                      {o.kind === 'interact' && log.misses?.[o.id] && (
+                        <small>
+                          {' '}
+                          {o.hints?.[Math.min(log.misses[o.id] - 1, o.hints.length - 1)]}
+                        </small>
+                      )}
+                    </li>
+                  )
+                })}
             </ol>
             <div className="requirements">Requires {requirements.join(' · ')}</div>
             <footer>
@@ -223,12 +270,16 @@ export function QuestJournal() {
   const { journalOpen, paused, choosing, set, reduced } = useGame()
   const { log, notice, prompt } = useQuests()
   const site = useSite()
+  const form = useGame((s) => s.form)
   useEffect(() => {
     if (!notice) return
     const timer = window.setTimeout(() => useQuests.setState({ notice: undefined }), 7100)
     return () => clearTimeout(timer)
   }, [notice])
   const target = tracked(log)
+  const animal = useObservation((s) =>
+    target?.objective.kind === 'observe' ? s.candidate?.n.kind : undefined,
+  )
   const trial = useTrial()
   useEffect(() => {
     if (trial.phase !== 'won') return
@@ -246,7 +297,20 @@ export function QuestJournal() {
       >
         <kbd>J</kbd>
         {target?.quest.title ?? 'Quest journal'}
-        {target && <span>{target.objective.text}</span>}
+        {target && (
+          <>
+            <span>
+              {animal ? 'In view · ' + species[animal].name : target.destination}{' '}
+              {target.items && ' · ' + target.items}
+            </span>
+            <span>
+              {target.objective.kind === 'interact' && form !== 'human'
+                ? '1 · Change to Human, then '
+                : ''}
+              {instruction(target.objective)}
+            </span>
+          </>
+        )}
       </button>
       {!prompt && !paused && !choosing && (site.message || site.prompt) && (
         <div className="read-rune">
@@ -257,7 +321,7 @@ export function QuestJournal() {
           )}
         </div>
       )}
-      {prompt && !paused && !choosing && (
+      {form === 'human' && prompt && !paused && !choosing && (
         <div className="read-rune">
           <kbd>E</kbd> {prompt.text}
         </div>

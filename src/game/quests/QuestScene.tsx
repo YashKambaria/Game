@@ -1,3 +1,4 @@
+import { VillageProps } from './VillageProps'
 import { useRef } from 'react'
 import { Billboard, Line, Sparkles } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
@@ -107,6 +108,7 @@ export function QuestScene() {
   const fork = lit('moon', 'fork')
   return (
     <>
+      <VillageProps />
       {(active.ring || complete('ring')) &&
         glyphs.map(({ point: [x, z] }, i) => (
           <group key={i} position={[x, ground(x, z) + 0.88, z]}>

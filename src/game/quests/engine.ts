@@ -1,3 +1,4 @@
+import type { Routine } from '../world/basin/districts.ts'
 import type { Species } from '../creatures/registry.ts'
 import type { Point } from '../world/plan/coordinates.ts'
 
@@ -5,6 +6,7 @@ export type Zone = { point: Point; radius: number }
 export type Option = { object: string; point: Point; text: string; mistake?: string }
 export type Objective = { id: string; text: string } & (
   | ({ kind: 'reach' | 'checkpoint' } & Zone)
+  | ({ kind: 'observe' } & Zone)
   | ({ kind: 'vault'; deck: number } & Zone)
   | ({ kind: 'discover'; landmark: string } & Zone)
   | ({
@@ -14,13 +16,14 @@ export type Objective = { id: string; text: string } & (
       options?: Option[]
       hints?: string[]
       site?: boolean
+      npc?: Routine['role']
     } & Zone)
   | ({ kind: 'ability'; ability: string; form: Species } & Partial<Zone>)
 )
 export interface Quest {
   id: string
   title: string
-  kind: 'Main' | 'Side' | 'Exploration' | 'Trial'
+  kind: 'Village' | 'Adventure' | 'Side' | 'Exploration' | 'Trial'
   intro: string
   level: number
   requires?: string[]
@@ -39,6 +42,7 @@ export type Log = {
 export type Context = { level: number; form: Species; has: (key: string) => boolean }
 export type Event =
   | { kind: 'danger' }
+  | { kind: 'observe'; species: Exclude<Species, 'human'> }
   | { kind: 'vault'; point: Point; height: number }
   | { kind: 'accept'; id: string }
   | { kind: 'track'; id: string }
@@ -74,6 +78,8 @@ export function optionAt(o: Extract<Objective, { kind: 'interact' }>, point: Poi
 }
 function matches(o: Objective, event: Event, c: Context) {
   switch (o.kind) {
+    case 'observe':
+      return event.kind === 'observe'
     case 'ability':
       return (
         event.kind === 'ability' &&
@@ -187,6 +193,9 @@ export function advance(quests: Quest[], log: Log, event: Event, c: Context) {
       for (const o of hits) {
         done.push(o.id)
         messages.push('✓ ' + o.text)
+        if (o.kind === 'observe' && event.kind === 'observe')
+          dialogue =
+            'Recorded ' + event.species + '. Report to the researcher inside Rainwood Survey lab.'
         if (o.kind === 'interact') dialogue = o.dialogue
       }
       first = false
