@@ -1,3 +1,4 @@
+import { vaults } from './vaults.ts'
 import { districts, hamlet, ruins, station } from './districts.ts'
 import { climateAt } from '../plan/frontiers.ts'
 import { randomStream } from '../../../utils/math.ts'
@@ -194,6 +195,32 @@ export function populate(
     }
   }
   // Cull after sampling so reserved ground doesn't re-roll the rest of the cell.
+  for (const v of vaults) {
+    if (v.x < west || v.x >= west + size || v.z < north || v.z >= north + size) continue
+    for (const list of [
+      pines,
+      oaks,
+      rocks,
+      logs,
+      cliffs,
+      herbs,
+      grass,
+      blooms,
+      reeds,
+      dunes,
+      lilies,
+    ]) {
+      const solid = [pines, oaks, rocks, logs, cliffs].includes(list)
+      for (let i = list.length - 5; i >= 0; i -= 5) {
+        const margin = solid ? Math.max(3, list[i + 3] * 1.6) : 0
+        if (
+          Math.abs(west + list[i] - v.x) < 9 + margin &&
+          Math.abs(north + list[i + 2] - v.z) < 14 + margin
+        )
+          list.splice(i, 5)
+      }
+    }
+  }
   for (const d of districts) {
     if (d.x < west || d.x >= west + size || d.z < north || d.z >= north + size) continue
     for (const list of [

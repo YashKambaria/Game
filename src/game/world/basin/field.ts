@@ -1,3 +1,4 @@
+import { gradeVaults, briar, camp } from './vaults.ts'
 import { foundation, districts, hamlet, ruins } from './districts.ts'
 import { climateAt, outside } from '../plan/frontiers.ts'
 import { smooth, clamp } from '../../../utils/math.ts'
@@ -112,7 +113,7 @@ export function elevation(x: number, z: number) {
   // Scenery beyond the boundary closes the horizon from above.
   const rim =
     smooth(13, 293, outside(x, z)) * (1 - smooth(1450, 1630, z) * smooth(480, 190, abs(x + 200)))
-  return foundation(x, z, y) + rim * (60 + 106 * ridged + 36 * crags)
+  return gradeVaults(x, z, foundation(x, z, y)) + rim * (60 + 106 * ridged + 36 * crags)
 }
 type GradedSite = Exclude<(typeof sites)[number], { kind: 'bridge' | 'arch' }>
 const pads: Record<GradedSite['id'], number> = {
@@ -213,6 +214,10 @@ export function paint(x: number, z: number, y: number, ny: number, far = false) 
           : Math.min(Math.abs(u), Math.max(Math.abs(v + 1), Math.abs(u) - 5))
     tint(0.386, 0.256, 0.133, smooth(5, 1, worn + sun) * smooth(20, 12, Math.abs(v)) * 0.92)
   }
+  if (abs(x - briar.x) < 7)
+    tint(0.25, 0.12, 0.05, smooth(6, 2, abs(x - briar.x)) * smooth(15, 10, abs(z - briar.z)))
+  if (abs(x - camp.x) < 9)
+    tint(0.39, 0.24, 0.1, smooth(9, 2, abs(x - camp.x)) * smooth(14, 9, abs(z - camp.z)) * 0.86)
   if (far && y < level) tint(0.033, 0.367, 0.426, 1)
   return [r, g, b]
 }

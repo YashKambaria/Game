@@ -1,3 +1,4 @@
+import { underground } from './basin/vaults'
 import { QuestScene } from '../quests/QuestScene'
 import { testing } from '../core/mode.ts'
 import { Forage } from '../resources/ForageField'
@@ -57,6 +58,7 @@ function valleyArea() {
     },
     restrict({ x, y, z }, id) {
       // A larger form could fit in the chamber but cannot get back through its only exit.
+      if (id !== 'rabbit' && underground(x, y, z)) return 'burrow'
       if (y < 4.1 && z < 0.47 && inDen(x, z) && id !== 'rabbit') return 'burrow'
     },
   }

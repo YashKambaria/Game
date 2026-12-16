@@ -1,3 +1,5 @@
+import { vaultScene } from '../basin/vaultScene'
+import { vaults } from '../basin/vaults'
 import { districts } from '../basin/districts'
 import { districtScene } from '../basin/civil'
 import { settlement } from '../basin/buildings'
@@ -187,7 +189,11 @@ export class ChunkResource implements Resource {
       const d = districts.find(
         (d) => Math.floor(d.x / size) === cell[0] && Math.floor(d.z / size) === cell[1],
       )
+      const vault = vaults.find(
+        (v) => Math.floor(v.x / size) === cell[0] && Math.floor(v.z / size) === cell[1],
+      )
       if (d) this.site = districtScene(parent, pool.library, physics, d)
+      else if (vault) this.site = vaultScene(parent, pool.library, physics, vault)
     }
     this.physics = physics
     this.frame = frame

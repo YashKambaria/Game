@@ -1,3 +1,4 @@
+import { visitVault } from '../../stores/vaults'
 import { testing } from '../core/mode.ts'
 import { prepareResume } from './resume'
 import { arena, recoil, striking } from '../combat/session'
@@ -330,6 +331,12 @@ export function Player({ surface }: { surface: PlaySurface }) {
         input,
         shifts.phase === 'stable',
         facing.current.rotation.y,
+      )
+    if (surface.visit && shifts.phase === 'stable' && useTrial.getState().phase !== 'running')
+      visitVault(
+        body.current.translation(),
+        motor.current.motion,
+        input.pressed.has('KeyG') && !useGame.getState().choosing && !combat.player.move,
       )
     const action = input.pressed.has('KeyK')
       ? 'rest'

@@ -1,3 +1,5 @@
+import { useVault } from '../../stores/vaults'
+import { vaults } from '../../game/world/basin/vaults'
 import { useObservation } from '../../stores/observations'
 import { useSite } from '../../game/world/basin/settlement'
 import { useTrial, trialGoal } from '../../stores/trials'
@@ -42,6 +44,7 @@ function WorldMap({ chart, pin, goal, setPin, revision }: Props & { revision: nu
   const bar = useRef<HTMLSpanElement>(null!)
   const seen = useDiscovery((s) => s.seen)
   const [notice, setNotice] = useState('')
+  const stages = useVault((s) => s.stages)
   const [view, setView] = useState<View>()
   const drag = useRef<{ x: number; y: number; view: View; pan: boolean } | null>(null)
   const full = () => overview(ref.current.clientWidth, ref.current.clientHeight)
@@ -170,6 +173,27 @@ function WorldMap({ chart, pin, goal, setPin, revision }: Props & { revision: nu
               </option>
             ))}
         </select>
+        <select
+          aria-label="Pin optional challenge"
+          value=""
+          onChange={(e) => {
+            const v = vaults.find((v) => v.id === e.target.value)
+            if (v) {
+              setPin([v.x, v.z + v.entry])
+              update({ x: v.x, z: v.z, scale: 4 })
+            }
+          }}
+        >
+          <option value="" disabled>
+            Pin optional challenge
+          </option>
+          {vaults.map((v) => (
+            <option key={v.id} value={v.id}>
+              {stages[v.id] === 'complete' ? '✓ ' : ''}
+              {v.name} · {v.form} · {v.xp} XP
+            </option>
+          ))}
+        </select>
         <div className="map-key">
           <span>▲</span>You <span>◆</span>Discovered site <span>┄</span>Region border
           <i />
@@ -226,6 +250,7 @@ export function Navigation() {
   useSite((s) => s.prompt)
   const objective = tracked(useQuests((s) => s.log))?.objective
   const animal = useObservation((s) => (objective?.kind === 'observe' ? s.candidate?.a : undefined))
+  const { active, text, stages } = useVault()
   const trial = useTrial(trialGoal)
   const goal: Point | null = trial ?? (animal ? [animal.x, animal.z] : (objective?.point ?? null))
   const questNeedle = useRef<HTMLDivElement>(null)
@@ -286,6 +311,14 @@ export function Navigation() {
   }, [chart, pin, goal, mapOpen, mini, revision, seen, animal, trial])
   return (
     <div id="navigation">
+      {active && !mapOpen && (
+        <div className="vault-hint">
+          <b>
+            {active.name} · Optional {stages[active.id] === 'complete' ? '✓' : ''}
+          </b>
+          <div>{text}</div>
+        </div>
+      )}
       {goal && <div className="way-bearing goal-bearing" ref={questNeedle} />}
       {pin && <div className="way-bearing" ref={needle} />}
       <button

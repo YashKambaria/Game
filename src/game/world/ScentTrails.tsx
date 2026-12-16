@@ -1,7 +1,9 @@
+import { scentPath, camp } from './basin/vaults'
+import { useVault } from '../../stores/vaults'
 import { useTrial } from '../../stores/trials'
 import { trackingPath } from '../trials/course'
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import * as T from 'three'
 import { useGame } from '../../stores/game'
 import { presets } from '../../config/game'
@@ -104,11 +106,20 @@ export function ScentTrails({
 }) {
   const ref = useRef<T.Points<T.BufferGeometry, T.ShaderMaterial>>(null!)
   const tracking = useTrial((s) => s.phase === 'running' && s.course?.form === 'wolf')
+  const caravan = useVault(
+    (s) => s.active === camp && (s.stages[camp.id] === 'scent' || s.stages[camp.id] === 'tracked'),
+  )
   const paths = useMemo(
-    () => (tracking ? [{ color: '#ffc44c', path: trackingPath }] : scents),
-    [tracking],
+    () =>
+      caravan
+        ? [{ color: '#e3a1ff', path: scentPath }]
+        : tracking
+          ? [{ color: '#ffc44c', path: trackingPath }]
+          : scents,
+    [tracking, caravan],
   )
   const g = useMemo(() => makeTrails(ground, paths), [ground, paths])
+  useEffect(() => () => g.dispose(), [g])
   const uniforms = useMemo(() => ({ clock: { value: 0 }, fade: { value: 0 } }), [])
   useFrame((_, dt) => {
     const m = motor.current?.motion,

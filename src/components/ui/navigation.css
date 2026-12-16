@@ -270,3 +270,20 @@
 .mini-map:has(~ .world-map) {
   visibility: hidden;
 }
+
+.vault-hint {
+  position: absolute;
+  bottom: 17%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 34vw;
+  background: #112b2eef;
+  border: 1px solid #c69f63;
+  border-radius: 10px;
+  padding: 10px 17px;
+  text-align: center;
+  color: white;
+  font: 14px/1.5 system-ui;
+  pointer-events: none;
+}
+.vault-hint b { color: #ffdc95; }
