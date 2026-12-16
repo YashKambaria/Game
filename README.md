@@ -255,6 +255,8 @@ See [AGENTS.md](AGENTS.md) for development conventions and verification guidance
 
 ## Screenshot gallery
 
+[Phase 11C.0B · Five regions from the ground and sky, Blender kit and moving benchmarks](docs/biomes/README.md)
+
 [Greenward · Blender asset renders, matched gameplay views and moving benchmarks](docs/greenward/README.md)
 
 [Phase 11C.0A · Compare the clearing, Ancient Forest and Eagle views](docs/valley-art/README.md)

@@ -1,3 +1,5 @@
+import { useGLTF } from '@react-three/drei'
+import type { Library } from '../basin/ecology'
 import { testing } from '../../core/mode.ts'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -38,13 +40,22 @@ function perimeter({ limit, size, basin }: Area['config']) {
 }
 
 export function Field({ area }: { area: Area }) {
+  return area.config.basin ? <BasinField area={area} /> : <Tiles area={area} />
+}
+function BasinField({ area }: { area: Area }) {
+  const woods = useGLTF('/environment/woods.glb', false, false)
+  const biomes = useGLTF('/environment/biomes.glb', false, false)
+  const library = useMemo(() => ({ ...woods.nodes, ...biomes.nodes }), [woods, biomes])
+  return <Tiles area={area} library={library} />
+}
+function Tiles({ area, library }: { area: Area; library?: Library }) {
   const { world, rapier } = useRapier()
   const walls = useMemo(() => perimeter(area.config), [area])
   const root = useRef<Group>(null!)
   const active = useRef<Stream | null>(null)
   const last = useRef(0)
   useEffect(() => {
-    const stream = startStream(area, root.current, { world, rapier })
+    const stream = startStream(area, root.current, { world, rapier }, library)
     active.current = stream
     if (!testing)
       return () => {
@@ -64,13 +75,13 @@ export function Field({ area }: { area: Area }) {
       active.current = null
       stream.dispose()
     }
-  }, [area, world, rapier])
+  }, [area, world, rapier, library])
   useAfterPhysicsStep(() => active.current?.afterStep())
-  useFrame(({ gl, scene }, dt) => {
+  useFrame(({ gl, scene, camera }, dt) => {
     const stream = active.current
     if (!stream) return
     const { paused, quality } = useGame.getState()
-    stream.tick(dt, quality, paused, (scene.fog as FogExp2).density)
+    stream.tick(dt, quality, paused, (scene.fog as FogExp2).density, camera.position)
     if (!testing) return
     const now = performance.now()
     if (now - last.current < 200) return

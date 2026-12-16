@@ -109,7 +109,95 @@ export function populate(
     const list = flower ? blooms : grass
     list.push(u, y, v, 0.68 + blade() * 1.05, blade() * 6.28)
   }
+  // Independent stream keeps existing nests, tree hulls and routes stable.
+  const drifts = rng('drifts')
+  const original = grass.length
+  for (let k = 0; k < original; k += 5) {
+    const x = west + grass[k],
+      z = north + grass[k + 2]
+    const cover = Math.sin(x * 0.18 + z * 0.24) + Math.sin(z * 0.47 - x * 0.13) + Math.cos(x * 0.44)
+    grass[k + 3] *= 1.16 + 0.21 * cover
+    if (cover < 0.15 || road(x, z) < 3.3) continue
+    for (let i = 0; i < 4; i++) {
+      const u = grass[k] + drifts() * 1.64 - 0.82,
+        v = grass[k + 2] + drifts() * 1.64 - 0.82
+      if (u < 0 || v < 0 || u >= size || v >= size || inPatch(west + u, north + v)) continue
+      const y = sample(u / step, v / step)
+      if (y > waterLevel(west + u, north + v))
+        grass.push(u, y, v, 0.81 + drifts() * 1.32, drifts() * 6.28)
+    }
+  }
+  const extra = rng('riparian'),
+    supplies = rng('forage-v1')
+  const lilies: number[] = [],
+    logs: number[] = [],
+    cliffs: number[] = [],
+    herbs: number[] = [],
+    dunes: number[] = []
+  const reservations = Array.from({ length: 22 }, () => {
+    const x = (0.02 + 0.96 * supplies()) * size,
+      z = (0.02 + 0.96 * supplies()) * size
+    supplies()
+    return [x, z]
+  })
+  const clear = (u: number, v: number, r: number) => {
+    if (
+      Math.min(u, v, size - u, size - v) < r ||
+      reservations.some(([x, z]) => (x - u) ** 2 + (z - v) ** 2 < (r + 2) ** 2)
+    )
+      return false
+    if (
+      road(u + west, v + north) < r + 4 ||
+      sites.some((p) => Math.hypot(p.x - u - west, p.z - v - north) < r + 24)
+    )
+      return false
+    for (const list of [pines, oaks, rocks, cliffs, logs])
+      for (let k = 0; k < list.length; k += 5)
+        if ((list[k] - u) ** 2 + (list[k + 2] - v) ** 2 < (r + list[k + 3]) ** 2) return false
+    return true
+  }
+  for (let i = 0; i < 1450; i++) {
+    const u = extra() * (size - 0.01),
+      v = extra() * (size - 0.01),
+      x = west + u,
+      z = north + v
+    if (inPatch(x, z)) continue
+    const y = sample(u / step, v / step),
+      level = waterLevel(x, z),
+      bank = y - level
+    const patch = Math.sin(0.17 * x + 0.23 * z) + Math.cos(z * 0.35 - x * 0.08)
+    if (x > 970 && bank < -0.08 && bank > -2.7 && patch > -0.35) {
+      lilies.push(u, level + 0.038, v, 0.72 + extra(), extra() * 6.28)
+    } else if (z > 1240 && bank > 1.1 && bank < 7 && patch > 0.32 && road(x, z) > 2.7) {
+      dunes.push(u, y, v, 0.83 + extra(), extra() * 6.28)
+    } else if (bank > 0.68 && patch > 0.55 && y < 89 && road(x, z) > 2.5) {
+      herbs.push(u, y, v, 0.48 + extra() * 0.8, extra() * 6.28)
+    }
+    if (i >= 115) continue
+    if (x < -1180 && logs.length < 30 && bank > 0.64 && clear(u, v, 2.4)) {
+      const a = extra() * 6.28
+      const diff = (t: number) =>
+        sample((u + t * Math.cos(a)) / step, (v - t * Math.sin(a)) / step) - y
+      if (Math.max(Math.abs(diff(1.8)), Math.abs(diff(-1.8))) < 0.15) logs.push(u, y, v, 1, a)
+    }
+    // Break the beach into headlands with sandy gaps. Keep the tidal path clear.
+    if (
+      z > 1450 &&
+      bank > -3 &&
+      bank < 6 &&
+      Math.sin(x * 0.057 + z * 0.011) > 0.36 &&
+      cliffs.length < 55
+    ) {
+      const r = 2.1 + extra() * 3.4
+      if (clear(u, v, r * 1.2)) cliffs.push(u, y - 0.3, v, r, extra() * 6.28)
+    }
+  }
   const data = {
+    lilies: new Float32Array(lilies),
+    logs: new Float32Array(logs),
+    cliffs: new Float32Array(cliffs),
+    herbs: new Float32Array(herbs),
+    dunes: new Float32Array(dunes),
     trees: new Float32Array(pines),
     oaks: new Float32Array(oaks),
     rocks: new Float32Array(rocks),

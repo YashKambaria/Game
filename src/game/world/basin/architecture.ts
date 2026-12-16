@@ -18,16 +18,8 @@ export function architecture(cell: Cell, size: number, seed: number, rocks: Floa
     rand = randomStream(seedFor(seed, 'basalt', cell))
   const west = cell[0] * size,
     north = cell[1] * size
-  for (let i = 0; i < rocks.length; i += 5) {
-    const [u, y, v, r, a] = rocks.subarray(i, i + 5)
-    s.clump([u, y, v], [r, 1.44 * r, 0.84 * r], rand() < 0.5 ? '#777880' : '#908e80', 0, [
-      0.25,
-      a,
-      0.16,
-    ])
-    if (r > 2)
-      s.clump([u + 0.7 * r, y, v - 0.3 * r], [0.84 * r, 0.85 * r, 0.77 * r], cap, 0, [0.23, a, 0.2])
-  }
+  // Reserve the historical rock palette draws before placing landmarks.
+  for (let i = 0; i < rocks.length; i += 5) rand()
   for (const site of sites) {
     const { x, z, kind } = site
     if (Math.floor(x / size) !== cell[0] || Math.floor(z / size) !== cell[1]) continue

@@ -84,6 +84,11 @@ export interface Tile {
   grass: Float32Array
   oaks?: Float32Array
   rocks?: Float32Array
+  lilies?: Float32Array
+  logs?: Float32Array
+  cliffs?: Float32Array
+  herbs?: Float32Array
+  dunes?: Float32Array
   reeds?: Float32Array
   blooms?: Float32Array
   water?: Float32Array

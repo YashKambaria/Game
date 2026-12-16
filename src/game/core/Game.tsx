@@ -27,7 +27,7 @@ function Sun({ expanded }: { expanded: boolean }) {
     const distance = Math.hypot(camera.position.x, camera.position.z, camera.position.y)
     const local = 1 - T.MathUtils.smoothstep(distance, 28, 112)
     const valley = expanded
-      ? (1 - T.MathUtils.smoothstep(distance, 46, 90)) * c.day * (1 - c.cloud * 0.7)
+      ? (1 - 0.48 * T.MathUtils.smoothstep(distance, 46, 90)) * c.day * (1 - c.cloud * 0.7)
       : 0
     fog.color.lerp(valleyHaze, valley * 0.65)
     const altitude = T.MathUtils.smoothstep(camera.position.y, 12, 140)

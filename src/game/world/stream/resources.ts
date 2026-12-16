@@ -1,6 +1,8 @@
+import { ecology, type Library } from '../basin/ecology'
 import { architecture } from '../basin/architecture'
 import { current } from '../basin/current'
-import { crown, reed } from '../basin/cover'
+import { basinSurface } from '../basin/surface'
+import { meadow, wildflowers } from '../meadow'
 import * as T from 'three'
 import type { RapierCollider } from '@react-three/rapier'
 import type { Physics } from '../../player/form'
@@ -64,16 +66,19 @@ function forest(items: Float32Array, oak = false) {
   return [new Float32Array(vertices), new Uint32Array(faces)] as const
 }
 
-export function createPool(terrainHandles: Set<number>, config: Policy) {
-  const soil = new T.MeshLambertMaterial({ vertexColors: true })
+export function createPool(
+  terrainHandles: Set<number>,
+  config: Policy,
+  root: T.Group,
+  library?: Library,
+) {
+  const soil = library ? basinSurface() : new T.MeshLambertMaterial({ vertexColors: true })
   const foliage = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-  const oak = crown(false),
-    farOak = crown(true),
-    rush = reed(),
-    bloom = flowers('#fff1a3'),
+  const bloom = library ? wildflowers('#fff6dc') : flowers('#fff1a3'),
     water = current()
   const solid = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   const wind = { value: 0 }
+  const environment = library ? ecology(root, library, wind) : undefined
   foliage.onBeforeCompile = (shader) => {
     shader.uniforms.wind = wind
     shader.vertexShader =
@@ -82,13 +87,16 @@ export function createPool(terrainHandles: Set<number>, config: Policy) {
         '#include <begin_vertex>',
         `
       #include <begin_vertex>
-      transformed.x+=min(1.,max(0.,position.y))*.064*sin(wind*1.5+instanceMatrix[3].x*.78+position.z);
+      vec2 p=instanceMatrix[3].xz+modelMatrix[3].xz;
+      float drift=sin(dot(p,vec2(.43,.31)))+.7*cos(dot(p,vec2(.27,-.51)));
+      vColor.rgb*=1.+vec3(.19,.08,-.08)*drift;
+      transformed.x+=min(1.,max(0.,position.y))*.064*sin(wind*1.5+p.x*.78+p.y*.42+position.z);
     `,
       )
   }
   const pines = tree(0),
     distant = tree(0, true),
-    grass = tuft()
+    grass = library ? meadow() : tuft()
   const lines = new T.LineBasicMaterial({
     color: '#ffdb79',
     transparent: true,
@@ -108,11 +116,9 @@ export function createPool(terrainHandles: Set<number>, config: Policy) {
   const perimeter: number[] = []
   for (let i = 4; i < edge.length; i++) perimeter.push(edge[i - 4], edge[i])
   return {
+    environment,
     terrainHandles,
     config,
-    oak,
-    farOak,
-    rush,
     bloom,
     water,
     solid,
@@ -125,26 +131,15 @@ export function createPool(terrainHandles: Set<number>, config: Policy) {
     lines,
     perimeter,
     dispose() {
-      for (const item of [
-        soil,
-        foliage,
-        pines,
-        distant,
-        grass,
-        lines,
-        water,
-        solid,
-        oak,
-        farOak,
-        rush,
-        bloom,
-      ])
+      environment?.dispose()
+      for (const item of [soil, foliage, pines, distant, grass, lines, water, solid, bloom])
         item.dispose()
     },
   }
 }
 type Pool = ReturnType<typeof createPool>
 export interface Frame {
+  camera: T.Vector3
   grid: boolean
   installs: number
   density: number
@@ -154,9 +149,8 @@ export interface Frame {
 export class ChunkResource implements Resource {
   private terrain: T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>
   private group = new T.Group()
-  private trees: T.InstancedMesh
-  private oak?: T.InstancedMesh
-  private rush?: T.InstancedMesh
+  private ecology?: ReturnType<ReturnType<typeof ecology>['register']>
+  private trees?: T.InstancedMesh
   private flowers?: T.InstancedMesh
   private structure?: T.Mesh<T.BufferGeometry>
   private water?: T.Mesh<T.BufferGeometry>
@@ -195,18 +189,13 @@ export class ChunkResource implements Resource {
     g.setDrawRange(0, fine.length)
     this.terrain = new T.Mesh(g, pool.soil)
     this.terrain.receiveShadow = true
-    this.trees = instances(pool.pines, pool.foliage, tile.trees)
-    // Compute before density LOD truncates the instance count.
-    this.trees.computeBoundingSphere()
-    this.group.add(this.terrain, this.trees)
-    if (tile.oaks?.length) {
-      this.oak = instances(pool.oak, pool.foliage, tile.oaks)
-      this.oak.computeBoundingSphere()
-      this.group.add(this.oak)
-    }
-    if (tile.reeds?.length) {
-      this.rush = instances(pool.rush, pool.foliage, tile.reeds)
-      this.group.add(this.rush)
+    this.group.add(this.terrain)
+    if (pool.environment)
+      this.ecology = pool.environment.register(tile, cell[0] * size, cell[1] * size)
+    else {
+      this.trees = instances(pool.pines, pool.foliage, tile.trees)
+      this.trees.computeBoundingSphere()
+      this.group.add(this.trees)
     }
     if (tile.rocks) {
       const solid = architecture(cell, size, pool.config.seed, tile.rocks)
@@ -270,6 +259,8 @@ export class ChunkResource implements Resource {
         ),
       )
     }
+    const hull = this.ecology?.hull()
+    if (hull?.length) mesh(hull, 0x00010001)
     if (this.structure)
       mesh(this.structure.geometry.attributes.position.array as Float32Array, 0x00010001)
     if (this.tile.fence?.length) mesh(this.tile.fence, 0x00020001)
@@ -288,7 +279,32 @@ export class ChunkResource implements Resource {
       this.colliders.push(world.createCollider(trees))
     }
   }
+  private grassEye = new T.Vector3(Infinity, 0, 0)
+  private coverage = -1
+  // Compact the nearby blades in place. The tile retains its immutable source.
+  private trim(mesh: T.InstancedMesh, items: Float32Array, camera: T.Vector3, density: number) {
+    const x = camera.x - this.group.position.x,
+      z = camera.z - this.group.position.z
+    const limit = Math.floor((items.length / 5) * density) * 5
+    mesh.count = 0
+    for (let k = 0; k < limit; k += 5) {
+      const d = (items[k] - x) ** 2 + (items[k + 2] - z) ** 2 + (items[k + 1] - camera.y) ** 2
+      if (d > 64 ** 2) continue
+      const r = items[k + 3] * (1 - T.MathUtils.smoothstep(d, 42 ** 2, 64 ** 2))
+      matrix
+        .makeRotationY(items[k + 4])
+        .scale(scaling.setScalar(r))
+        .setPosition(items[k], items[k + 1], items[k + 2])
+      mesh.setMatrixAt(mesh.count++, matrix)
+    }
+    mesh.instanceMatrix.clearUpdateRanges()
+    if (mesh.count) {
+      mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16)
+      mesh.instanceMatrix.needsUpdate = true
+    }
+  }
   update({ distance, collision, simulate }: Demand) {
+    const camera = this.frame.camera
     const f = this.frame
     if (!collision && this.physical) this.deactivate()
     if (collision && !this.physical && f.installs > 0) {
@@ -309,28 +325,34 @@ export class ChunkResource implements Resource {
     const fade = T.MathUtils.smoothstep(distance, 100, 300)
     this.density = this.density < 0 ? fade : T.MathUtils.damp(this.density, fade, 6, f.dt)
     if (this.structure) this.structure.castShadow = distance < f.range
-    if (this.oak) {
-      this.oak.castShadow = distance < f.range
-      this.oak.geometry = this.lod === 0 ? this.pool.oak : this.pool.farOak
-      this.oak.count = Math.floor((this.tile.oaks!.length / 5) * (1 - 0.32 * this.density))
+    if (this.trees) {
+      this.trees.geometry = this.lod === 0 ? this.pool.pines : this.pool.distant
+      this.trees.castShadow = distance < f.range
+      this.trees.count = Math.floor((this.tile.trees.length / 5) * (1 - 0.65 * this.density))
     }
-    if (this.rush) this.rush.visible = distance < 145
-    this.trees.geometry = this.lod === 0 ? this.pool.pines : this.pool.distant
-    this.trees.castShadow = distance < f.range
-    this.trees.count = Math.floor((this.tile.trees.length / 5) * (1 - 0.65 * this.density))
     this.simulated = simulate && this.ready
     if (this.simulated) {
       if (!this.grass) {
         this.grass = instances(this.pool.grass, this.pool.foliage, this.tile.grass)
+        this.grass.computeBoundingSphere()
+        this.coverage = -1
         this.group.add(this.grass)
         if (this.tile.blooms?.length) {
           this.flowers = instances(this.pool.bloom, this.pool.foliage, this.tile.blooms)
+          this.flowers.computeBoundingSphere()
           this.group.add(this.flowers)
         }
       }
       this.age += f.dt
       this.grass.position.x = Math.sin(this.age * 1.6) * 0.022
-      this.grass.count = Math.floor((this.tile.grass.length / 5) * f.density)
+      if (this.ecology) {
+        if (this.coverage !== f.density || this.grassEye.distanceToSquared(camera) > 16) {
+          this.grassEye.copy(camera)
+          this.coverage = f.density
+          this.trim(this.grass, this.tile.grass, camera, f.density)
+          if (this.flowers) this.trim(this.flowers, this.tile.blooms!, camera, 1)
+        }
+      } else this.grass.count = Math.floor((this.tile.grass.length / 5) * f.density)
     } else if (this.grass) {
       this.flowers?.removeFromParent()
       this.flowers?.dispose()
@@ -354,11 +376,10 @@ export class ChunkResource implements Resource {
     this.group.removeFromParent()
     this.grass?.dispose()
     this.flowers?.dispose()
-    this.oak?.dispose()
-    this.rush?.dispose()
     this.structure?.geometry.dispose()
     this.water?.geometry.dispose()
-    this.trees.dispose()
+    this.ecology?.release()
+    this.trees?.dispose()
     this.overlay?.geometry.dispose()
     this.terrain.geometry.dispose()
     this.group.clear()

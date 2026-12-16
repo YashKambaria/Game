@@ -20,7 +20,7 @@ import {
   waterLevel,
 } from '../src/game/world/basin/field.ts'
 import { stitch } from '../src/game/world/basin/stitch.ts'
-import { paths, sites, silverflow, brook, outlet } from '../src/game/world/basin/routes.ts'
+import { paths, road, sites, silverflow, brook, outlet } from '../src/game/world/basin/routes.ts'
 
 const size = targets.chunk
 const policy = {
@@ -414,6 +414,34 @@ test('approach trails stay above water and below the motor climb limit', () => {
         assert(y > waterLevel(a, b) + 0.4)
         assert((Math.abs(y - prior) * steps) / length < 0.9)
         prior = y
+      }
+    }
+  }
+})
+
+test('regional understory and solid outcrops retain their tile, waterline and trail clearance', () => {
+  for (const [i, j, layer] of [
+    [-12, 4, 'logs'],
+    [11, 3, 'lilies'],
+    [-2, 12, 'cliffs'],
+    [-2, 12, 'dunes'],
+    [5, -6, 'rocks'],
+    [0, 1, 'herbs'],
+  ]) {
+    const items = generate([i, j], basinRecipe)[layer]
+    assert(items.length > 0, layer)
+    assert.deepEqual(items, generate([i, j], basinRecipe)[layer])
+    for (let k = 0; k < items.length; k += 5) {
+      const [u, y, v, radius] = items.subarray(k, k + 4)
+      assert(u >= 0 && v >= 0 && u < size && v < size && radius > 0)
+      const x = i * size + u,
+        z = j * size + v
+      if (layer === 'lilies') {
+        assert(Math.abs(y - waterLevel(x, z) - 0.038) < 0.001)
+        assert(basinGround(x, z) < y)
+      } else if (layer === 'logs' || layer === 'cliffs') {
+        assert(road(x, z) > radius + 3)
+        assert(sites.every((site) => Math.hypot(site.x - x, site.z - z) > radius + 20))
       }
     }
   }

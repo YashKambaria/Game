@@ -1,3 +1,4 @@
+import type { Library } from '../basin/ecology'
 import { backdrop } from '../basin/backdrop'
 import type * as T from 'three'
 import type { Physics, PlaySurface } from '../../player/form'
@@ -59,11 +60,18 @@ export function createSurface(config: Policy, ceiling: number) {
 }
 export type Area = ReturnType<typeof createSurface>
 
-export function startStream(area: Area, group: T.Group, physics: Physics) {
+export function startStream(area: Area, group: T.Group, physics: Physics, library?: Library) {
   const { focus, link, config } = area
-  const pool = createPool(area.terrainHandles, config)
+  const pool = createPool(area.terrainHandles, config, group, library)
   const relief = config.basin ? backdrop(group, config, pool.soil, pool.water) : null
-  const frame: Frame = { grid: false, installs: 1, density: 1, range: 49, dt: 0 }
+  const frame: Frame = {
+    camera: group.position,
+    grid: false,
+    installs: 1,
+    density: 1,
+    range: 49,
+    dt: 0,
+  }
   const worker = new Worker(new URL('./terrain.worker.ts', import.meta.url), { type: 'module' })
   const generation = new Samples(),
     roundTrip = new Samples(),
@@ -94,7 +102,7 @@ export function startStream(area: Area, group: T.Group, physics: Physics) {
     pz = Infinity,
     dx = 0,
     dz = 0
-  function tick(dt: number, quality: Quality, paused: boolean, fog: number) {
+  function tick(dt: number, quality: Quality, paused: boolean, fog: number, camera: T.Vector3) {
     const { x, z, vx, vz } = focus
     if (Math.hypot(x - px, z - pz) > 4 || Math.hypot(vx - dx, vz - dz) > 3) {
       scheduler.plan(x, z, vx, vz)
@@ -104,6 +112,7 @@ export function startStream(area: Area, group: T.Group, physics: Physics) {
       dz = vz
     }
     const start = performance.now()
+    frame.camera = camera
     frame.installs = 1
     frame.dt = paused ? 0 : dt
     pool.wind.value += frame.dt
@@ -113,7 +122,8 @@ export function startStream(area: Area, group: T.Group, physics: Physics) {
     const prior = scheduler.generated
     scheduler.pump()
     for (const [key, chunk] of live) chunk.update(scheduler.entries.get(key)!)
-    relief?.update(live, scheduler.generated + scheduler.evicted)
+    pool.environment?.update(camera, frame)
+    relief?.update(live, scheduler.generated + scheduler.evicted, x, z, fog)
     if (prior !== scheduler.generated || !frame.installs) uploads.add(performance.now() - start)
     if (!paused) frames.add(dt * 1000)
   }

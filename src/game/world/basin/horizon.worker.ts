@@ -1,15 +1,16 @@
 import { inletEdge, elevation, paint, waterLevel } from './field'
 import { topology, resolution } from '../stream/generate'
 
-// Static, collision-free relief at 16 m spacing, with full boundary samples
+// Static, collision-free relief at 8 m spacing on mountain ridges and 16 m elsewhere, with full boundary samples
 // wherever a streamed tile could replace a section.
 self.onmessage = ({ data: { size, limit } }: MessageEvent<{ size: number; limit: number }>) => {
   const radius = Math.ceil(limit / size)
   const indices: number[] = [],
     positions: number[] = [],
     colors: number[] = []
-  const ranges: [string, number, number][] = []
-  const pattern = topology(8)
+  const ranges: [string, number, number, number, number][] = []
+  const pattern = topology(8),
+    ridge = topology(4)
   const simple: number[] = []
   const stride = resolution + 1
   for (let z = 0; z < resolution; z += 8)
@@ -25,7 +26,7 @@ self.onmessage = ({ data: { size, limit } }: MessageEvent<{ size: number; limit:
       const start = indices.length
       map.fill(-1)
       const cell = Math.max(Math.abs(i + 0.5), Math.abs(j + 0.5))
-      for (const k of cell <= radius + 1 ? pattern : simple) {
+      for (const k of cell > radius + 1 ? simple : j < -2 && cell <= radius ? ridge : pattern) {
         if (map[k] < 0) {
           const x = i * size + ((k % stride) * size) / resolution,
             z = j * size + (Math.floor(k / stride) * size) / resolution
@@ -51,7 +52,7 @@ self.onmessage = ({ data: { size, limit } }: MessageEvent<{ size: number; limit:
         }
         indices.push(map[k])
       }
-      ranges.push([i + ',' + j, start, indices.length - start])
+      ranges.push([i + ',' + j, start, indices.length - start, (i + 0.5) * size, (j + 0.5) * size])
     }
   const xyz = new Float32Array(positions),
     rgb = new Float32Array(colors),
