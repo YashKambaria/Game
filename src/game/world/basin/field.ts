@@ -1,3 +1,4 @@
+import { foundation, districts, hamlet, ruins } from './districts.ts'
 import { climateAt, outside } from '../plan/frontiers.ts'
 import { smooth, clamp } from '../../../utils/math.ts'
 import { brook, outlet, road, silverflow, sites, wood } from './routes.ts'
@@ -111,7 +112,7 @@ export function elevation(x: number, z: number) {
   // Scenery beyond the boundary closes the horizon from above.
   const rim =
     smooth(13, 293, outside(x, z)) * (1 - smooth(1450, 1630, z) * smooth(480, 190, abs(x + 200)))
-  return y + rim * (60 + 106 * ridged + 36 * crags)
+  return foundation(x, z, y) + rim * (60 + 106 * ridged + 36 * crags)
 }
 type GradedSite = Exclude<(typeof sites)[number], { kind: 'bridge' | 'arch' }>
 const pads: Record<GradedSite['id'], number> = {
@@ -197,6 +198,21 @@ export function paint(x: number, z: number, y: number, ny: number, far = false) 
         road(x, z) + sin(0.26 * x + 0.13 * z) * 0.37 + 0.24 * cos(0.67 * z - 0.46 * x),
       ),
     )
+  for (const d of districts) {
+    const u = x - d.x,
+      v = z - d.z
+    if (Math.abs(u) > 18 || Math.abs(v) > 25) continue
+    const worn =
+      d === hamlet
+        ? Math.min(
+            Math.hypot(u + 2, (v - 2) * 1.54) * 0.42,
+            Math.max(Math.abs(v + 1), Math.abs(u) - 10),
+          )
+        : d === ruins
+          ? Math.max(Math.abs(u) - 1, Math.abs(v) - 8)
+          : Math.min(Math.abs(u), Math.max(Math.abs(v + 1), Math.abs(u) - 5))
+    tint(0.386, 0.256, 0.133, smooth(5, 1, worn + sun) * smooth(20, 12, Math.abs(v)) * 0.92)
+  }
   if (far && y < level) tint(0.033, 0.367, 0.426, 1)
   return [r, g, b]
 }

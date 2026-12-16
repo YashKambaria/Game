@@ -1,16 +1,14 @@
+import { registerRoofs } from '../../environment/shelter'
 import { mineralGrain } from '../patina'
 import * as T from 'three'
 import type { RapierCollider } from '@react-three/rapier'
 import type { Physics } from '../../player/form'
 import { useGame } from '../../../stores/game'
 import { pose } from '../navigation/pose'
-import { houses, enabled, nearby, sitePrompt } from './settlement'
+import { sedgeRoofs, houses, enabled, nearby, sitePrompt } from './settlement'
 import type { Library } from './ecology'
 
-export function settlement(root: T.Group, library: Library, physics: Physics) {
-  const { rapier, world } = physics
-  const group = new T.Group()
-  root.add(group)
+export function masonry() {
   // Object-space grain stays attached to the moving lids and wheel.
   const grain = mineralGrain()
   const finish = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.87 })
@@ -36,6 +34,15 @@ export function settlement(root: T.Group, library: Library, physics: Physics) {
       )
   }
 
+  return { grain, finish }
+}
+
+export function settlement(root: T.Group, library: Library, physics: Physics) {
+  const { rapier, world } = physics
+  const group = new T.Group()
+  root.add(group)
+  const { grain, finish } = masonry()
+  const unregister = registerRoofs(sedgeRoofs())
   function add(id: string, x: number, y: number, z: number, yaw = 0) {
     const mesh = (library[id] as T.Mesh).clone()
     mesh.material = finish
@@ -141,6 +148,7 @@ export function settlement(root: T.Group, library: Library, physics: Physics) {
       sitePrompt(useGame.getState().form === 'human' && pose.ready ? nearby(pose) : undefined)
     },
     dispose() {
+      unregister()
       group.removeFromParent()
       finish.dispose()
       grain.dispose()

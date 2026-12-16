@@ -2,6 +2,7 @@ import { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
 import { climate, linkClimate } from './climate'
+import { rainMask, roofLimit } from './shelter'
 import { ground } from '../world/terrain'
 import { fire } from '../world/region'
 import { blooms } from '../world/flora'
@@ -24,7 +25,8 @@ function particles() {
     }
     emit(0, x, ground(x, z) + 0.4 + rand(), z)
     emit(1, 15 + rand() * 5.4 - 2.7, -0.58, -25 + rand() * 1.7)
-    if (i % 3 === 0) emit(2, fire.x + rand() * 0.56 - 0.28, hearth + 0.13, fire.z + rand() * 0.56 - 0.28)
+    if (i % 3 === 0)
+      emit(2, fire.x + rand() * 0.56 - 0.28, hearth + 0.13, fire.z + rand() * 0.56 - 0.28)
     if (i % 7 === 0) {
       const b = blooms[i % 3][i % blooms[i % 3].length]
       emit(3, b.x, b.y + 0.56, b.z)
@@ -37,6 +39,9 @@ function particles() {
   return g
 }
 const vertex = `
+ uniform int roofCount;
+ uniform vec4 roofBounds[${roofLimit}];
+ uniform vec3 roofPlanes[${roofLimit}];
  attribute vec4 seed;
  uniform float uTime,uDay,uRain;
  varying vec4 tint;
@@ -67,6 +72,13 @@ const vertex = `
     p=mod(p+vec3(uTime*1.36,-uTime*12.,0.)-cameraPosition,vec3(28.,15.,28.))-vec3(14.,7.5,14.)+cameraPosition;
     size=.26;
     tint=vec4(.62,.84,1.,uRain*.52);
+    for(int i=0;i<roofCount;i++){
+      vec2 d=abs(p.xz-roofBounds[i].xy);
+      if(all(lessThanEqual(d,roofBounds[i].zw)) && p.y<=roofPlanes[i].x-dot(d,roofPlanes[i].yz)+.12){
+        tint.a=0.;
+        break;
+      }
+    }
   }
   vec4 view=modelViewMatrix*vec4(p,1.);
   gl_Position=projectionMatrix*view;
@@ -90,7 +102,9 @@ export function Effects() {
   const flame = useRef<T.Group>(null!),
     light = useRef<T.PointLight>(null!)
   useEffect(() => () => g.dispose(), [g])
-  useFrame(() => {
+  const mask = useMemo(rainMask, [])
+  useFrame(({ camera }) => {
+    if (climate.rain > 0) mask.update(camera.position.x, camera.position.z)
     const t = climate.elapsed
     light.current.intensity = 5 + Math.sin(t * 16) + 1.8 * (1 - climate.day)
     flame.current.children.forEach((m, i) => {
@@ -106,7 +120,10 @@ export function Effects() {
         geometry-drawRange-count={Math.floor(g.attributes.position.count * density)}
       >
         <shaderMaterial
-          ref={linkClimate}
+          ref={(material) => {
+            linkClimate(material)
+            if (material) Object.assign(material.uniforms, mask.uniforms)
+          }}
           transparent
           depthWrite={false}
           vertexShader={vertex}
@@ -125,7 +142,12 @@ export function Effects() {
           </mesh>
         ))}
       </group>
-      <pointLight ref={light} color="#ff8835" distance={6} position={[fire.x, hearth + 1, fire.z]} />
+      <pointLight
+        ref={light}
+        color="#ff8835"
+        distance={6}
+        position={[fire.x, hearth + 1, fire.z]}
+      />
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { roles } from '../basin/districts'
 import { useGLTF } from '@react-three/drei'
 import type { Library } from '../basin/ecology'
 import { testing } from '../../core/mode.ts'
@@ -42,13 +43,24 @@ function perimeter({ limit, size, basin }: Area['config']) {
 export function Field({ area }: { area: Area }) {
   return area.config.basin ? <BasinField area={area} /> : <Tiles area={area} />
 }
+const costumes = roles.map((role) => '/models/' + role + '.glb')
 function BasinField({ area }: { area: Area }) {
   const woods = useGLTF('/environment/woods.glb', false, false)
   const biomes = useGLTF('/environment/biomes.glb', false, false)
   const sedge = useGLTF('/environment/sedge.glb', false, false)
+  const civil = useGLTF('/environment/civil.glb', false, false)
+  const people = useGLTF(costumes, false, false)
   const library = useMemo(
-    () => ({ ...woods.nodes, ...biomes.nodes, ...sedge.nodes }),
-    [woods, biomes, sedge],
+    () => ({
+      ...woods.nodes,
+      ...biomes.nodes,
+      ...sedge.nodes,
+      ...civil.nodes,
+      ...Object.fromEntries(
+        people.map(({ scene, animations }, i) => [roles[i], Object.assign(scene, { animations })]),
+      ),
+    }),
+    [woods, biomes, sedge, civil, people],
   )
   return <Tiles area={area} library={library} />
 }

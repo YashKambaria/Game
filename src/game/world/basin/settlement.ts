@@ -33,6 +33,36 @@ export const houses = [
     supply: 'A brass ferry token and a child’s drawing of the mill.',
   },
 ] as const
+export function sedgeRoofs() {
+  return houses.flatMap((h) => {
+    const [w, height, rise] =
+      h.name === 'Mill'
+        ? [4, 4.6, 2.63]
+        : h.name === 'Joinery'
+          ? [4.4, 3.46, 1.74]
+          : [3.5, 3.85, 3.24]
+    const side = h.name === 'Joinery'
+    return [
+      {
+        x: h.x,
+        z: h.z,
+        halfX: side ? h.depth + 0.53 : 1.14 * w,
+        halfZ: side ? 1.14 * w : h.depth + 0.53,
+        peak: h.y + height + rise + 0.1,
+        pitchX: side ? 0 : rise / w,
+        pitchZ: side ? rise / w : 0,
+      },
+      {
+        x: h.x + Math.sin(h.yaw) * (h.depth + 0.7),
+        z: h.z + Math.cos(h.yaw) * (h.depth + 0.7),
+        halfX: side ? 0.95 : 2.17,
+        halfZ: side ? 2.17 : 0.95,
+        peak: h.y + 3.15,
+      },
+    ]
+  })
+}
+
 export type House = (typeof houses)[number]
 type Action = 'door' | 'chest' | 'book' | 'mill'
 type Choice = { house: House; action: Action }

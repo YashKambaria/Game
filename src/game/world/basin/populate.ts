@@ -1,3 +1,4 @@
+import { districts, hamlet, ruins, station } from './districts.ts'
 import { climateAt } from '../plan/frontiers.ts'
 import { randomStream } from '../../../utils/math.ts'
 import { seedFor, type Point } from '../plan/coordinates.ts'
@@ -190,6 +191,129 @@ export function populate(
     ) {
       const r = 2.1 + extra() * 3.4
       if (clear(u, v, r * 1.2)) cliffs.push(u, y - 0.3, v, r, extra() * 6.28)
+    }
+  }
+  // Cull after sampling so reserved ground doesn't re-roll the rest of the cell.
+  for (const d of districts) {
+    if (d.x < west || d.x >= west + size || d.z < north || d.z >= north + size) continue
+    for (const list of [
+      pines,
+      oaks,
+      rocks,
+      logs,
+      cliffs,
+      herbs,
+      grass,
+      blooms,
+      reeds,
+      dunes,
+      lilies,
+    ]) {
+      const solid = [pines, oaks, rocks, logs, cliffs].includes(list)
+      for (let i = list.length - 5; i >= 0; i -= 5) {
+        const u = Math.abs(west + list[i] - d.x),
+          v = north + list[i + 2] - d.z
+        const margin = solid ? Math.max(3, list[i + 3] * 1.6) : 0
+        if (
+          (u < 15 + margin && v >= -13 - margin && v < 8 + margin) ||
+          (u < 5 + margin && Math.abs(v) < (d === ruins ? 27 : 16) + margin)
+        )
+          list.splice(i, 5)
+      }
+    }
+    // Frame each approach with trees and planted beds, leaving authored paths free.
+    const garden = rng('courtyards')
+    const trees =
+      d === ruins
+        ? [
+            [-15, 4],
+            [10, -4],
+            [14, -9],
+            [-9, -13],
+            [12, 8],
+            [-8, 10],
+          ]
+        : d === station
+          ? [
+              [-15, -10],
+              [-6, 8],
+              [9, 10],
+              [13, 7],
+              [6, -10],
+              [-10, -11],
+              [10, -13],
+              [-13, 10],
+            ]
+          : [
+              [-15, -3],
+              [-15, 8],
+              [-5, -10],
+              [5, -11],
+              [12, 2],
+              [-12, 12],
+            ]
+    for (const [a, b] of trees) {
+      const u = d.x - west + a,
+        v = d.z - north + b
+      oaks.push(
+        u,
+        sample(u / step, v / step),
+        v,
+        (d === station ? 1.27 : 0.85) + garden() * 0.38,
+        garden() * 6.28,
+      )
+    }
+    const beds =
+      d === ruins
+        ? [
+            [4, 3],
+            [-6, 4],
+            [5, -1],
+            [-4, -2],
+            [1.96, -5],
+            [-8, -5],
+            [9, 3],
+            [-3, 8],
+            [2.8, 8],
+            [5, 22],
+            [-4, 22],
+          ]
+        : d === station
+          ? [
+              [7, 6],
+              [-6, 6],
+              [-6, -7],
+              [7, -6],
+              [2.8, -10],
+              [-6, 4],
+              [-11, -7],
+              [9, 4],
+              [3.7, 4.25],
+            ]
+          : [
+              [-12, -2.5],
+              [-8, -2.48],
+              [-3, -4],
+              [11, -3],
+              [6, -3.45],
+              [-2.42, 4],
+              [-10, 8],
+              [0.36, 4],
+              [-4, 10],
+              [6, 7],
+              [-13, 2],
+            ]
+    for (const [a, b] of beds) {
+      for (let i = 0; i < 31; i++) {
+        const u = d.x - west + a + (garden() - 0.5) * 2.69,
+          v = d.z - north + b + (garden() - 0.5) * 1.58
+        if (d === hamlet && Math.hypot(west + u - d.x + 1, north + v - d.z - 4) < 1.42) continue
+        const offset = north + v - d.z
+        if (d === station && offset > (b > 0 ? 4.1 : -5.3)) continue
+        if (d === hamlet && b < 0 && offset < (a < 0 ? -2.27 : -3.12)) continue
+        const list = i < 8 ? herbs : i < 19 ? blooms : grass
+        list.push(u, sample(u / step, v / step), v, 0.56 + 0.74 * garden(), garden() * 6.28)
+      }
     }
   }
   const data = {

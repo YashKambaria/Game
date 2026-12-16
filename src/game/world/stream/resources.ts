@@ -1,3 +1,5 @@
+import { districts } from '../basin/districts'
+import { districtScene } from '../basin/civil'
 import { settlement } from '../basin/buildings'
 import { ecology, type Library } from '../basin/ecology'
 import { architecture } from '../basin/architecture'
@@ -181,6 +183,12 @@ export class ChunkResource implements Resource {
   ) {
     if (pool.library && cell[0] === Math.floor(800 / size) && cell[1] === Math.floor(222 / size))
       this.site = settlement(parent, pool.library, physics)
+    else if (pool.library) {
+      const d = districts.find(
+        (d) => Math.floor(d.x / size) === cell[0] && Math.floor(d.z / size) === cell[1],
+      )
+      if (d) this.site = districtScene(parent, pool.library, physics, d)
+    }
     this.physics = physics
     this.frame = frame
     this.pool = pool
