@@ -53,7 +53,7 @@ try {
   assert(
     after.heat >= before.heat &&
       after.hydration < before.hydration &&
-      after.energy === before.energy - 10,
+      after.oxygen === before.oxygen,
   )
   assert.match(await stats(), /Cold 65%/)
   await configure('desert', 'Light rain')

@@ -38,7 +38,7 @@ test('legacy resources survive migration, blocked writes and checkpoint-only sav
   const data = new Map([
     [
       resourceKey,
-      JSON.stringify({ version: 1, hp: 72, stamina: 34, energy: 19, checkpoint: 'court' }),
+      JSON.stringify({ version: 1, hp: 72, stamina: 34, oxygen: 19, checkpoint: 'court' }),
     ],
   ])
   Object.defineProperty(globalThis, 'localStorage', {
@@ -54,15 +54,15 @@ test('legacy resources survive migration, blocked writes and checkpoint-only sav
     const player = { ...initial, snapshot: () => point }
     saveResources(player)
     assert.deepEqual(loadResources().resume, point)
-    saveResources({ ...player, energy: 100, snapshot: () => undefined })
-    assert.equal(loadResources().energy, 19)
+    saveResources({ ...player, resources: { ...initial.resources, oxygen: 100 }, snapshot: () => undefined })
+    assert.equal(loadResources().resources.oxygen, 19)
     saveResources(player, true)
     const restored = loadResources()
     assert.equal(restored.resume, null)
     assert.equal(restored.supplies.checkpoint, 'court')
     assert.equal(restored.resources.hp, 72)
     assert.equal(restored.resources.stamina, 34)
-    assert.equal(restored.energy, 19)
+    assert.equal(restored.resources.oxygen, 19)
   } finally {
     if (original) Object.defineProperty(globalThis, 'localStorage', original)
     else delete globalThis.localStorage

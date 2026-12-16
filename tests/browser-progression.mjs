@@ -63,7 +63,7 @@ try {
   assert.deepEqual(await save(), previous)
   await press('2')
   await p.locator('.shift-toast.locked').waitFor()
-  assert.equal(await p.evaluate(() => primal.inspect().energy), 100)
+  assert.equal(await p.evaluate(() => primal.inspect().oxygen), 100)
   await press('h')
   await p.waitForTimeout(4000)
   await press('p')

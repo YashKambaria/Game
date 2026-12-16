@@ -51,7 +51,7 @@ export interface Port {
 }
 export function controller(port: Port) {
   let home:
-    { pos: Position; yaw: number; resources: Vitals; energy: number; motion: Motion } | undefined
+    { pos: Position; yaw: number; resources: Vitals; motion: Motion } | undefined
   let run: ReturnType<typeof attempt> | undefined
   function finish(course: Course, m: Motion, result: 'complete' | 'failed' | 'cancel') {
     if (!home) return
@@ -59,7 +59,6 @@ export function controller(port: Port) {
     const player = useGame.getState()
     Object.assign(m, home.motion)
     Object.assign(player.resources, home.resources)
-    player.set({ energy: home.energy })
     home = run = undefined
     if (
       result === 'complete' &&
@@ -119,7 +118,6 @@ export function controller(port: Port) {
           pos: { ...pos },
           yaw: port.yaw(),
           resources: { ...player.resources },
-          energy: player.energy,
           motion: { ...m },
         }
       }

@@ -262,8 +262,8 @@ try {
   const prior = await save()
   const stats = () =>
     p.evaluate(() => {
-      const { energy, stamina, body, collider } = primal.inspect()
-      return { energy, stamina, body, collider }
+      const { oxygen, stamina, body, collider } = primal.inspect()
+      return { oxygen, stamina, body, collider }
     })
   // Let normal sprint recovery finish before comparing the borrowed form snapshot.
   await until(() => primal.inspect().stamina === 100, 12000)

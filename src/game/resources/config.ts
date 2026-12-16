@@ -1,4 +1,4 @@
-export const maximum = { hp: 100, stamina: 100, energy: 100, satiety: 100, hydration: 100 }
+export const maximum = { hp: 100, stamina: 100, oxygen: 100, satiety: 100, hydration: 100 }
 export const eagleCapacity = 250
 // Continuous costs in points per second. Scent, howl and launch are one-time charges.
 export const costs = {

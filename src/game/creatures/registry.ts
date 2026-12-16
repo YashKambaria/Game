@@ -6,6 +6,13 @@ export interface Adaptation {
   hydrationEfficiency: number
   diet: 'omnivore' | 'herbivore' | 'carnivore' | 'specialist'
 }
+export interface Breathing {
+  seconds: number
+  medium: 'air' | 'water' | 'both'
+  joint: string
+  // Local metres from the animated joint in GLB bone axes (right, forward, up).
+  offset: [number, number, number]
+}
 export interface CreatureDefinition {
   id: string
   name: string
@@ -32,7 +39,7 @@ export interface CreatureDefinition {
   level: number
   requires?: { discovery?: boolean; trial?: boolean }
   adaptation: Adaptation
-  energy: { activation: number; perSecond: number }
+  breathing: Breathing
   abilities: readonly string[]
   advantages: readonly string[]
   limitations: readonly string[]
@@ -82,7 +89,7 @@ export const species = {
     collider: { shape: 'capsule', args: [0.61, 0.32] },
     centerHeight: 0.93,
     camera: { offset: [0, 1.72, 0], distance: 5.72 },
-    energy: { activation: 0, perSecond: 0 },
+    breathing: { seconds: 40, medium: 'air', joint: 'Head', offset: [0, 0.209, 0.179] },
     abilities: ['interact'],
     advantages: ['marked trails'],
     limitations: ['deep water', 'high ledges'],
@@ -121,7 +128,7 @@ export const species = {
     collider: { shape: 'capsule', args: [0.067, 0.167] },
     centerHeight: 0.234,
     camera: { offset: [0, 0.53, 0], distance: 3.45 },
-    energy: { activation: 5, perSecond: 0.4 },
+    breathing: { seconds: 20, medium: 'air', joint: 'Nose', offset: [0, 0.019, 0.008] },
     abilities: ['small-body', 'squeeze', 'high-jump'],
     advantages: ['burrows', 'thickets'],
     limitations: ['deep water'],
@@ -161,7 +168,7 @@ export const species = {
     collider: { shape: 'capsule', args: [0.12, 0.42] },
     centerHeight: 0.54,
     camera: { offset: [0, 1.13, 0], distance: 5 },
-    energy: { activation: 10, perSecond: 1 },
+    breathing: { seconds: 30, medium: 'air', joint: 'Head', offset: [0, 0.429, 0.012] },
     abilities: ['track', 'howl', 'night-vision'],
     advantages: ['forest paths'],
     limitations: ['narrow burrows'],
@@ -194,7 +201,7 @@ export const species = {
     collider: { shape: 'ball', args: [0.32] },
     centerHeight: 0.32,
     camera: { offset: [0, 0.86, 0], distance: 5.4 },
-    energy: { activation: 20, perSecond: 1.8 },
+    breathing: { seconds: 15, medium: 'air', joint: 'Head', offset: [0, 0.238, 0.134] },
     abilities: ['flight', 'glide', 'dive-flight', 'perch'],
     advantages: ['ridge platforms'],
     limitations: ['enclosed spaces'],

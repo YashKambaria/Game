@@ -124,11 +124,11 @@ try {
   assert.equal((await read()).clip, 'stretch')
   await down('Space')
   assert((await sample('launch', 935)).includes('takeoff'))
-  const energy = (await read()).energy
+  const oxygen = (await read()).oxygen
   await press('2')
   await s(250)
   assert.match(await p.locator('.shift-toast').textContent(), /Land/)
-  assert.equal((await read()).energy, energy)
+  assert.equal((await read()).oxygen, oxygen)
   await s(940)
   await up('Space')
   const air = await read()

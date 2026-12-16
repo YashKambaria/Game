@@ -112,7 +112,7 @@ h1 svg {
   --deep: #39ab66;
   width: clamp(202px, 16.6vw, 278px);
 }
-.fire {
+.oxygen {
   color: #6ddcff;
   --deep: #347fdd;
   width: clamp(184px, 15.2vw, 252px);
@@ -275,7 +275,14 @@ h1 svg {
   backdrop-filter: blur(10px);
   pointer-events: auto;
 }
+.breath-tip {
+  color: #a1e7ff;
+  font: 13px/1.35 system-ui;
+  margin: 7px 0 0;
+}
 .guide {
+  max-height: calc(100vh - 2 * var(--edge));
+  overflow-y: auto;
   position: absolute;
   right: var(--edge);
   bottom: var(--edge);
@@ -533,9 +540,6 @@ select {
 .form-current span {
   font: 12px system-ui;
 }
-.mana {
-  color: #87e6ff;
-}
 #shift-time {
   min-width: 46px;
   border-left: 1px solid #ffe6b559;
@@ -574,13 +578,7 @@ select {
   padding-bottom: 14px;
   margin-bottom: 12px;
 }
-.testing button {
-  margin-top: 0;
-  padding: 7px;
-  font: 13px system-ui;
-  letter-spacing: 1px;
-}
-.fire .track div {
+.oxygen .track div {
   transition: width 0.32s ease;
 }
 @media (max-width: 980px) {
@@ -595,7 +593,7 @@ select {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fire .track div {
+  .oxygen .track div {
     transition: none;
   }
 }

@@ -36,7 +36,7 @@ const state = () =>
     primal.position,
     primal.motion.facing,
     primal.input.yaw,
-    primal.inspect().energy,
+    primal.inspect().oxygen,
   ])
 try {
   await p.addInitScript(() => {
@@ -60,8 +60,8 @@ try {
     () => JSON.parse(localStorage.getItem('primal.resources.v1')).location?.z > 140,
   )
   const old = await read(rk)
-  console.log('migration', old.location, old.hp, old.energy)
-  assert(old.hp === 71 && old.energy === 63 && old.location.z === 146)
+  console.log('migration', old.location, old.hp, old.oxygen)
+  assert(old.hp === 71 && old.oxygen === 100 && old.location.z === 146)
   const timing = await p.evaluate(async () => {
     const start = performance.now()
     saves.length = 0
@@ -92,7 +92,7 @@ try {
   await switchTo('Sandbox')
   const before = await original()
   await pause()
-  assert(await p.getByText('Reset energy').isVisible())
+  assert.equal(await p.getByText('Reset energy').count(), 0)
   await key('Escape')
   await key('4')
   await p.waitForFunction(
@@ -104,8 +104,8 @@ try {
   await p.waitForTimeout(240)
   await pause()
   const air = await read(sk)
-  console.log('air snapshot', air.location, air.stamina, air.energy)
-  assert(air.location?.flying && air.energy === 80)
+  console.log('air snapshot', air.location, air.stamina, air.oxygen)
+  assert(air.location?.flying && air.oxygen === 100)
   await p.reload()
   await ready('Sandbox')
   const st = await state()
@@ -125,7 +125,7 @@ try {
   await pause()
   const back = await read(rk)
   assert(
-    back.energy === 63 &&
+    back.oxygen === 100 &&
       back.hp === 71 &&
       back.location.form === 'human' &&
       Math.abs(back.location.x - walked.location.x) < 0.04,
@@ -160,7 +160,7 @@ try {
     () => JSON.parse(localStorage.getItem('primal.resources.v1')).location?.z === 371,
   )
   const camp = await unsafe.evaluate(() => JSON.parse(localStorage.getItem('primal.resources.v1')))
-  assert(camp.hp === 59 && camp.energy === 41 && camp.location.x === -174)
+  assert(camp.hp === 59 && camp.oxygen === 100 && camp.location.x === -174)
   console.log('PASS unsafe position -> Court of the Sun')
   await unsafe.close()
   assert.deepEqual(errors, [])

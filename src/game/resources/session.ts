@@ -11,6 +11,7 @@ import { useTrial } from '../../stores/trials'
 import { fire } from '../world/region'
 import { notify, type Motion } from '../player/form'
 import { consume, fullVitals } from './model'
+import { breathe } from './oxygen'
 import { maximum, survival } from './config'
 import { saveResources } from './save'
 import { STEP } from '../../config/game'
@@ -30,7 +31,7 @@ export function resourceSession(
     if (useTrial.getState().phase !== 'running') saveResources(useGame.getState())
   }
   const unsubscribe = useGame.subscribe((next, prev) => {
-    if (next.energy !== prev.energy || next.total !== prev.total || (next.paused && !prev.paused)) flush()
+    if (next.total !== prev.total || (next.paused && !prev.paused)) flush()
   })
   window.addEventListener('pagehide', flush)
   document.addEventListener('visibilitychange', flush)
@@ -51,7 +52,6 @@ export function resourceSession(
       }
       waiting = 0
       Object.assign(player.resources, fullVitals())
-      player.set({ energy: maximum.energy })
       notify(m, 'You fell · Recovered at ' + camp.name)
       flush()
       return true
@@ -62,7 +62,7 @@ export function resourceSession(
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', flush)
     },
-    tick(m: Motion, pos: Position, action: Action, stable: boolean) {
+    tick(m: Motion, pos: Position, airway: Position, action: Action, stable: boolean) {
       if (useTrial.getState().phase === 'running') {
         prompt()
         if (site) {
@@ -76,6 +76,7 @@ export function resourceSession(
       }
       const player = useGame.getState(),
         v = player.resources
+      breathe(v, species[player.form].breathing, airway, surface, STEP)
       const distance = Math.hypot(pos.x - fire.x, pos.z - fire.z)
       const burning = m.grounded && distance < survival.fireRadius
       const camp = m.grounded && !burning && campAt(pos, surface)
@@ -84,7 +85,6 @@ export function resourceSession(
         if (camp && m.speed < 0.2 && safe(camp)) {
           player.supplies.checkpoint = camp.id
           Object.assign(v, fullVitals())
-          player.set({ energy: maximum.energy })
           notify(m, 'Rested at ' + camp.name + ' · Resources full · Checkpoint set')
           flush()
           return
@@ -108,7 +108,7 @@ export function resourceSession(
       consume(v, player.form, m.speed, burning, STEP)
       if (burning) notify(m, 'Burning · Step away from the fire')
       elapsed += STEP
-      if (elapsed >= 10) flush()
+      if (elapsed >= (v.oxygen < maximum.oxygen ? 1 : 10)) flush()
     },
   }
 }

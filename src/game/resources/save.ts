@@ -10,14 +10,14 @@ export const resourceKey = profileKey('primal.resources.v1')
 // Earlier builds persisted progression only. Never infer resources from XP or a borrowed rig.
 export function restoreResources(raw: string | null) {
   const resources = fullVitals()
-  const fresh = { resources, energy: maximum.energy }
-  if (!raw) return fresh
+  const restored = { resources }
+  if (!raw) return restored
   try {
     const data = JSON.parse(raw)
-    if (data?.version !== 1) return fresh
+    if (data?.version !== 1) return restored
     const read = (name: string, max: number, fallback = max) =>
       Number.isFinite(data[name]) ? Math.max(0, Math.min(max, data[name])) : fallback
-    for (const key of ['hp', 'stamina', 'satiety', 'hydration'] as const)
+    for (const key of ['hp', 'stamina', 'oxygen', 'satiety', 'hydration'] as const)
       resources[key] = read(key, maximum[key])
     resources.heat = read('heat', 1, 0)
     resources.cold = read('cold', 1, 0)
@@ -29,9 +29,9 @@ export function restoreResources(raw: string | null) {
       Math.max(costs.abilityDelay, costs.delay, costs.exhaustionDelay),
       0,
     )
-    return { resources, energy: read('energy', maximum.energy) }
+    return restored
   } catch {
-    return fresh
+    return restored
   }
 }
 export function restoreSupplies(
@@ -79,12 +79,10 @@ export function loadResources() {
 export function saveResources(
   {
     resources,
-    energy,
     supplies,
     snapshot,
   }: {
     resources: Vitals
-    energy: number
     supplies?: Supplies
     snapshot?: () => SavedLocation | null | undefined
   },
@@ -101,7 +99,7 @@ export function saveResources(
         if (end <= now) delete supplies.until[id]
     localStorage.setItem(
       resourceKey,
-      JSON.stringify({ version: 1, ...resources, energy, ...supplies, location }),
+      JSON.stringify({ version: 1, ...resources, ...supplies, location }),
     )
   } catch {
     /* Storage may be unavailable in private browsing. */

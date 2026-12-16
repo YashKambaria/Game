@@ -26,7 +26,7 @@ function setup(t) {
   world.step()
   const player = {
     form: 'human',
-    energy: 100,
+    oxygen: 37.25,
     level: 1,
     hp: 37,
     stamina: 23,
@@ -76,14 +76,14 @@ function setup(t) {
   }
   return { body, c, player, events, flags, engine, tick, change, ceiling, physics }
 }
-test('registry uses grounded clips and initial costs and levels', () => {
+test('registry uses grounded clips and breath durations and levels', () => {
   assert.deepEqual(
-    forms.map((k) => [k, species[k].level, species[k].energy.activation]),
+    forms.map((k) => [k, species[k].level, species[k].breathing.seconds]),
     [
-      ['human', 1, 0],
-      ['rabbit', 2, 5],
-      ['wolf', 5, 10],
-      ['eagle', 7, 20],
+      ['human', 1, 40],
+      ['rabbit', 2, 20],
+      ['wolf', 5, 30],
+      ['eagle', 7, 15],
     ],
   )
   for (const def of Object.values(species)) {
@@ -103,7 +103,6 @@ for (const from of forms)
         assert.deepEqual(player, {
           ...before,
           form: to,
-          energy: before.energy - species[to].energy.activation,
         })
         assert.equal(body.numColliders(), 1)
         assert.equal(body.collider(0).handle, handle)
@@ -121,7 +120,7 @@ for (const from of forms)
         physics.world.removeCharacterController(motor)
       })
     }
-test('invalid, locked, active, airborne, restricted and low energy requests leave the player untouched', (t) => {
+test('invalid, locked, active, airborne, restricted requests leave the player untouched', (t) => {
   const { engine, flags, player } = setup(t)
   player.unlockAll = false
   for (const id of ['__proto__', 'griffin', 'constructor'])
@@ -139,22 +138,18 @@ test('invalid, locked, active, airborne, restricted and low energy requests leav
   flags.blocked = true
   assert.equal(engine.request('rabbit'), 'environment')
   flags.blocked = false
-  assert.equal(player.energy, 100)
-  player.energy = 4
-  assert.equal(engine.request('rabbit'), 'energy')
   assert.equal(engine.phase, 'stable')
-  assert.equal(player.energy, 4)
   assert.equal(player.form, 'human')
 })
-test('only one commit under spam, timed debit, full cooldown, free return at zero energy', (t) => {
+test('only one commit under spam, timed commit, full cooldown, free return at zero oxygen', (t) => {
   const { player, engine, tick, events, change } = setup(t)
-  player.energy = 5
+  player.oxygen = 0
   engine.request('rabbit')
   tick(26)
-  assert.equal(player.energy, 5)
+  assert.equal(player.oxygen, 0)
   for (let i = 0; i < 50; i++) assert.equal(engine.request('wolf'), 'busy')
   tick(1)
-  assert.equal(player.energy, 0)
+  assert.equal(player.oxygen, 0)
   assert.equal(engine.request('human'), 'busy')
   tick(27)
   assert.deepEqual(events, ['start', 'success'])
@@ -162,7 +157,7 @@ test('only one commit under spam, timed debit, full cooldown, free return at zer
   assert.equal(engine.request('human'), 'cooldown')
   tick(1)
   change('human')
-  assert.equal(player.energy, 0)
+  assert.equal(player.oxygen, 0)
 })
 test('low ceiling accepts a rabbit and prevents growth', (t) => {
   const { change, ceiling, engine, player, physics, body } = setup(t)
@@ -171,7 +166,7 @@ test('low ceiling accepts a rabbit and prevents growth', (t) => {
   assert(placement(physics, body, species.rabbit))
   assert.equal(engine.request('human'), 'space')
   assert.equal(engine.request('wolf'), 'space')
-  assert.equal(player.energy, 95)
+  assert.equal(player.oxygen, 37.25)
 })
 test('clearance is revalidated even after an accepted request', (t) => {
   const { change, ceiling, engine, player, tick, events } = setup(t)
@@ -180,11 +175,11 @@ test('clearance is revalidated even after an accepted request', (t) => {
   ceiling()
   tick()
   assert.equal(events.at(-1), 'space')
-  assert.equal(player.energy, 95)
+  assert.equal(player.oxygen, 37.25)
   assert.equal(player.form, 'rabbit')
   assert.equal(engine.cooldown, 0)
 })
-test('failed rig preparation restores previous shape, origin and energy', (t) => {
+test('failed rig preparation restores previous shape, origin and oxygen', (t) => {
   const { flags, c, body, player, engine, tick, events, change } = setup(t)
   change('rabbit')
   const before = structuredClone(player),

@@ -13,7 +13,7 @@ import { requiredXP } from '../../game/progression/rewards'
 import { useGame } from '../../stores/game'
 import { species, type Species } from '../../game/creatures/registry'
 import { symbols } from '../../game/creatures/symbols'
-import { forms, locked, rules } from '../../game/transformations/engine'
+import { forms, locked } from '../../game/transformations/engine'
 
 function requirement(id: Species, level: number) {
   const def = species[id]
@@ -53,9 +53,6 @@ export function ShiftSettings() {
               onChange={() => set({ unlockAll: !unlockAll })}
             />
           </label>
-          <button disabled={running} onClick={() => set({ energy: rules.maximum })}>
-            Reset energy
-          </button>
         </div>
       )}
     </>
@@ -64,7 +61,7 @@ export function ShiftSettings() {
 
 export function FormHud() {
   const state = useGame()
-  const { form, energy, collectionOpen, notice, set } = state
+  const { form, collectionOpen, notice, set } = state
   const name = notice && Object.hasOwn(species, notice.id) ? species[notice.id].name : ''
   const message =
     notice &&
@@ -75,7 +72,6 @@ export function FormHud() {
       burrow: 'Leave the burrow before growing',
       space: 'Not enough room for this form',
       air: 'Land before changing form',
-      energy: 'Not enough Primal Energy',
       active: 'Already in ' + name.toLowerCase() + ' form',
       cooldown: 'Wait for the cooldown',
       invalid: 'Form unavailable',
@@ -101,9 +97,6 @@ export function FormHud() {
           <kbd>Q</kbd>
           <Glyph id={form} />
           {species[form].name}
-          <span className="mana">
-            {energy} / {rules.maximum}
-          </span>
           <span id="shift-time" />
         </button>
       </div>
@@ -116,7 +109,7 @@ export function FormHud() {
 const step = 360 / slotCount
 function Wheel() {
   const state = useGame()
-  const { choosing, form, energy, reduced } = state
+  const { choosing, form, reduced } = state
   const { slots, focus, hints } = useCollection()
   const selected = slots[focus]
   const id = focus < 0 ? form : selected
@@ -126,9 +119,7 @@ function Wheel() {
       ? 'Current form'
       : locked(state, id)
         ? requirement(id, 0)
-        : species[id].energy.activation > energy
-          ? 'Insufficient energy'
-          : 'Release Q to shift'
+        : 'Release Q to shift'
   return (
     <div
       role="dialog"
@@ -183,10 +174,7 @@ function Wheel() {
                 <>
                   <Glyph id={entry} />
                   <b>{species[entry].name}</b>
-                  <small>
-                    {blocked ? 'Locked' : entry === form ? 'Current' : '◆'} ·{' '}
-                    {species[entry].energy.activation} PE
-                  </small>
+                  <small>{blocked ? 'Locked' : entry === form ? 'Current' : 'Unlocked'}</small>
                 </>
               ) : (
                 <span>◇</span>
@@ -195,9 +183,7 @@ function Wheel() {
           )
         })}
         <div className="dial-core" aria-live="polite">
-          <small>
-            {species[form].name} · {energy} PE
-          </small>
+          <small>{species[form].name}</small>
           <strong>{id ? species[id].name : 'Empty slot'}</strong>
           <span>{status}</span>
         </div>
@@ -289,7 +275,10 @@ function Collection() {
         <div className="plate" key={id}>
           <Portrait id={id} />
           <small>
-            {def.category}　·　{def.energy.activation} PE
+            {def.category} ·{' '}
+            {def.breathing.medium === 'air'
+              ? def.breathing.seconds + ' s underwater'
+              : 'Water breathing'}
           </small>
           <strong>{def.name}</strong>
           <p>{def.description}</p>

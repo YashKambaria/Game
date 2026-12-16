@@ -36,7 +36,7 @@ import { createAura } from '../transformations/aura'
 import { chimes } from '../transformations/sound'
 import { installShape, placement, skin, shapeFor } from '../transformations/clearance'
 
-type Rigs = Map<Species, ReturnType<typeof useCreature>>
+type Rigs = Map<Species, ReturnType<typeof useCreature> & { airway: T.Object3D }>
 type Aura = ReturnType<typeof createAura>
 function PlayerRig({ id, rigs, aura }: { id: Species; rigs: Rigs; aura: Aura }) {
   const rig = useCreature(species[id], true)
@@ -46,8 +46,13 @@ function PlayerRig({ id, rigs, aura }: { id: Species; rigs: Rigs; aura: Aura }) 
       mesh.material = aura.skin
       mesh.customDepthMaterial = aura.depth
     }
-    rigs.set(id, rig)
+    const { joint, offset } = species[id].breathing
+    const airway = new T.Object3D()
+    airway.position.set(...offset)
+    rig.root.getObjectByName(joint)!.add(airway)
+    rigs.set(id, { ...rig, airway })
     return () => {
+      airway.removeFromParent()
       rigs.delete(id)
     }
   }, [rig, id, rigs, aura])
@@ -65,6 +70,8 @@ export function Player({ surface }: { surface: PlaySurface }) {
   const feet = useRef<T.Group>(null!),
     facing = useRef<T.Group>(null!)
   const position = useMemo(() => new T.Vector3(), [])
+  const visualOrigin = useMemo(() => new T.Vector3(), [])
+  const breath = useMemo(() => new T.Vector3(), [])
   const combat = arena(surface)
   const input = useMemo(() => new GameInput(species.human.camera.distance), [])
   const orbit = useMemo(() => chaseCamera(physics, input), [physics, input])
@@ -231,7 +238,8 @@ export function Player({ surface }: { surface: PlaySurface }) {
               facing: facing.current.rotation.y,
               hunt: player.supplies.hunt,
               ...player.resources,
-              energy: player.energy,
+              airway: breath.toArray(),
+              water: surface.water(breath.x, breath.z),
               phase: shifts.phase,
               progress: shifts.progress,
               cooldown: shifts.cooldown,
@@ -344,9 +352,16 @@ export function Player({ surface }: { surface: PlaySurface }) {
         session.current.flush()
       }
     }
+    // Use the animated pose relative to the body. Render interpolation may lag
+    // behind Rapier, particularly on transfer or a multi-step frame.
+    const pos = body.current.translation()
+    const airway = rigs.get(useGame.getState().form)!.airway
+    airway.getWorldPosition(breath)
+    breath.sub(visualOrigin.setFromMatrixPosition(feet.current.parent!.matrixWorld)).add(pos)
     session.current?.tick(
       motor.current.motion,
-      body.current.translation(),
+      pos,
+      breath,
       action,
       shifts.phase === 'stable',
     )

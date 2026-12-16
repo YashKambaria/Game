@@ -19,7 +19,7 @@ Import `YashKambaria/Game` with the repository root (`.`) as the project root. S
 
 Adventure uses the original browser keys. A versioned location inside `primal.resources.v1` saves the active form, feet position, facing, camera yaw and pitch, and airborne flag alongside vitals. Saves occur every ten gameplay seconds and on events including pause, visibility changes, rest, form changes and combat. Reload waits for streamed collision readiness. An airborne Eagle restarts in powered flight (or exhausted glide) without restoring attack momentum. Unsafe positions, unfinished attacks, borrowed trials and old saves without a location use the active camp as Human, with the clearing as a final fallback. A normal restore does not refill resources.
 
-Escape → **Enter Sandbox Mode** reloads into a separate `sandbox.` namespace. All forms, Reset energy, weather, clock, climate, F (FPS) and B (streaming diagnostics) are available. XP and trial rewards are disabled. **Return to Adventure Mode** reloads the original profile. The selected mode is tab-scoped. Both profiles persist locally. Avoid playing the same profile in multiple tabs simultaneously.
+Escape → **Enter Sandbox Mode** reloads into a separate `sandbox.` namespace. All forms, weather, clock, climate, F (FPS) and B (streaming diagnostics) are available. XP and trial rewards are disabled. **Return to Adventure Mode** reloads the original profile. The selected mode is tab-scoped. Both profiles persist locally. Avoid playing the same profile in multiple tabs simultaneously.
 
 ## Analytics
 

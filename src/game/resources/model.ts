@@ -3,8 +3,8 @@ import { species, type Species } from '../creatures/registry.ts'
 import { costs, eagleCapacity, maximum, survival as cfg } from './config.ts'
 
 export function fullVitals() {
-  const { hp, stamina, satiety, hydration } = maximum
-  return { hp, stamina, satiety, hydration, delay: 0, exhausted: false, heat: 0, cold: 0 }
+  const { hp, stamina, oxygen, satiety, hydration } = maximum
+  return { hp, stamina, oxygen, satiety, hydration, delay: 0, exhausted: false, heat: 0, cold: 0 }
 }
 export type Vitals = ReturnType<typeof fullVitals>
 // Persist one fraction on the original 0–100 scale. Exchange points only at the boundaries.
@@ -80,6 +80,8 @@ export function consume(v: Vitals, form: Species, speed: number, burning: boolea
 }
 export function warning(v: Vitals) {
   const labels = []
+  if (!v.oxygen) labels.push('Drowning · Surface now')
+  else if (v.oxygen <= 25) labels.push('Low oxygen · Seek shallow water')
   if (v.hp <= maximum.hp * cfg.low) labels.push('Low health')
   if (v.exhausted) labels.push('Exhausted')
   if (v.satiety <= maximum.satiety * cfg.low) labels.push(v.satiety ? 'Hungry' : 'Starving')

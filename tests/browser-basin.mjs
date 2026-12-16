@@ -166,11 +166,11 @@ try {
   await shift(2, 'rabbit')
   await walk(() => primal.position.z < -101, 'w', false)
   await here('tunnel')
-  const energy = (await read()).energy
+  const oxygen = (await read()).oxygen
   await press('1')
   await wait(1100)
   assert.equal((await read()).form, 'rabbit')
-  assert.equal((await read()).energy, energy)
+  assert.equal((await read()).oxygen, oxygen)
   await walk(() => primal.position.z < -110)
   await move(-8, -73)
   await shift(3, 'wolf')

@@ -58,7 +58,7 @@ try {
     if (!localStorage.getItem('primal.resources.v1'))
       localStorage.setItem(
         'primal.resources.v1',
-        JSON.stringify({ version: 1, hp: 74, energy: 100, satiety: 8, hydration: 9 }),
+        JSON.stringify({ version: 1, hp: 74, oxygen: 100, satiety: 8, hydration: 9 }),
       )
   })
   await page.goto(process.env.GAME_URL ?? 'http://127.0.0.1:5176')

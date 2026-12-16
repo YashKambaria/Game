@@ -1,8 +1,7 @@
-import { maximum } from '../resources/config.ts'
 import { species, type Species } from '../creatures/registry.ts'
 
 export const forms = Object.keys(species) as Species[]
-export const rules = { duration: 0.9, cooldown: 1, maximum: maximum.energy, groundedOnly: true }
+export const rules = { duration: 0.9, cooldown: 1, groundedOnly: true }
 export type Phase =
   | 'stable'
   | 'validating'
@@ -18,7 +17,6 @@ export type Failure =
   | 'busy'
   | 'cooldown'
   | 'locked'
-  | 'energy'
   | 'air'
   | 'space'
   | 'environment'
@@ -28,7 +26,6 @@ export type Cue = Failure | 'start' | 'success'
 export interface Identity {
   form: Species
   level: number
-  energy: number
   unlocked: readonly Species[]
   unlockAll: boolean
   discoveredCreatures: readonly Species[]
@@ -57,7 +54,6 @@ export function available(
   if (config.groundedOnly && !grounded) return 'air'
   if (locked(player, id)) return 'locked'
   if (cooldown > 0) return 'cooldown'
-  if (player.energy < species[id].energy.activation) return 'energy'
 }
 
 export interface ShiftPort {
@@ -66,7 +62,7 @@ export interface ShiftPort {
   restriction(id: Species): Failure | undefined
   fits(id: Species): boolean
   // Installs the shape and prepares the rig, restoring the old shape on error.
-  install(change: Pick<Identity, 'form' | 'energy'>): void
+  install(change: Pick<Identity, 'form'>): void
   cue(event: Cue, id: Species): void
 }
 
@@ -119,8 +115,7 @@ export class ShiftEngine {
     try {
       failure = this.validate(id)
       if (!failure) {
-        const energy = this.port.read().energy - species[id].energy.activation
-        this.port.install({ form: id, energy })
+        this.port.install({ form: id })
       }
     } catch {
       failure = 'failed'

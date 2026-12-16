@@ -21,7 +21,6 @@ try {
     await press('Escape')
     await p.getByLabel('Unlock all forms (dev)').check()
     await p.getByLabel('Transformation sounds').check()
-    await p.getByText('Reset energy').click()
     await press('Escape')
   }
   await reset()
@@ -45,8 +44,7 @@ try {
   await p.evaluate(() => (window.segment = 'during'))
   const ids = ['human', 'rabbit', 'wolf', 'eagle']
   const tour = [2, 1, 3, 2, 4, 3, 4, 1, 4, 2, 3, 1]
-  let energy = 100,
-    baseline
+  let baseline
   const visits = new Set()
   for (let i = 1; i <= 108; i++) {
     await p.waitForFunction(() => {
@@ -54,10 +52,6 @@ try {
       return s.phase === 'stable' && !s.cooldown && primal.motion.grounded
     })
     const n = tour[(i - 1) % tour.length]
-    if ((i - 1) % 6 === 0 && i > 1) {
-      await reset()
-      energy = 100
-    }
     const old = await inspect()
     visits.add(old.form + '>' + ids[n - 1])
     await press(String(n))
@@ -68,8 +62,7 @@ try {
       { timeout: 3500 },
     )
     const v = await inspect()
-    energy -= [0, 5, 10, 20][n - 1]
-    assert.equal(v.energy, energy)
+    assert.equal(v.oxygen, 100)
     assert.equal(v.playerColliders, 1)
     assert.deepEqual(v.visible, [v.form])
     assert(v.cooldown > 0)

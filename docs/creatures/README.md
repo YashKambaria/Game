@@ -45,7 +45,7 @@ Use a feet-level origin, metres, Y up and −Z forward. Give each action a uniqu
 ## Add a species
 
 1. Write a module under `tools/creatures` with a `build()` function and add it to the default list in `build.py`. Export `public/models/<id>.glb`. Keep locomotion cycles in place and align phase across related gaits. Record provenance and license.
-2. Add a stable ID to `species` in `src/game/creatures/registry.ts`. Configure clip names, one-shots, protection, strides and optional floor contact joints. Set level, category, speeds, jump, scale, abilities, energy, environment tags and mastery. Configure the preview framing independently of the chase camera.
+2. Add a stable ID to `species` in `src/game/creatures/registry.ts`. Configure clip names, one-shots, protection, strides and optional floor contact joints. Set level, category, speeds, jump, scale, abilities, breathing medium, joint, local breathing offset and breath duration, environment tags and mastery. Configure the preview framing independently of the chase camera.
 3. Match collider dimensions to the intended body volume. Capsule arguments are half the straight section and radius, box arguments are half-extents and ball arguments are radius. Set centre height above the feet. Add a matching SVG path to `symbols` in `src/game/creatures/symbols.ts`. Open [the studio](http://localhost:5173/creatures) on the Vite dev port and follow the [preview controls](../../README.md#creature-studio).
 4. Run verification and inspect contact, silhouette and transitions in the browser. Wildlife uses the shared rig pool in `Wildlife.tsx`. The game uses each form’s ground policy with the shared `GroundController`. Keep new forms behind the player unlock checks.
 

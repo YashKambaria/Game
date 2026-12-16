@@ -17,14 +17,14 @@ Start in Emerald Valley and explore the surrounding **Verdant Basin**. Follow fo
 
 **Try all four in development.** Start Vite, press Escape, check **Unlock all forms (dev)** and resume. Hold **Q** and release over a form or **1–4** to shift directly. New players start at level 1 with Human unlocked. Developer preview pauses XP and does not grant permanent forms.
 
-| Key | Form | Level | Primal Energy | Movement |
+| Key | Form | Level | Breath | Movement |
 | --- | --- | ---: | ---: | --- |
-| 1 | Human | 1 | 0 | Walk, run, sprint, jump |
-| 2 | [Rabbit](docs/shifting/tree.jpg) | 2 | 5 | Hop, sprint, high jump and crouch |
-| 3 | [Wolf](docs/shifting/sprint3.jpg) | 5 | 10 | Run, sprint, leap, track, howl and use night vision |
-| 4 | [Eagle](docs/shifting/rock.jpg) | 7 | 20 | Walk, fly, glide, dive and perch |
+| 1 | Human | 1 | 40 s | Walk, run, sprint, jump |
+| 2 | [Rabbit](docs/shifting/tree.jpg) | 2 | 20 s | Hop, sprint, high jump and crouch |
+| 3 | [Wolf](docs/shifting/sprint3.jpg) | 5 | 30 s | Run, sprint, leap, track, howl and use night vision |
+| 4 | [Eagle](docs/shifting/rock.jpg) | 7 | 15 s | Walk, fly, glide, dive and perch |
 
-Start with 100 energy. Shifts take 0.9 seconds, require stable ground and sufficient space, then have a one-second cooldown. Only a successful swap spends energy. In development, press Escape and select **Reset energy** to refill. There is no passive recharge yet. Pause settings also include **Reduced effects** and opt-in **Transformation sounds**. The temporary unlock resets on reload.
+Shifts take 0.9 seconds, require stable ground and sufficient space, then have a one-second cooldown. Shifts preserve your oxygen percentage. When your nose or beak goes underwater, the blue bubble gauge drains. At zero you lose 5 HP per second. Surface to recover 20 oxygen per second. Pause settings also include **Reduced effects** and opt-in **Transformation sounds**. The temporary unlock resets on reload.
 
 [Transformation wheel](docs/shifting/wheel.jpg) · [Creature collection](docs/shifting/collection.jpg) · [Shift stages, architecture and test results](docs/shifting/README.md) · [Creature assets](docs/creatures/README.md)
 
@@ -44,7 +44,7 @@ Hold **Q** and point toward a form. The top slot is 1 and slots run clockwise to
 
 ## Phase 9C · Food, water and camp recovery
 
-Health, stamina, Primal Energy, satiety and hydration persist between forms and reloads. Stand still near food and press **Y** to eat. Use **U** at a freshwater bank to drink. **K** at the campfire or a teal pennant restores all resources and sets your defeat checkpoint. Avoid the flames and long falls. Hunger and thirst weaken stamina recovery and endurance. Empty food or water gauges gradually drain health. Defeat returns you to your last safe camp with your progression intact.
+Health, stamina, oxygen, satiety and hydration persist between forms and reloads. Stand still near food and press **Y** to eat. Use **U** at a freshwater bank to drink. **K** at the campfire or a teal pennant restores all resources and sets your defeat checkpoint. Avoid the flames and long falls. Hunger and thirst weaken stamina recovery and endurance. Empty food or water gauges gradually drain health. Defeat returns you to your last safe camp with your progression intact.
 
 Heat increases water use. Cold increases food use. Both make exertion more costly. Shade and rest help in heat, while movement helps in cold. Wolf has the strongest cold resistance and Eagle the strongest heat resistance. In development use **Esc → Environment controls → Climate profile** to simulate extreme conditions.
 
@@ -236,7 +236,7 @@ Emerald Valley stays resident. Its 136 m square joins streamed 128 m chunks thro
 
 ## Gameplay checks
 
-- Run `npm test` for movement, transformations, Rapier, geography and streaming checks. Follow the [browser test guide](docs/shifting/README.md#repeat-verification) to repeat the 108-shift run. Try a rabbit beside the arch pillar and check that a [blocked shift](docs/shifting/blocked.jpg) leaves energy unchanged.
+- Run `npm test` for movement, transformations, Rapier, geography and streaming checks. Follow the [browser test guide](docs/shifting/README.md#repeat-verification) to repeat the 108-shift run. Try a rabbit beside the arch pillar and check that a [blocked shift](docs/shifting/blocked.jpg) preserves the current body.
 
 - Run `npm run verify:creatures` to validate the exported rigs, clip mappings, playback, sampled deformation and walking contact. In the studio, check all four models and switch between gaits, jumps and landings.
 - Walk and sprint down the starting slope. Jump while moving, release the keys, and confirm the landing settles.

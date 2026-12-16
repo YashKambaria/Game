@@ -21,7 +21,7 @@ function arena(t, id = 'human') {
   }
   solid(0, -1, 0, 100, 1, 100)
   const resources = fullVitals()
-  const player = { form: id, energy: 100, level: 1, hp: 56, xp: 15, unlockAll: true }
+  const player = { form: id, oxygen: 100, level: 1, hp: 56, xp: 15, unlockAll: true }
   const motor = createMovement(physics, ground, resources),
     m = motor.motion
   const body = world.createRigidBody(
@@ -182,7 +182,7 @@ test('takeoff, climb, bank, glide, dive and speed limits', (t) => {
   assert.equal(a.animation(), 'takeoff')
   assert(a.pos().y > 0.3)
   assert.equal(a.shift.request('human'), 'air')
-  assert.equal(a.player.energy, 100)
+  assert.equal(a.player.oxygen, 100)
   a.tick(144)
   assert(a.pos().y > 15)
   assert.equal(a.animation(), 'flap')

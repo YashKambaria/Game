@@ -19,7 +19,7 @@ try {
         JSON.stringify({
           version: 1,
           hp: 61,
-          energy: 45,
+          oxygen: 100,
           stamina: 0,
           delay: 2,
           exhausted: true,
@@ -41,14 +41,14 @@ try {
   await until(() => primal.inspect().form === 'rabbit' && primal.inspect().phase === 'stable')
   const rabbit = await inspect()
   assert.equal(rabbit.hp, 61)
-  assert.equal(rabbit.energy, 40)
+  assert.equal(rabbit.oxygen, 100)
   assert(rabbit.hydration < 9 && rabbit.satiety < 14)
   await page.waitForTimeout(1250)
-  assert.equal((await inspect()).energy, 40)
+  assert.equal((await inspect()).oxygen, 100)
   await page.reload()
   await ready()
   const restored = await inspect()
-  assert.equal(restored.energy, 40)
+  assert.equal(restored.oxygen, 100)
   assert.equal(restored.hp, 61)
   assert(restored.hydration <= rabbit.hydration && restored.stamina < 100)
   await key('Escape')
@@ -59,7 +59,7 @@ try {
   await key('k')
   await until(() => primal.inspect().hp === 100)
   const camp = await inspect()
-  assert(camp.stamina === 100 && camp.energy === 100 && camp.satiety > 99 && camp.hydration > 99)
+  assert(camp.stamina === 100 && camp.oxygen === 100 && camp.satiety > 99 && camp.hydration > 99)
   console.log('Persistence, shift, pause and camp passed')
   const before = await journal()
   await page.evaluate(() => primal.relocate(2.72, 13.04))

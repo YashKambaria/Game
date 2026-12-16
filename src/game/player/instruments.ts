@@ -17,6 +17,7 @@ export function instruments(
 ) {
   const percent = Math.ceil((v.stamina * 100) / maximum.stamina)
   gauge('bolt', percent)
+  gauge('oxygen', Math.ceil(v.oxygen))
   gauge('heart', Math.ceil((v.hp * 100) / maximum.hp))
   gauge('grain', Math.ceil((v.satiety * 100) / maximum.satiety))
   gauge('water', Math.ceil((v.hydration * 100) / maximum.hydration))

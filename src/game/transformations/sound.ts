@@ -26,9 +26,7 @@ export function chimes() {
               ? [740, 988, 1480]
               : event === 'locked'
                 ? [247, 185]
-                : event === 'energy'
-                  ? [294, 220, 147]
-                  : [196, 165]
+                : [196, 165]
         notes.forEach((frequency, i) => {
           const voice = ctx.createOscillator(),
             gain = ctx.createGain()

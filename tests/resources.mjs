@@ -14,27 +14,27 @@ import {
   warning,
 } from '../src/game/resources/model.ts'
 import { restoreResources, saveResources, resourceKey } from '../src/game/resources/save.ts'
-import { maximum, costs } from '../src/game/resources/config.ts'
+import { costs } from '../src/game/resources/config.ts'
 
 test('legacy and invalid saves get defaults and out-of-range values are bounded', () => {
-  const defaults = { resources: fullVitals(), energy: maximum.energy }
+  const defaults = { resources: fullVitals() }
   for (const raw of [null, '{', '{"receipts":{}}', '{"version":0}'])
     assert.deepEqual(restoreResources(raw), defaults)
-  const { resources, energy } = restoreResources(
+  const { resources } = restoreResources(
     JSON.stringify({ version: 1, stamina: -3, hp: 220, energy: 0, hydration: 'bad', satiety: 1 }),
   )
   assert.equal(resources.hp, 100)
   assert.equal(resources.stamina, 0)
   assert(resources.exhausted)
-  assert.equal(energy, 0)
+  assert.equal(resources.oxygen, 100)
   assert.equal(resources.hydration, 100)
   assert.equal(resources.satiety, 1)
 })
 
 test('save roundtrip keeps all five reserves, exhaustion and remaining delay', (t) => {
   const snapshot = {
-    energy: 45,
     resources: {
+      oxygen: 45,
       heat: 0.32,
       cold: 0.1,
       hp: 67,

@@ -20,8 +20,8 @@ const symbols = {
     'M5 23 3 21 17 7 19 9Z M13 15Q20 11 23 14Q19 19 13 17Z M8 20Q14 16 18 19Q14 24 8 22Z M7 16Q1 12 4 6Q10 9 7 16Z M12 11Q6 7 10 2Q15 4 12 11Z M16 8Q15 2 22 1Q23 7 16 8Z',
   water: 'M12 1C10 6 4 11 4 15A8 8 0 0 0 20 15C20 11 14 6 12 1ZM7 14Q8 18 12 20Q6 20 7 14Z',
   heart: 'M12 21C9 18 2 14 2 8A5.5 5.5 0 0 1 12 5A5.5 5.5 0 0 1 22 8C22 14 15 18 12 21Z',
+  oxygen: 'M8 9a7 7 0 1 0 0 14A7 7 0 0 0 8 9M4 16a4 4 0 0 1 4-4v2a2 2 0 0 0-2 2Zm14-15a4 4 0 1 0 0 8a4 4 0 1 0 0-8M19 12a2 2 0 1 0 0 4a2 2 0 1 0 0-4',
   bolt: 'M14 1 3 14H10L8 23 21 9H14L17 1Z',
-  fire: 'M13 1C14 8 6 8 8 14Q5 13 5 9C-1 17 6 23 12 23C21 23 24 14 18 8Q18 12 16 12Q19 5 13 1M12 13Q18 20 12 21Q7 20 12 13',
 }
 function Gauge({
   symbol,
@@ -137,6 +137,9 @@ function Help() {
           </span>
         </div>
       ))}
+      <p className="breath-tip">
+        {species[form].breathing.seconds}s of oxygen underwater. Surface to refill before you lose health.
+      </p>
     </section>
   )
 }
@@ -348,7 +351,6 @@ export function Hud({
     paused,
     set,
     level,
-    energy,
     resources,
     xp,
     total,
@@ -375,7 +377,7 @@ export function Hud({
           symbol="bolt"
           value={Math.ceil((resources.stamina * 100) / maximum.stamina)}
         />
-        <Gauge name="Primal Energy" symbol="fire" value={(energy * 100) / maximum.energy} />
+        <Gauge name="Oxygen" symbol="oxygen" value={Math.ceil(resources.oxygen)} />
         <div className="needs">
           <Gauge
             name="Hunger (satiety)"

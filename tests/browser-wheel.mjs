@@ -46,7 +46,7 @@ try {
   await shot('wheel')
   await up()
   await p.locator('.shift-toast.locked').waitFor()
-  assert.equal((await stats()).energy, 100)
+  assert.equal((await stats()).oxygen, 100)
   await key('p')
   await p.locator('.collection nav button').nth(2).click()
   await shot('collection')
@@ -94,7 +94,7 @@ try {
   await p.waitForFunction(() => !primal.motion.grounded)
   await pick(5)
   await p.locator('.shift-toast.air').waitFor()
-  assert.equal((await stats()).energy, 95)
+  assert.equal((await stats()).oxygen, 100)
   await ready()
   await pick(5)
   await stable('wolf')
@@ -104,7 +104,7 @@ try {
   await cooled()
   await pick(1)
   await stable('human')
-  assert.equal((await stats()).energy, 65)
+  assert.equal((await stats()).oxygen, 100)
   await cooled()
   await p.mouse.click(720, 420)
   await p.waitForFunction(() => document.pointerLockElement)
@@ -127,11 +127,11 @@ try {
   await ready()
   await preview()
   await pick(3)
-  await p.locator('.shift-toast.energy').waitFor()
-  assert.equal((await stats()).energy, 2)
+  await stable('rabbit')
+  assert.equal((await stats()).oxygen, 100)
   assert.deepEqual(errors, [])
   console.log(
-    'Wheel, assignments, reload, preview, pointer lock, four forms, cooldown, airborne and energy checks passed',
+    'Wheel, assignments, reload, preview, pointer lock, four forms, cooldown, airborne and legacy save checks passed',
   )
 } finally {
   console.log(errors)
