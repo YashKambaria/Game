@@ -1,3 +1,4 @@
+import { QuestScene } from '../quests/QuestScene'
 import { testing } from '../core/mode.ts'
 import { Forage } from '../resources/ForageField'
 import { Beacons } from '../trials/Beacons'
@@ -68,6 +69,7 @@ export function Emerald() {
         wildlife={
           <Suspense fallback={null}>
             <Wildlife area={area} />
+            <QuestScene />
           </Suspense>
         }
       >

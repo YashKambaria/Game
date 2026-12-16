@@ -94,3 +94,31 @@ test('wildlife notes survive reload with exactly one receipt per species', () =>
   assert.equal(standing(book).total, 75)
   assert(!book.unlocked.includes('rabbit'))
 })
+
+test('a hidden hare stays detectable and an obstructed escape turns without dropping the threat', () => {
+  const hare = make('rabbit'),
+    wolf = make('wolf', 'wolf', -26)
+  hare.a.state = 'hide'
+  assert.equal(detect(wolf, 'human', at(55), true, [hare]).id, hare.n.id)
+  const blocked = { ...flat, clear: (_, p) => p.x >= -29.04 }
+  for (let i = 0; i < 38; i++) {
+    wolf.a.x = hare.a.x + 2
+    wolf.a.z = hare.a.z
+    hare.perceive(detect(hare, 'human', at(60), false, [wolf]), 1)
+    hare.update(blocked, at(60), 0.1)
+    assert.equal(hare.a.state, 'flee')
+    assert(hare.a.x >= -29.04)
+  }
+  assert(distance(hare.a, hare.n) > 1)
+  for (let i = 0; i < 9; i++) step(hare, 'human', at(60))
+  assert.equal(hare.a.state, 'hide')
+})
+test('a wolf stays with moving prey through close range and recovery', () => {
+  const wolf = make('wolf')
+  for (let i = 0; i < 75; i++) {
+    const p = at(-27 + Math.sin(i * 0.1), 6 + Math.cos(i * 0.1))
+    assert.equal(step(wolf, 'rabbit', p), 'pursue')
+    assert(distance(wolf.a, p) < 2.1)
+  }
+  assert.equal(step(wolf, 'rabbit', at(20)), 'return')
+})

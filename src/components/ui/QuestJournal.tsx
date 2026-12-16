@@ -61,7 +61,10 @@ function Book() {
   const close = () => useGame.getState().set({ journalOpen: false, paused: false })
   const done = log.active[q.id] ?? []
   const pending = current(q, done)
-  const inscription = q.stages.flat().find((o) => o.kind === 'interact')
+  const inscription = q.stages
+    .flat()
+    .reverse()
+    .find((o) => o.kind === 'interact')
   const complete = state === 'Completed'
   const requirements = [
     'Level ' + q.level,
@@ -171,6 +174,13 @@ function Book() {
                   >
                     <b>{checked ? '✓' : pending.includes(o) ? '◆' : '◇'}</b>
                     {o.text}
+                    {checked && o.kind === 'interact' && !complete && <small> {o.dialogue}</small>}
+                    {o.kind === 'interact' && log.misses?.[o.id] && (
+                      <small>
+                        {' '}
+                        {o.hints?.[Math.min(log.misses[o.id] - 1, o.hints.length - 1)]}
+                      </small>
+                    )}
                     {o.kind === 'interact' && !checked ? ' (E)' : ''}
                   </li>
                 )

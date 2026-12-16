@@ -2,10 +2,19 @@ import type { Species } from '../creatures/registry.ts'
 import type { Point } from '../world/plan/coordinates.ts'
 
 export type Zone = { point: Point; radius: number }
+export type Option = { object: string; point: Point; text: string; mistake?: string }
 export type Objective = { id: string; text: string } & (
   | ({ kind: 'reach' | 'checkpoint' } & Zone)
+  | ({ kind: 'vault'; deck: number } & Zone)
   | ({ kind: 'discover'; landmark: string } & Zone)
-  | ({ kind: 'interact'; object: string; dialogue: string } & Zone)
+  | ({
+      kind: 'interact'
+      object: string
+      dialogue: string
+      options?: Option[]
+      hints?: string[]
+      site?: boolean
+    } & Zone)
   | ({ kind: 'ability'; ability: string; form: Species } & Partial<Zone>)
 )
 export interface Quest {
@@ -21,9 +30,16 @@ export interface Quest {
   // Stages run in order. All objectives in a stage can be completed in any order.
   stages: Objective[][]
 }
-export type Log = { active: Record<string, string[]>; tracked?: string }
+export type Log = {
+  active: Record<string, string[]>
+  tracked?: string
+  choices?: Record<string, string>
+  misses?: Record<string, number>
+}
 export type Context = { level: number; form: Species; has: (key: string) => boolean }
 export type Event =
+  | { kind: 'danger' }
+  | { kind: 'vault'; point: Point; height: number }
   | { kind: 'accept'; id: string }
   | { kind: 'track'; id: string }
   | { kind: 'position'; point: Point }
@@ -53,6 +69,9 @@ export function current(q: Quest, done: string[]) {
 export function within(zone: Zone, p: Point) {
   return (p[0] - zone.point[0]) ** 2 + (p[1] - zone.point[1]) ** 2 <= zone.radius ** 2
 }
+export function optionAt(o: Extract<Objective, { kind: 'interact' }>, point: Point) {
+  return o.options?.find((option) => within({ point: option.point, radius: 1.55 }, point))
+}
 function matches(o: Objective, event: Event, c: Context) {
   switch (o.kind) {
     case 'ability':
@@ -63,8 +82,20 @@ function matches(o: Objective, event: Event, c: Context) {
         (!o.point ||
           (!!event.point && within({ point: o.point, radius: o.radius ?? 3 }, event.point)))
       )
-    case 'interact':
-      return event.kind === 'interact' && event.object === o.object && within(o, event.point)
+    case 'vault':
+      return (
+        event.kind === 'vault' &&
+        c.form === 'human' &&
+        within(o, event.point) &&
+        event.height >= o.deck + 0.57 &&
+        event.height < o.deck + 2.6
+      )
+    case 'interact': {
+      if (event.kind !== 'interact' || c.form !== 'human' || !within(o, event.point)) return false
+      if (!o.options) return event.object === o.object
+      const option = optionAt(o, event.point)
+      return option && option.object === event.object && !option.mistake
+    }
     case 'discover':
       return (
         c.has('landmark:' + o.landmark) ||
@@ -94,6 +125,20 @@ export function readLog(quests: Quest[], saved: unknown, c: Context): Log {
       if (stage.some((o) => !done.includes(o.id))) break
     }
     if (current(q, done).length) log.active[q.id] = done
+    if (log.active[q.id])
+      for (const o of q.stages.flat()) {
+        if (o.kind !== 'interact') continue
+        const picked = data?.choices?.[o.id]
+        if (
+          done.includes(o.id) &&
+          picked &&
+          o.options?.some((v) => v.object === picked && !v.mistake)
+        )
+          (log.choices ??= {})[o.id] = picked
+        const attempts = data?.misses?.[o.id]
+        if (attempts && Number.isInteger(attempts) && attempts > 0 && current(q, done).includes(o))
+          (log.misses ??= {})[o.id] = Math.min(3, attempts)
+      }
     if (data?.tracked === q.id && log.active[q.id]) log.tracked = q.id
   }
   return log
@@ -116,6 +161,21 @@ export function advance(quests: Quest[], log: Log, event: Event, c: Context) {
     const accepting = event.kind === 'accept'
     if (accepting ? state !== 'Available' || q.id !== event.id : state !== 'Active') continue
     const done = [...(log.active[q.id] ?? [])]
+    if (event.kind === 'danger' && q.id === 'echoes' && done.includes('snare')) {
+      next = { ...log, active: { ...log.active, echoes: [] } }
+      messages.push('The hare bolted back to the snare. Wait for the wolves to move away.')
+      continue
+    }
+    if (event.kind === 'interact' && c.form === 'human')
+      for (const o of current(q, done)) {
+        if (o.kind !== 'interact' || !within(o, event.point)) continue
+        const attempt = optionAt(o, event.point)
+        if (!attempt?.mistake || attempt.object !== event.object) continue
+        const count = Math.min(3, (log.misses?.[o.id] ?? 0) + 1)
+        next = { ...log, misses: { ...log.misses, [o.id]: count } }
+        messages.push(attempt.mistake)
+        dialogue = o.hints?.[Math.min(count - 1, o.hints.length - 1)] ?? ''
+      }
     if (accepting) messages.push('Accepted · ' + q.title)
     // A single action cannot satisfy two successive stages. Previously recorded
     // discoveries can still satisfy the next stage immediately.
@@ -133,11 +193,27 @@ export function advance(quests: Quest[], log: Log, event: Event, c: Context) {
     }
     if (!accepting && first) continue
     if (next === log) next = { ...log, active: { ...log.active } }
+    if (event.kind === 'interact')
+      for (const o of current(q, log.active[q.id] ?? [])) {
+        if (o.kind === 'interact' && o.options && done.includes(o.id)) {
+          next.choices = { ...next.choices, [o.id]: event.object }
+          if (next.misses) {
+            next.misses = { ...next.misses }
+            delete next.misses[o.id]
+            if (!Object.keys(next.misses).length) delete next.misses
+          }
+        }
+      }
     if (accepting) next.tracked = q.id
     if (current(q, done).length) next.active[q.id] = done
     else {
       delete next.active[q.id]
       if (next.tracked === q.id) delete next.tracked
+      if (next.choices) {
+        next.choices = { ...next.choices }
+        for (const o of q.stages.flat()) delete next.choices[o.id]
+        if (!Object.keys(next.choices).length) delete next.choices
+      }
       completed.push(q)
       messages.push(q.title + ' complete · +' + q.xp + ' XP')
     }

@@ -69,16 +69,24 @@ export function sense(
     const score =
       { prey: 6, territorial: 5, predator: 4, cautious: 3, friendly: 1 }[role] * 30 -
       d +
-      (id === 'player' ? 3 : 0)
+      (id === a.target ? 1.5 : 0) +
+      (kind === 'wolf' && n.kind === 'rabbit' ? 12 : 0)
     if (score <= priority) return
-    const source = d < 1.4 ? 'near' : d <= range && los(a, p) ? 'sight' : scent ? 'scent' : null
+    const source =
+      d < (n.kind === 'rabbit' && kind === 'wolf' ? 4 : 1.4)
+        ? 'near'
+        : d <= range && los(a, p)
+          ? 'sight'
+          : scent
+            ? 'scent'
+            : null
     if (!source) return
     priority = score
     best = { role, target: { x: p.x, y: p.y, z: p.z }, id, kind, source }
   }
   consider(player, form, 'player')
   for (const other of neighbors) {
-    if (other === self || other.a.state === 'hide') continue
+    if (other === self) continue
     const samePack = n.kind === 'wolf' && other.n.kind === 'wolf' && gap(n, other.n) < 15
     consider(other.a, other.n.kind, other.n.id, samePack)
   }

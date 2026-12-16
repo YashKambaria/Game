@@ -1,9 +1,12 @@
+import { ground } from '../game/world/terrain'
+import { enabled, houses } from '../game/world/basin/settlement'
 import { sandbox } from '../game/core/mode.ts'
 import { create } from 'zustand'
 import {
   advance,
   current,
   within,
+  optionAt,
   type Event,
   type Log,
   type Objective,
@@ -65,6 +68,24 @@ function pending(log: Log) {
   }
   return zones
 }
+export function siteAction(object?: string) {
+  if (!object || previewing()) return
+  if (object === 'bearing' && enabled(houses[0], 'mill')) {
+    useQuests.setState({
+      notice: {
+        messages: ['The axle is turning. Stop the wheel before seating the bearing.'],
+        dialogue: '',
+      },
+    })
+    return
+  }
+  dispatch({ kind: 'interact', object, point: [pose.x, pose.z] })
+}
+export function checkPack(unsafe: boolean) {
+  const { log } = useQuests.getState()
+  if (unsafe && log.active.echoes?.includes('snare')) dispatch({ kind: 'danger' })
+}
+let strideX = Infinity
 let previous: Log | undefined
 let lastX = Infinity,
   lastZ = Infinity,
@@ -74,6 +95,13 @@ export function observe(grounded: boolean, ability: string) {
   if (ability && lastAbility !== ability)
     dispatch({ kind: 'ability', ability, point: [pose.x, pose.z] })
   lastAbility = ability
+  const from = strideX
+  strideX = pose.x
+  if (!grounded && !pose.flying && !previewing() && log.active.crossing && pose.x - from < 1.5) {
+    for (const o of pending(log))
+      if (o.kind === 'vault' && from < o.point[0] && pose.x >= o.point[0])
+        dispatch({ kind: 'vault', point: [pose.x, pose.z], height: pose.y })
+  }
   if (!grounded || previewing()) {
     previous = undefined
     if (prompt) useQuests.setState({ prompt: undefined })
@@ -89,12 +117,20 @@ export function observe(grounded: boolean, ability: string) {
   const point = [x, z] as const
   if (goals.some((o) => (o.kind === 'reach' || o.kind === 'checkpoint') && within(o, point)))
     dispatch({ kind: 'position', point })
-  const next = pending(useQuests.getState().log).find(
-    (o): o is Interaction => o.kind === 'interact' && within(o, point),
-  )
-  if (next !== useQuests.getState().prompt) useQuests.setState({ prompt: next })
+  let next: Interaction | undefined
+  for (const o of pending(useQuests.getState().log)) {
+    if (o.kind !== 'interact' || o.site || !within(o, point)) continue
+    const floor = o.id === 'bearing' ? houses[0].y : ground(x, z)
+    if (Math.abs(pose.y - floor) > 2.1) continue
+    const option = optionAt(o, point)
+    if (o.options && !option) continue
+    next = option ? { ...o, object: option.object, text: option.text } : o
+    break
+  }
+  if (next?.object !== useQuests.getState().prompt?.object) useQuests.setState({ prompt: next })
 }
 export function interact() {
   const { prompt } = useQuests.getState()
+  if (prompt?.object === 'bearing') return siteAction(prompt.object)
   if (prompt) dispatch({ kind: 'interact', object: prompt.object, point: [pose.x, pose.z] })
 }

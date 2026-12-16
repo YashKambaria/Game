@@ -1,3 +1,5 @@
+import { checkPack } from '../../stores/quests'
+import { useTrial } from '../../stores/trials'
 import { testing } from '../core/mode.ts'
 import { arena, recoil, striking } from '../combat/session'
 import { sense, spatial, shelter, type Sight } from './ecosystem'
@@ -88,7 +90,12 @@ function Resident({
     t.t += dt
     while (t.t >= t.interval) {
       t.from.set(a.x, a.y, a.z)
-      if (!w?.warning && !w?.move && !w?.reaction) agent.update(habitat, pose, t.interval)
+      if (
+        !w?.reaction &&
+        ((!w?.warning && !w?.move) ||
+          (slot.kind === 'wolf' && a.state === 'pursue' && a.target === (w?.prey || 'player')))
+      )
+        agent.update(habitat, pose, t.interval)
       t.t -= t.interval
       t.interval = cadence(d)
     }
@@ -305,6 +312,10 @@ export function Wildlife({ area }: { area: Area }) {
     )
     combat.sync(active, contact)
     const awake = active.filter((agent) => combat.residents.get(agent)?.hp)
+    if (useTrial.getState().phase !== 'running')
+      checkPack(
+        awake.some(({ n, a }) => n.kind === 'wolf' && distance(a, pose) < 4 && sight(a, pose)),
+      )
     nearby.current = spatial(awake, (v) => v.a)
     let candidate: Agent | undefined,
       closest = Infinity

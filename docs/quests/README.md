@@ -1,6 +1,6 @@
-# Phase 7A · The first oath
+# Phase 11C.1 · Interactive quests
 
-Open **J** and accept **The Silent Ring**. From camp, follow the trail north, then northwest to the stone arch. Stand near the ring and press **E** when prompted. Its words remain in the completed journal entry. **J** or **Escape** resumes play. Click the landscape to recapture the mouse.
+Open **J** and accept **The Silent Ring**. From camp, follow the trail north, then northwest to the stone arch. Stand near the ring and press **E** when prompted. Use the verse in the journal to activate three seals. Mistakes reveal stronger hints. **J** or **Escape** resumes play. Click the landscape to recapture the mouse.
 
 Accepting a quest tracks it. All accepted quests advance even when untracked. The gold star shows the first unfinished objective of the current stage. On the map, click **Quest objective** to center it. The cyan personal waypoint stays independent. Both show straight-line guidance, so follow paths around water and cliffs.
 
@@ -8,13 +8,13 @@ Accepting a quest tracks it. All accepted quests advance even when untracked. Th
 
 | Quest | Requires | Route | XP |
 | --- | --- | --- | ---: |
-| The Silent Ring | Level 1 | Ruins → ring inscription | 150 |
-| A Borrowed Heartbeat | Level 2 and The Silent Ring | Forest and lake in either order → ring | 250 |
-| The Sunward Oath | Level 3 and A Borrowed Heartbeat | Waystone Meadow → Court of the Sun | 450 |
-| Three Shadows | Level 4 and The Sunward Oath | Mountain Ridge → ring | 500 |
-| The River’s Memory | Level 1 | Falls → campfire | 200 |
-| Under the Elderwood | Level 2 and The Silent Ring | Western grove → cavern → crystals | 400 |
-| Above the Silverflow | Level 2 | West approach → arch deck → east bank | 350 |
+| The Silent Ring | Level 1 | Read verse → solve sky seals | 150 |
+| A Borrowed Heartbeat | Level 2 and The Silent Ring | Free the hare → avoid wolves → release at camp | 250 |
+| The Sunward Oath | Level 3 and A Borrowed Heartbeat | Sunken Court → align both mirrors → activate altar | 450 |
+| Three Shadows | Level 4 and The Sunward Oath | Orchard Row → compare testimony and wagon → identify escape route | 500 |
+| The River’s Memory | Level 1 | Sedge mill → ledger → chest → stop and repair runner → restart wheel | 200 |
+| Under the Elderwood | Level 2 and The Silent Ring | Moonstone Cavern → choose passage → open chamber | 400 |
+| Above the Silverflow | Level 2 | West approach → jump two spars → east bank | 350 |
 | The Smallest Scout | Level 2 and Agility | West trail → crouch as Rabbit → camp | 750 |
 | The Pack’s Reply | Level 5 and Instinct | Track as Wolf at camp → west trail → howl at the ruins | 800 |
 | The Long Road Home | Level 3 | Waystone Meadow → southwest bend → Court of the Sun → camp | 900 |
@@ -34,18 +34,18 @@ Each step costs `progression.base × current level`. With the default base of 10
 | The Sunward Oath and The Long Road Home, qualifying for Eagle | 450 + 900 | 4,500 |
 | Freedom | 750 | 5,250 |
 
-Accept A Borrowed Heartbeat before scouting. Take both southern quests before leaving camp. Follow the southwest bend, enter the court between the pillars and read the inscription with **E** before returning home. The other four quests offer alternative XP. No reward needs repeating.
+Accept A Borrowed Heartbeat before scouting. Restore the mirrors at Sunken Court northwest of camp. The separate courier route still uses the southern Court of the Sun. The other four quests offer alternative XP. No reward needs repeating.
 
 ## Implementation
 
 - `src/game/quests/catalog.ts` uses stable quest and objective IDs. Stages execute in sequence. Within a stage, objectives run in parallel. Reuse world anchors and specify interaction radii in metres.
 - `engine.ts` handles accept, track, discovery, position, interaction and ability events. A stage can require a fresh visit or checkpoint. Only discovery objectives credit older landmark receipts. Creature requirements check the current form. A challenge can also require a completed [shrine trial](../trials/README.md).
 - `src/stores/quests.ts` binds events to the game. Grounded movement checks only live zones. Successful action changes supply ability events. Developer unlocks pause quest progress and XP.
-- `primal.progression.v1` stores active objective IDs and one optional tracked quest. Completion comes from the existing `quest:<id>` XP receipt, written alongside the updated log. Pre-quest saves start with an empty log and keep all existing records. Use a single tab. Browser storage is local and simultaneous edits from multiple tabs can overwrite active progress.
+- `primal.progression.v1` stores active objective IDs, branch choices, hint attempts and one optional tracked quest. Old active quests retain acceptance and tracking. Obsolete steps drop out on load. Completion comes from the existing `quest:<id>` XP receipt, written alongside the updated log. Pre-quest saves start with an empty log and keep all existing records. Use a single tab. Browser storage is local and simultaneous edits from multiple tabs can overwrite active progress.
 
 ## Verification
 
-Run `npm test` and `npm run build`. With [isolated Playwright](../shifting/README.md#repeat-verification), run the following against the actual development and preview ports.
+Run `node --experimental-strip-types --test tests/quests.mjs` and `npm run build`. With [isolated Playwright](../shifting/README.md#repeat-verification), run the following against the actual development and preview ports.
 
 ```sh
 cp tests/browser-quests.mjs "$QA/"

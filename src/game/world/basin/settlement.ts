@@ -143,6 +143,7 @@ export function operate(p: { x: number; y: number; z: number }) {
   const { house, action } = next
   const on = enabled(house, action)
   let message = ''
+  let event: string | undefined
   if (action === 'door' && on && Math.abs(local(house, p).v - house.depth) < 0.9) {
     message = 'Step clear of the doorway.'
   } else {
@@ -159,9 +160,11 @@ export function operate(p: { x: number; y: number; z: number }) {
     } catch {
       message += ' Changes could not be saved.'
     }
+    if (action === 'book' || !on) event = flag(next)
     sitePrompt(next)
   }
   clearTimeout(timer)
   useSite.setState({ message })
   timer = window.setTimeout(() => useSite.setState({ message: '' }), 5100)
+  return event
 }

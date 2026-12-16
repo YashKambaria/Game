@@ -1,7 +1,8 @@
+import { courses, eligible } from '../src/game/trials/course.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { quests } from '../src/game/quests/catalog.ts'
-import { advance, current, status } from '../src/game/quests/engine.ts'
+import { advance, current, status, readLog } from '../src/game/quests/engine.ts'
 import { grant, restore, standing, requiredXP } from '../src/game/progression/rewards.ts'
 import { outside } from '../src/game/world/plan/frontiers.ts'
 import { locations } from '../src/game/progression/save.ts'
@@ -13,7 +14,7 @@ const context = (level = 1, keys = [], form = 'human') => ({
   has: (k) => keys.includes(k),
 })
 const accept = (id) => ({ kind: 'accept', id })
-const interact = { kind: 'interact', object: 'shrine', point: [-8, -15] }
+const interact = (object, ...point) => ({ kind: 'interact', object, point })
 const position = (x, z) => ({ kind: 'position', point: [x, z] })
 const [ring, echoes] = quests
 
@@ -42,59 +43,84 @@ test('level and prerequisite gates both apply, completed IDs never reopen', () =
   assert.equal(status(ring, log, c), 'Completed')
   assert.equal(advance(quests, log, accept('ring'), c).log, log)
 })
-test('ordered interaction needs the preceding discovery, correct object and proximity', () => {
+test('legacy progress rebases, symbol order and increasing hints survive reload', () => {
   const c = context()
-  const start = advance(quests, empty(), accept('ring'), c).log
-  assert.equal(status(ring, start, c), 'Active')
-  assert.equal(advance(quests, start, interact, c).log, start)
-  const found = advance(quests, start, { kind: 'discover', landmark: 'ruins' }, c).log
-  assert.equal(advance(quests, found, { ...interact, object: 'camp' }, c).log, found)
-  assert.equal(advance(quests, found, { ...interact, point: [0, 14] }, c).log, found)
-  const end = advance(quests, found, interact, c)
-  assert.deepEqual(end.completed, [ring])
-  assert(end.dialogue)
-  assert.equal(end.log.tracked, undefined)
+  let log = readLog(quests, { active: { ring: ['ruins'], water: ['falls'] }, tracked: 'ring' }, c)
+  assert.deepEqual(log, { active: { ring: [], water: [] }, tracked: 'ring' })
+  const step = (e) => {
+    const result = advance(quests, log, e, c)
+    log = result.log
+    return result
+  }
+  step(interact('sun-disc', -5, -18))
+  step(interact('verse', 0, 14))
+  assert.deepEqual(log.active.ring, [])
+  step(interact('verse', -8, -15))
+  const miss = interact('moon-disc', -11, -18)
+  const hint = step(miss).dialogue
+  log = readLog(quests, log, c)
+  assert.notEqual(step(miss).dialogue, hint)
+  step(interact('sun-disc', -11, -18))
+  assert.deepEqual(log.active.ring, ['verse'])
+  step(interact('sun-disc', -5, -18))
+  log = readLog(quests, log, c)
+  step(interact('star-disc', -8, -14.7))
+  assert.deepEqual(step(miss).completed, [ring])
   const book = restore(null)
-  book.quests = end.log
-  const reward = { kind: 'quest', id: ring.id, amount: ring.xp }
-  assert.equal(grant(book, reward), 150)
-  const reloaded = restore(JSON.stringify(book))
-  assert.equal(grant(reloaded, reward), 0)
-  assert.equal(standing(reloaded).total, 150)
-  assert.deepEqual(reloaded.quests, empty())
-})
-test('parallel objectives credit old discoveries, track one quest and resume after reload', () => {
-  const c = context(2, ['quest:ring', 'landmark:lake'])
-  let log = advance(quests, empty(), accept('echoes'), c).log
-  assert.deepEqual(log.active.echoes, ['lake'])
-  assert.equal(current(echoes, log.active.echoes)[0].id, 'forest')
-  log = advance(quests, log, accept('water'), c).log
-  assert.equal(log.tracked, 'water')
-  log = advance(quests, log, { kind: 'track', id: 'echoes' }, c).log
-  assert.equal(log.tracked, 'echoes')
-  const book = restore(null)
-  grant(book, { kind: 'quest', id: 'ring', amount: 150 })
-  grant(book, { kind: 'landmark', id: 'lake' })
   book.quests = log
-  const saved = restore(JSON.stringify(book))
-  assert.deepEqual(saved.quests, log)
-  const done = advance(quests, saved.quests, { kind: 'discover', landmark: 'forest' }, c).log
-  assert.equal(current(echoes, done.active.echoes)[0].id, 'shrine')
-  assert.equal(advance(quests, done, { kind: 'track', id: 'echoes' }, c).log.tracked, undefined)
+  const reward = { kind: 'quest', id: 'ring', amount: 150 }
+  grant(book, reward)
+  book.unlocked.push('rabbit')
+  const loaded = restore(JSON.stringify(book))
+  assert.deepEqual(loaded.unlocked, ['human', 'rabbit'])
+  assert.equal(grant(loaded, reward), 0)
+  assert.equal(standing(loaded).total, 150)
+  assert.deepEqual(loaded.quests.active, { water: [] })
 })
-test('ordered bridge checkpoints reject shortcuts and repeated positions', () => {
+test('rescue fails on danger and both cavern routes persist without granting the chamber', () => {
+  const c = context(2, ['quest:ring'])
+  let log = advance(quests, empty(), accept('echoes'), c).log
+  log = advance(quests, log, interact('snare', -25, 9), c).log
+  assert.deepEqual(log.active.echoes, ['snare'])
+  log = advance(quests, log, { kind: 'danger' }, c).log
+  assert.deepEqual(log.active.echoes, [])
+  for (const sign of [-1, 1]) {
+    const start = advance(
+      quests,
+      advance(quests, log, accept('moon'), c).log,
+      position(-786, -262),
+      c,
+    ).log
+    const choice = sign < 0 ? 'root' : 'stream'
+    const saved = readLog(
+      quests,
+      advance(quests, start, interact(choice, -786 + 1.95 * sign, -268.5), c).log,
+      c,
+    )
+    assert.equal(saved.choices.fork, choice)
+    assert.deepEqual(saved.active.moon, ['mouth', 'fork'])
+  }
+})
+test('bridge ignores walking, low jumps, reversed stages and flights', () => {
   const c = context(2)
   let log = advance(quests, empty(), accept('crossing'), c).log
-  const [a, b, d] = quests
-    .find((q) => q.id === 'crossing')
-    .stages.flat()
-    .map((o) => position(...o.point))
-  assert.equal(advance(quests, log, d, c).log, log)
-  log = advance(quests, log, a, c).log
-  assert.equal(advance(quests, log, a, c).log, log)
-  assert.equal(advance(quests, log, d, c).log, log)
-  log = advance(quests, log, b, c).log
-  assert.equal(advance(quests, log, d, c).completed[0].id, 'crossing')
+  const q = quests.find((q) => q.id === 'crossing')
+  const [a, b, d, e] = q.stages.flat()
+  const step = (event, ctx = c) => {
+    const result = advance(quests, log, event, ctx)
+    log = result.log
+    return result
+  }
+  step(position(...a.point))
+  const vault = (o) => ({ kind: 'vault', point: o.point, height: o.deck + 1 })
+  step(position(...b.point))
+  step({ ...vault(b), height: b.deck })
+  step(vault(d))
+  step(vault(b), context(10, [], 'eagle'))
+  assert.equal(current(q, log.active.crossing)[0], b)
+  step(vault(b))
+  step(vault(d))
+  assert.equal(step(position(...e.point)).completed[0], q)
 })
 test('form and ability conditions gate events independently', () => {
   const wolf = context(5, [], 'wolf')
@@ -120,4 +146,33 @@ test('campaign XP and trial eligibility thresholds', () => {
     quests.reduce((sum, q) => sum + q.xp, 0),
     4750,
   )
+})
+
+test('reachable quest rewards unlock each trial without borrowing a locked form', () => {
+  const book = restore(null)
+  for (const id of ['clearing', 'ruins']) grant(book, { kind: 'landmark', id })
+  function quest(id) {
+    const q = quests.find((q) => q.id === id)
+    const player = {
+      level: standing(book).level,
+      form: 'human',
+      has: (key) => Object.hasOwn(book.receipts, key),
+    }
+    assert.equal(status(q, empty(), player), 'Available')
+    for (const o of q.stages.flat()) if (o.form) assert(book.unlocked.includes(o.form))
+    grant(book, { kind: 'quest', id, amount: q.xp })
+  }
+  function trial(id) {
+    const course = courses.find((c) => c.form === id)
+    assert(eligible(course, standing(book).level, book.unlocked, false))
+    grant(book, { kind: 'trial', id, amount: course.xp })
+    book.unlocked.push(id)
+  }
+  quest('ring')
+  trial('rabbit')
+  quest('roots')
+  trial('wolf')
+  for (const id of ['echoes', 'oath', 'return', 'chorus', 'courier']) quest(id)
+  assert(standing(book).total >= 4500)
+  trial('eagle')
 })

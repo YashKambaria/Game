@@ -189,10 +189,12 @@ export function animal(n: Nest) {
     sensed = true
     activity = activityAt(n.kind, day)
     const shifted = lastForm !== form && (stimulus?.id === 'player' || signal?.id === 'player')
+    if (shifted) unseen = 1
     lastForm = form
     // Do not let a lower-priority contact inherit an active chase.
     const changed = reacting && signal && signal.role !== stimulus?.role
-    const urgent = signal?.role === 'prey' || signal?.role === 'territorial'
+    const urgent =
+      signal?.role === 'predator' || signal?.role === 'prey' || signal?.role === 'territorial'
     if (!shifted && changed && !urgent && stimulus?.role !== 'friendly') {
       signal = undefined
     }
@@ -213,7 +215,7 @@ export function animal(n: Nest) {
     a.target = signal?.id ?? ''
     a.role = signal?.role ?? ''
     a.sense = signal?.source ?? ''
-    if (!reacting) cover = refuge
+    if (!reacting || signal?.role === 'prey') cover = refuge
   }
   function fly(h: Habitat, dt: number) {
     if (!route) {
@@ -259,10 +261,95 @@ export function animal(n: Nest) {
       set('rest', 'perch', (3 + rand() * 6) / activity)
     }
   }
+  // Keep motion independent of bite timing. A cornered hare can turn along
+  // its territory boundary instead of treating a blocked step as safety.
+  let effort = 0,
+    recovery = 0,
+    unseen = 0
+  function chase(h: Habitat, signal: Sense, dt: number, fleeing: boolean) {
+    const prey = signal.target
+    const gap = distance(a, prey)
+    const safeCover =
+      fleeing && cover && distance(a, cover) > 0.7 && distance(cover, prey) > gap + 0.6
+    const aim = safeCover ? cover! : prey
+    goal = Math.atan2(a.x - aim.x, a.z - aim.z) + (fleeing && !safeCover ? Math.PI : 0)
+    const speed = fleeing ? 4.6 : Math.min(5.3, Math.max(0, gap - 0.94) / dt)
+    set(
+      fleeing ? 'flee' : 'pursue',
+      fleeing ? 'fastHop' : speed > 3 ? 'run' : speed ? 'trot' : 'sniff',
+      1,
+      speed,
+    )
+    if (!speed) {
+      a.yaw = heading = goal
+      return
+    }
+    const stride = dt * speed
+    let best = -Infinity,
+      chosen: ReturnType<typeof footing>
+    for (const turn of [0, 0.65, -0.65, 1.32, -1.32, 1.95, -1.95, 2.6, -2.6, Math.PI]) {
+      const dir = goal + turn
+      const x = a.x - Math.sin(dir) * stride,
+        z = a.z - Math.cos(dir) * stride
+      const home = Math.hypot(x - n.x, z - n.z)
+      if (home > cfg.territory + 0.9) continue
+      const score =
+        Math.cos(turn) +
+        0.35 * Math.cos(dir - heading) -
+        Math.max(0, home - cfg.territory + 0.6) * 0.55
+      if (score <= best) continue
+      const p = footing(h, x, z, cfg.radius)
+      if (!p || Math.abs(p.y - a.y) > stride * 0.53 || !h.clear(a, p, cfg.radius, true)) continue
+      best = score
+      chosen = p
+      a.yaw = dir
+      if (!turn && home < cfg.territory - 1) break
+    }
+    if (chosen) {
+      heading = a.yaw
+      Object.assign(a, chosen)
+    } else {
+      a.avoided++
+      a.speed = 0
+      a.clip = fleeing ? 'crouch' : 'sniff'
+    }
+  }
   function update(h: Habitat, player: Position, dt: number) {
     remaining -= dt
     cooldown = Math.max(0, cooldown - dt)
     const signal = stimulus
+    recovery = Math.max(0, recovery - dt)
+    const fleeing = n.kind === 'rabbit' && signal?.role === 'prey'
+    const hunting =
+      n.kind === 'wolf' &&
+      signal?.role === 'predator' &&
+      (signal.source !== 'scent' || a.state === 'pursue')
+    if (hunting && !recovery && (effort >= 10 || distance(n, signal.target) > cfg.territory + 1)) {
+      recovery = 3
+      effort = 0
+      goal = Math.atan2(a.x - n.x, a.z - n.z)
+      set('return', cfg.travel, 3, cfg.speed)
+    }
+    if (signal && (fleeing || (hunting && !recovery))) {
+      reacting = false
+      unseen = 0
+      if (hunting)
+        effort = distance(a, signal.target) > 1.5 ? effort + dt : Math.max(0, effort - dt)
+      chase(h, signal, dt, fleeing)
+      return
+    }
+    effort = Math.max(0, effort - dt * 2)
+    if (a.state === 'flee') {
+      unseen += dt
+      if (!signal && unseen < 0.65) {
+        a.speed = 0
+        a.clip = 'lookAround'
+        return
+      }
+      set('hide', 'crouch', 2.6)
+      cooldown = 2.6
+    }
+    if (a.state === 'pursue') set('return', cfg.travel, 2.4, cfg.speed)
     const noticed = !sensed && distance(a, player) < cfg.notice
     if (!sensed) {
       if (noticed && !a.aware && !route)
@@ -271,31 +358,21 @@ export function animal(n: Nest) {
     }
     const face = (p: Position) => Math.atan2(a.x - p.x, a.z - p.z)
     const edge = distance(n, a) > cfg.territory * 0.88
-    if (
-      reacting &&
-      (remaining <= 0 ||
-        edge ||
-        !signal ||
-        (a.state === 'pursue' && distance(a, signal.target) < 1.6) ||
-        (a.state === 'flee' && cover && distance(a, cover) < 0.85))
-    ) {
+    if (reacting && (remaining <= 0 || edge || !signal)) {
       reacting = false
       cooldown = 5
       if (n.kind === 'eagle') remaining = 0
-      else if (a.state === 'flee') set('hide', 'crouch', 2.6)
-      else if (edge || a.state === 'pursue') {
+      else if (edge) {
         goal = face(n)
         set('return', cfg.travel, 2.4, cfg.speed)
       } else set('idle', 'idle', 0.8)
     }
-    if (signal && !route && !reacting && !cooldown && !edge && a.state !== 'avoid') {
+    if (!recovery && signal && !route && !reacting && !cooldown && !edge && a.state !== 'avoid') {
       lastResponse = signal.role
       reacting = true
-      if (signal.role === 'prey') set('flee', 'fastHop', 2.1, 4.6)
-      else if (signal.role === 'territorial')
+      if (signal.role === 'territorial')
         set('territorial', n.kind === 'wolf' ? 'howl' : 'stretch', 2.2)
       else if (signal.source === 'scent') set('investigate', 'sniff', 1.7)
-      else if (signal.role === 'predator' && n.kind === 'wolf') set('pursue', 'run', 3.2, 5.3)
       else if (signal.role === 'friendly') set('regroup', cfg.travel, 1.6, cfg.speed)
       else
         set(
@@ -306,7 +383,6 @@ export function animal(n: Nest) {
     }
     if (reacting && signal) {
       goal = face(signal.target)
-      if (a.state === 'flee') goal = cover ? face(cover) : goal + Math.PI
       if (a.state === 'regroup' && distance(a, signal.target) < 2.8)
         set('idle', 'idle', Math.min(remaining, 0.5))
     } else if (a.state === 'alert' && remaining > 0) goal = face(player)
@@ -356,11 +432,6 @@ export function animal(n: Nest) {
     ) {
       a.avoided++
       reacting = false
-      if (a.state === 'flee') {
-        cooldown = 5
-        set('hide', 'crouch', 2.6)
-        return
-      }
       cooldown = 1.25
       goal = heading + Math.PI * (0.55 + rand() * 0.75)
       set('avoid', 'idle', 0.55)

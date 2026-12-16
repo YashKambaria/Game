@@ -216,7 +216,8 @@ function createArena(surface: PlaySurface) {
         a.yaw = Math.atan2(a.x - aim.x, a.z - aim.z)
       const attacking = w.move || w.warning
       engage(w, kind, engaged, STEP)
-      if (attacking && !w.move && !w.warning) agent.disengage(rules.recovery)
+      if (attacking && !w.move && !w.warning && !(kind === 'wolf' && a.role === 'predator'))
+        agent.disengage(rules.recovery)
       if (
         hunting &&
         prey &&
