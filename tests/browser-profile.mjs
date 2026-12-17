@@ -18,14 +18,14 @@ try {
   await page.goto(url + '/account')
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   const state = (value) => page.locator('#name-status[data-state="' + value + '"]').waitFor()
-  const save = page.getByRole('button', { name: 'Save profile' })
+  let save = page.getByRole('button', { name: 'Create profile' })
   await click('New to WildMorph? Create account')
   await page.getByLabel('Email', { exact: true }).fill(randomUUID() + '@example.com')
   await page.getByLabel('Password', { exact: true }).fill(randomUUID() + 'Aa9!')
   await click('Create account')
   const input = page.getByLabel('Username', { exact: true })
-  await state('current')
-  const original = await input.inputValue()
+  await state('invalid')
+  assert.equal(await input.inputValue(), '')
   let calls = 0,
     mode = 'offline'
   await page.route('**/rpc/username_available*', (route) => {
@@ -52,10 +52,11 @@ try {
   await state('taken')
   assert.ok(await save.isDisabled())
   mode = 'normal'
-  await input.fill(original)
-  await state('current')
+  await input.fill('')
   await input.fill(name)
   await state('available')
+  assert.ok(await save.isDisabled())
+  await click('wolf')
   // Simulate a concurrent claim after the availability response.
   await page.route(
     '**/rest/v1/profiles?*',
@@ -73,10 +74,10 @@ try {
   await state('available')
   await input.fill(name)
   await state('available')
-  await click('wolf')
   await save.click()
-  await page.getByText('Profile saved.').waitFor()
-  await page.reload()
+  await page.waitForURL(url + '/')
+  await page.goto(url + '/account')
+  save = page.getByRole('button', { name: 'Save profile' })
   await state('current')
   assert.equal(await input.inputValue(), name)
   const hud = await context.newPage()
@@ -99,7 +100,7 @@ try {
   await badge.getByText(name.toLowerCase(), { exact: true }).waitFor()
   await panel.getByText('Logout').click()
   await page.getByText('Welcome back').waitFor()
-  await hud.getByText('Primal Ascension', { exact: true }).first().waitFor({ state: 'attached' })
+  await hud.locator('.level strong').waitFor()
   assert.equal(await badge.count(), 0)
   assert.deepEqual(errors, [])
   console.log(

@@ -8,8 +8,9 @@ import { labels, useUsername } from './username'
 import './account.css'
 
 function ProfileEditor({ profile }: { profile: Profile }) {
-  const [name, setName] = useState(profile.username)
-  const [avatar, setAvatar] = useState(profile.avatar)
+  const creating = !profile.profile_complete
+  const [name, setName] = useState(creating ? '' : profile.username)
+  const [avatar, setAvatar] = useState<Profile['avatar'] | null>(creating ? null : profile.avatar)
   const [saved, setSaved] = useState(profile.username)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -18,13 +19,16 @@ function ProfileEditor({ profile }: { profile: Profile }) {
 
   // Keep untouched fields in sync with edits from another tab.
   useEffect(() => {
+    if (creating) return
     setName((current) => (current === saved ? profile.username : current))
     setSaved(profile.username)
   }, [profile.username])
-  useEffect(() => setAvatar(profile.avatar), [profile.avatar])
+  useEffect(() => {
+    if (!creating) setAvatar(profile.avatar)
+  }, [profile.avatar, creating])
 
   async function save() {
-    if (!validation.canSave || busy) return
+    if (!avatar || !validation.canSave || busy) return
     setBusy(true)
     setMessage('')
     try {
@@ -42,6 +46,7 @@ function ProfileEditor({ profile }: { profile: Profile }) {
       setSaved(name)
       setMessage('Profile saved.')
       notifyProfile()
+      if (creating) location.replace('/')
     } catch {
       setMessage('Could not save your profile. Please retry.')
     } finally {
@@ -103,8 +108,8 @@ function ProfileEditor({ profile }: { profile: Profile }) {
         <p>
           Player ID <code>{profile.player_id}</code>
         </p>
-        <button className="primary" disabled={!validation.canSave}>
-          {busy ? 'Saving…' : 'Save profile'}
+        <button className="primary" disabled={!validation.canSave || !avatar}>
+          {busy ? 'Saving…' : creating ? 'Create profile' : 'Save profile'}
         </button>
       </fieldset>
       <div role="status">{message}</div>
@@ -116,9 +121,16 @@ function Member({ account }: { account: ReturnType<typeof useIdentity> }) {
   const [error, setError] = useState(false)
   return (
     <>
-      <h1>Your profile</h1>
+      <h1>
+        {account.identity && !account.identity.profile.profile_complete
+          ? 'Create your profile'
+          : 'Your profile'}
+      </h1>
       {account.identity ? (
-        <ProfileEditor profile={account.identity.profile} />
+        <ProfileEditor
+          key={String(account.identity.profile.profile_complete)}
+          profile={account.identity.profile}
+        />
       ) : account.failed ? (
         <>
           <p>Unable to load your profile.</p>
@@ -242,7 +254,7 @@ function SignIn() {
 export function Account() {
   const account = useIdentity()
   const { session } = account
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<string>()
   useEffect(() => {
     document.title = 'WildMorph · Account'
     if (!client) return
@@ -266,17 +278,19 @@ export function Account() {
                 single-player.
               </p>
             </>
-          ) : session === undefined ? (
+          ) : session === undefined || notice === undefined ? (
             <p>Restoring session…</p>
           ) : session ? (
             <Member key={session.user.id} account={account} />
           ) : (
             <SignIn />
           )}
-          <div className="return">
-            <a href="/">←　Back to single-player</a>
-            <small>Game saves stay in this browser.</small>
-          </div>
+          {(!client || session === null || account.identity?.profile.profile_complete) && (
+            <div className="return">
+              <a href="/">←　Back to single-player</a>
+              <small>Game saves stay in this browser.</small>
+            </div>
+          )}
         </article>
       </section>
     </main>

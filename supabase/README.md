@@ -16,3 +16,9 @@ In backend with Node 22.18+, run `node --test test/auth.test.ts`. For integratio
 For existing projects with profiles, run only [20261217000200_username_availability.sql](migrations/20261217000200_username_availability.sql) once in the Supabase SQL Editor. New projects apply both migrations in timestamp order. Leave wildmorph_private outside the exposed Data API schemas. No profile data changes. The original unique index handles concurrent claims. Until the new function is installed, changed names cannot be saved.
 
 Check the authenticated flow in /account. New accounts start with a generated name. Try an invalid name, a name belonging to another account, then a new one. The original spelling and case-only edits are allowed. For local UI tests, serve the frontend on 127.0.0.1:5182 with the disposable local project configured and run tests/browser-profile.mjs using Playwright Core and Chrome.
+
+## Profile completion and local saves
+
+After the username upgrade, run [the onboarding migration](migrations/20261217000300_profile_onboarding.sql) once in SQL Editor. Existing profiles with a generated `Ranger_` name (13 lowercase hex digits) and Human avatar must confirm a username and portrait. Other existing profiles are marked complete. Missing rows are recreated only for the authenticated caller.
+
+Legacy progress stays with the guest. Signed-in progress is local to this browser and origin, keyed by Supabase user ID and game mode. Signing out reloads the guest save.

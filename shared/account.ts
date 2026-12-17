@@ -10,6 +10,7 @@ export const avatars = [
 export interface Profile {
   readonly player_id: Id<'profile'>
   readonly account_id: AccountId
+  readonly profile_complete: boolean
   username: string
   avatar: (typeof avatars)[number]
 }

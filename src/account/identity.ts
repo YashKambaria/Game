@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import type { Profile } from '../../shared/account'
+import { avatars, type Profile } from '../../shared/account'
 import { client } from './client'
 
 const channel = 'wildmorph.profile-change'
@@ -9,6 +9,40 @@ export function notifyProfile() {
   const bus = new BroadcastChannel(channel)
   bus.postMessage('reload')
   bus.close()
+}
+
+export async function readIdentity(session: Session) {
+  const {
+    data: { user },
+    error,
+  } = await client!.auth.getUser(session.access_token)
+  if (error || !user?.email_confirmed_at || user.is_anonymous || user.id !== session.user.id)
+    throw new Error('Unable to verify account')
+  const read = () =>
+    client!.from('profiles').select('*').eq('account_id', user.id).maybeSingle<Profile>()
+  let result = await read()
+  if (!result.error && !result.data) {
+    const repair = await client!.rpc('ensure_profile')
+    if (repair.error) throw repair.error
+    result = await read()
+  }
+  if (result.error || !result.data || result.data.account_id !== user.id)
+    throw new Error('Profile unavailable')
+  const row = result.data
+  // During rollout, old rows only carry the original generated-name convention.
+  const customized = !/^Ranger_[a-f0-9]{13}$/.test(row.username) || row.avatar !== 'human'
+  const profile = {
+    ...row,
+    profile_complete:
+      (row.profile_complete ?? customized) &&
+      /^[A-Za-z0-9_]{3,20}$/.test(row.username) &&
+      avatars.includes(row.avatar),
+  }
+  const provider = user.app_metadata.provider
+  return {
+    profile,
+    provider: provider === 'google' ? 'Google' : provider === 'email' ? 'Email' : 'Supabase',
+  }
 }
 
 export function useIdentity(enabled = true) {
@@ -36,31 +70,16 @@ export function useIdentity(enabled = true) {
       setIdentity(undefined)
       return
     }
-    async function read(token: string) {
-      const {
-        data: { user },
-        error,
-      } = await client!.auth.getUser(token)
-      if (error || !user?.email_confirmed_at || user.is_anonymous) throw new Error()
-      const result = await client!
-        .from('profiles')
-        .select('account_id,player_id,username,avatar')
-        .eq('account_id', user.id)
-        .single<Profile>()
-      if (result.error) throw result.error
-      const provider = user.app_metadata.provider
-      if (current)
-        setIdentity({
-          profile: result.data,
-          provider: provider === 'google' ? 'Google' : provider === 'email' ? 'Email' : 'Supabase',
-        })
-    }
-    read(session.access_token).catch(() => {
-      if (current) {
-        setIdentity(undefined)
-        setFailed(true)
-      }
-    })
+    readIdentity(session)
+      .then((value) => {
+        if (current) setIdentity(value)
+      })
+      .catch(() => {
+        if (current) {
+          setIdentity(undefined)
+          setFailed(true)
+        }
+      })
     return () => {
       current = false
     }
