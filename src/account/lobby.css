@@ -170,3 +170,16 @@ body {
     display: none;
   }
 }
+.realms .connection {
+  float: right;
+  font-size: 13px;
+}
+.realms .attendance,
+.realms .absent {
+  color: #b2c5be;
+  font-size: 13px;
+}
+.realms .present {
+  color: #91edc9;
+  font-size: 13px;
+}

@@ -28,3 +28,7 @@ Legacy progress stays with the guest. Signed-in progress is local to this browse
 After the profile, username and onboarding migrations, run [20261217000400_private_worlds.sql](migrations/20261217000400_private_worlds.sql) once in SQL Editor. Keep `wildmorph_private` outside exposed schemas. No additional keys or Colyseus configuration are needed. Open Esc → Multiplayer or /multiplayer.
 
 The authenticated world_lobby RPC handles membership and settings in PostgreSQL. Capacity includes the creator. Invitation codes are reusable and displayed only when generated. Only their digests are stored. Revoke outstanding invitations to prevent removed members from using those codes again. Leaving or removal deactivates membership and retains the player ID for rejoining. Deleting a world cascades to its roster and invitations. PvP is a setting only. No gameplay state is synchronized.
+
+## Live lobby
+
+After private worlds, run [20261217000500_live_lobby.sql](migrations/20261217000500_live_lobby.sql) once in the project's SQL Editor. Realtime must be enabled. Keep the private schema unexposed. No tables need adding to the Postgres Changes publication. Private Broadcast sends empty invalidations to each affected account. The existing authorized list RPC supplies all data. Presence counts distinct players with the selected lobby open, never membership or gameplay activity. Network loss may take a heartbeat timeout to appear offline.

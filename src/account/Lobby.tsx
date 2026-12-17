@@ -1,8 +1,9 @@
+import { useDirectory, useLobbyPresence } from './liveLobby'
 import { useEffect, useState, type FormEvent } from 'react'
 import { client } from './client'
 import { useIdentity } from './identity'
 import { Portrait } from '../components/ui/Portrait'
-import type { LobbyAction, LobbyWorld } from '../../shared/lobby'
+import type { LobbyAction } from '../../shared/lobby'
 import './lobby.css'
 
 export function Lobby() {
@@ -32,21 +33,31 @@ export function Lobby() {
         ) : !profile.profile_complete ? (
           <a href="/account">Complete your profile →</a>
         ) : (
-          <Directory key={profile.account_id} />
+          <Directory account={profile.account_id} key={profile.account_id} />
         )}
       </div>
     </main>
   )
 }
 
-function Directory() {
-  const [worlds, setWorlds] = useState<LobbyWorld[]>([])
+function Directory({ account }: { account: string }) {
+  const { worlds: snapshot, refresh, live, failure } = useDirectory(account)
+  const worlds = snapshot ?? []
   const [view, go] = useState<string>('list')
-  const [busy, wait] = useState(true)
+  const [busy, wait] = useState(false)
   const [error, fail] = useState('')
   const [notice, say] = useState('')
   const [invite, show] = useState<{ id: string; code: string }>()
   const world = worlds.find((w) => w.id === view)
+  const online = useLobbyPresence(live ? world : undefined)
+  useEffect(() => {
+    if (!snapshot || busy) return
+    if (!world && !['list', 'join', 'create'].includes(view)) {
+      navigate('list')
+      say('This world is no longer available to you.')
+    }
+    if (invite && !world?.invites.some((i) => i.id === invite.id)) show(undefined)
+  }, [snapshot, busy, view, invite, world])
   function navigate(next: string) {
     go(next)
     fail('')
@@ -78,19 +89,7 @@ function Directory() {
           }[op],
         )
       }
-      const { data, error } = await client!.rpc('world_lobby', { op: 'list' })
-      if (error) {
-        setWorlds([])
-        throw error
-      }
-      setWorlds(data)
-      if (world && !data.some((item: LobbyWorld) => item.id === world.id)) go('list')
-      if (
-        invite &&
-        op === 'list' &&
-        !data.some((item: LobbyWorld) => item.invites.some((i) => i.id === invite.id))
-      )
-        show(undefined)
+      await refresh()
     } catch (e) {
       const msg = (e as { message?: string })?.message ?? ''
       fail(
@@ -104,9 +103,7 @@ function Directory() {
       wait(false)
     }
   }
-  useEffect(() => {
-    void run('list')
-  }, [])
+
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
@@ -137,7 +134,8 @@ function Directory() {
           </button>
         </nav>
         <div className="feedback" role="status">
-          {busy ? 'Contacting the realm…' : error || notice}
+          {failure || (busy || !snapshot ? 'Contacting the realm…' : error || notice)}
+          <span className="connection">{live && !failure ? '● Live' : '○ Connecting…'}</span>
         </div>
         {invite && (
           <div className="gift">
@@ -158,7 +156,7 @@ function Directory() {
             </button>
           </div>
         )}
-        {view === 'list' && !busy && !error && !worlds.length && (
+        {view === 'list' && snapshot && !busy && !error && !failure && !worlds.length && (
           <article>
             <h2>Your map is waiting</h2>
             <p>Create your first world or join a friend with an invitation code.</p>
@@ -247,11 +245,21 @@ function Directory() {
                 <p>
                   Members · {world.members.length} / {world.capacity}
                 </p>
+                <p className="attendance">
+                  {online && live
+                    ? world.members.filter((m) => online.has(m.id)).length + ' online in this lobby'
+                    : 'Checking lobby presence…'}
+                </p>
                 {world.members.map((m) => (
                   <div className="entry" key={m.id}>
                     <Portrait id={m.avatar} />
                     {m.name}
                     {m.owner ? ' · Owner' : ''}
+                    {live && online && (
+                      <span className={online.has(m.id) ? 'present' : 'absent'}>
+                        {online.has(m.id) ? '● Online' : '○ Offline'}
+                      </span>
+                    )}
                     {world.mine && !m.owner && (
                       <button
                         onClick={() =>
