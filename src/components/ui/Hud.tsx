@@ -1,3 +1,5 @@
+import { Portrait } from './Portrait'
+import { useIdentity, logout } from '../../account/identity'
 import { testing, modeName, sandbox, switchMode } from '../../game/core/mode.ts'
 import { profiles, simulation, type Simulation } from '../../game/resources/exposure'
 import { wolfPoints } from '../../game/resources/model'
@@ -255,14 +257,64 @@ function ExperienceGain() {
     </div>
   )
 }
-function Pause({ navigation }: { navigation: boolean }) {
+type Identity = ReturnType<typeof useIdentity>
+
+function SettingsAccount({ account }: { account: Identity }) {
+  const [error, setError] = useState(false)
+  const [pending, setPending] = useState(false)
+  if (!account.session)
+    return (
+      <a className="profile-link" href="/account">
+        ◇　WildMorph account　→
+      </a>
+    )
+  const member = account.identity
+  return (
+    <section aria-label="Account" className="settings-account">
+      {member ? (
+        <>
+          <div>
+            <Portrait id={member.profile.avatar} />
+            <span>
+              <strong>{member.profile.username}</strong>
+              <small>Signed in with {member.provider}</small>
+            </span>
+          </div>
+          <a href="/account">Edit Profile</a>
+          <a href="/account#avatar">Change Avatar</a>
+        </>
+      ) : account.failed ? (
+        <button onClick={account.retry}>Retry profile</button>
+      ) : (
+        <small>Loading account…</small>
+      )}
+      <button
+        disabled={pending}
+        onClick={async () => {
+          setPending(true)
+          try {
+            await logout()
+          } catch {
+            setError(true)
+            setPending(false)
+          }
+        }}
+      >
+        Logout
+      </button>
+      {error && <small role="alert">Could not sign out. Check your connection and retry.</small>}
+    </section>
+  )
+}
+
+function Pause({ navigation, account }: { navigation: boolean; account: Identity }) {
   const seen = useDiscovery((s) => s.seen)
   const { sensitivity, set, quality, guide, fps, mini } = useGame()
   return (
     <div className="overlay">
       <section className="menu glass" role="dialog" aria-label="Pause menu">
         <h2>{modeName} Mode</h2>
-        {navigation && <a className="profile-link" href="/account">◇　WildMorph account　→</a>}
+        {navigation && <SettingsAccount account={account} />}
         {navigation && (
           <div className="mode-switch">
             <button onClick={switchMode}>
@@ -362,21 +414,30 @@ export function Hud({
     total,
     fps,
   } = useGame()
+  const account = useIdentity(navigation)
+  const profile = account.identity?.profile
   return (
     <div className="hud">
       <small className="release-label">WildMorph v0.1.1 Alpha · {modeName}</small>
       <div className="vitals">
-        <h1>
-          <svg viewBox="0 0 48 54" fill="none" stroke="currentColor" strokeWidth="1.6">
-            <path d="M24 2 45 28 24 52 3 28Z M3 28H0M45 28H48 M10 28 24 9 38 28 M13 34 24 18 35 34 24 45Z" />
-            <path
-              fill="currentColor"
-              stroke="none"
-              d="M24 21 34 36 24 30 14 36Z M24 34 27 37 24 41 21 37Z M7 8 11 19 13 17Z M41 8 37 19 35 17Z"
-            />
-          </svg>
-          Primal Ascension
-        </h1>
+        {profile ? (
+          <h1 className="hud-profile">
+            <Portrait id={profile.avatar} />
+            <span>{profile.username}</span>
+          </h1>
+        ) : (
+          <h1>
+            <svg viewBox="0 0 48 54" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <path d="M24 2 45 28 24 52 3 28Z M3 28H0M45 28H48 M10 28 24 9 38 28 M13 34 24 18 35 34 24 45Z" />
+              <path
+                fill="currentColor"
+                stroke="none"
+                d="M24 21 34 36 24 30 14 36Z M24 34 27 37 24 41 21 37Z M7 8 11 19 13 17Z M41 8 37 19 35 17Z"
+              />
+            </svg>
+            Primal Ascension
+          </h1>
+        )}
         <Gauge name="Health" symbol="heart" value={Math.ceil((resources.hp * 100) / maximum.hp)} />
         <Gauge
           name="Stamina"
@@ -461,7 +522,9 @@ export function Hud({
           <ObserveHint />
         </>
       )}
-      {paused && !collectionOpen && !mapOpen && !journalOpen && <Pause navigation={navigation} />}
+      {paused && !collectionOpen && !mapOpen && !journalOpen && (
+        <Pause navigation={navigation} account={account} />
+      )}
     </div>
   )
 }

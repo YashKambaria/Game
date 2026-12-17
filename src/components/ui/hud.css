@@ -952,3 +952,38 @@ select {
   margin: -10px auto 18px;
   text-underline-offset: 4px;
 }
+
+.hud-profile {
+  font-size: clamp(15px,1.45vw,21px);
+  text-transform:none;
+  letter-spacing: .04em;
+}
+.hud-profile span {max-width: min(20vw, 15em); overflow:hidden; text-overflow:ellipsis}
+.hud-profile svg,.settings-account svg {width:43px;border-radius:50%;border:1px solid var(--gold)}
+.settings-account {
+  background:#081c21aa;
+  border:1px solid #ffde9644;
+  border-radius:10px;
+  margin:-8px 0 16px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  justify-content:space-between;
+  padding:12px;
+}
+.settings-account div {width:100%;display:flex;gap:12px;align-items:center}
+.settings-account strong {overflow-wrap:anywhere}
+.settings-account small {display:block;color:#bed8cc}
+.settings-account a,.menu .settings-account button {
+  font: 13px system-ui;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  color:var(--gold);
+  background:none;
+  margin:0;
+  padding:0;
+  width:auto;
+  text-transform:none;
+  letter-spacing:0;
+  border:none;
+}

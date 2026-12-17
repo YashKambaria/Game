@@ -1,132 +1,134 @@
 import { useEffect, useState } from 'react'
-import type { Session } from '@supabase/supabase-js'
 import { avatars, type Profile } from '../../shared/account.ts'
 import { Portrait } from '../components/ui/Portrait'
-import { callback, client, redirectTo } from './client'
+import { client, redirectTo } from './client'
+import { callback } from './callback'
+import { useIdentity, logout, notifyProfile } from './identity'
+import { labels, useUsername } from './username'
 import './account.css'
 
-const columns = 'account_id,player_id,username,avatar'
-
-function ProfileEditor({ session }: { session: Session }) {
-  const [profile, setProfile] = useState<Profile>()
+function ProfileEditor({ profile }: { profile: Profile }) {
+  const [name, setName] = useState(profile.username)
+  const [avatar, setAvatar] = useState(profile.avatar)
+  const [saved, setSaved] = useState(profile.username)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [retry, reload] = useState(0)
+  const validation = useUsername(name, saved)
+  const avatarFirst = location.hash === '#avatar'
+
+  // Keep untouched fields in sync with edits from another tab.
   useEffect(() => {
-    let current = true
-    async function read() {
-      const { data, error } = await client!.auth.getUser(session.access_token)
-      if (error || !data.user || data.user.is_anonymous || !data.user.email_confirmed_at)
-        throw new Error()
-      const result = await client!
-        .from('profiles')
-        .select(columns)
-        .eq('account_id', data.user.id)
-        .single<Profile>()
-      if (result.error) throw result.error
-      if (current) {
-        setProfile((prev) => (prev?.account_id === data.user.id ? prev : result.data))
-        setMessage('')
-      }
-    }
-    read().catch(() => {
-      if (current) {
-        setProfile(undefined)
-        setMessage('Unable to verify your profile. Retry or sign out and sign in again.')
-      }
-    })
-    return () => {
-      current = false
-    }
-  }, [session.access_token, retry])
+    setName((current) => (current === saved ? profile.username : current))
+    setSaved(profile.username)
+  }, [profile.username])
+  useEffect(() => setAvatar(profile.avatar), [profile.avatar])
 
   async function save() {
-    if (!profile || busy) return
+    if (!validation.canSave || busy) return
     setBusy(true)
     setMessage('')
     try {
       const { error } = await client!
         .from('profiles')
-        .update({ username: profile.username, avatar: profile.avatar })
+        .update(name === saved ? { avatar } : { username: name, avatar })
         .eq('account_id', profile.account_id)
         .select('player_id')
         .single()
-      setMessage(
-        !error
-          ? 'Profile saved.'
-          : error.code === '23505'
-            ? 'That username is taken.'
-            : 'Could not save this profile.',
-      )
+      if (error?.code === '23505') {
+        validation.taken()
+        return
+      }
+      if (error) throw error
+      setSaved(name)
+      setMessage('Profile saved.')
+      notifyProfile()
     } catch {
-      setMessage('Could not reach the account service.')
+      setMessage('Could not save your profile. Please retry.')
     } finally {
       setBusy(false)
     }
   }
 
-  async function logout() {
-    setBusy(true)
-    try {
-      const { error } = await client!.auth.signOut({ scope: 'local' })
-      if (error) throw error
-    } catch {
-      setMessage('Sign-out failed. Check your connection and retry.')
-    } finally {
-      setBusy(false)
-    }
-  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void save()
+      }}
+    >
+      <fieldset disabled={busy}>
+        <legend>Choose your avatar</legend>
+        <div className="avatars">
+          {avatars.map((id) => (
+            <button
+              key={id}
+              type="button"
+              autoFocus={avatarFirst && avatar === id}
+              aria-label={id}
+              aria-pressed={avatar === id}
+              onClick={() => {
+                setAvatar(id)
+                setMessage('')
+              }}
+            >
+              <Portrait id={id} />
+            </button>
+          ))}
+        </div>
+        <label>
+          Username
+          <input
+            required
+            autoFocus={!avatarFirst}
+            autoComplete="username"
+            spellCheck={false}
+            aria-describedby="name-status"
+            aria-invalid={['taken', 'invalid'].includes(validation.state)}
+            value={name}
+            onChange={(e) => {
+              validation.retry()
+              setName(e.target.value)
+              setMessage('')
+            }}
+          />
+        </label>
+        <small id="name-status" aria-live="polite" data-state={validation.state}>
+          {labels[validation.state]}
+        </small>
+        {validation.state === 'error' && (
+          <button type="button" className="link" onClick={validation.retry}>
+            Retry check
+          </button>
+        )}
+        <p>
+          Player ID <code>{profile.player_id}</code>
+        </p>
+        <button className="primary" disabled={!validation.canSave}>
+          {busy ? 'Saving…' : 'Save profile'}
+        </button>
+      </fieldset>
+      <div role="status">{message}</div>
+    </form>
+  )
+}
+
+function Member({ account }: { account: ReturnType<typeof useIdentity> }) {
+  const [error, setError] = useState(false)
   return (
     <>
       <h1>Your profile</h1>
-      {profile ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            void save()
-          }}
-        >
-          <fieldset disabled={busy}>
-            <legend>Choose your avatar</legend>
-            <div className="avatars">
-              {avatars.map((id) => (
-                <button
-                  type="button"
-                  key={id}
-                  aria-label={id}
-                  aria-pressed={profile.avatar === id}
-                  onClick={() => setProfile({ ...profile, avatar: id })}
-                >
-                  <Portrait id={id} />
-                </button>
-              ))}
-            </div>
-            <label>
-              Username
-              <input
-                required
-                pattern="[a-zA-Z0-9_]{3,20}"
-                maxLength={20}
-                value={profile.username}
-                onChange={(e) => setProfile({ ...profile, username: e.target.value })}
-              />
-            </label>
-            <small>3–20 letters, numbers or underscores</small>
-            <p>
-              Player ID <code>{profile.player_id}</code>
-            </p>
-            <button className="primary">Save profile</button>
-          </fieldset>
-        </form>
-      ) : message ? (
-        <button onClick={() => reload(retry + 1)}>Retry</button>
+      {account.identity ? (
+        <ProfileEditor profile={account.identity.profile} />
+      ) : account.failed ? (
+        <>
+          <p>Unable to load your profile.</p>
+          <button onClick={account.retry}>Retry</button>
+        </>
       ) : (
         <p>Checking profile…</p>
       )}
-      <div role="status">{message}</div>
-      <button disabled={busy} onClick={logout}>
-        Sign out
-      </button>
+      {error && <p role="alert">Could not sign out. Check your connection and retry.</p>}
+      <button onClick={() => logout().catch(() => setError(true))}>Sign out</button>
     </>
   )
 }
@@ -238,14 +240,13 @@ function SignIn() {
 }
 
 export function Account() {
-  const [session, setSession] = useState<Session | null>()
+  const account = useIdentity()
+  const { session } = account
   const [notice, setNotice] = useState('')
   useEffect(() => {
     document.title = 'WildMorph · Account'
     if (!client) return
-    const { data } = client.auth.onAuthStateChange((_event, current) => setSession(current))
     callback.then(setNotice)
-    return () => data.subscription.unsubscribe()
   }, [])
   return (
     <main className="account">
@@ -268,7 +269,7 @@ export function Account() {
           ) : session === undefined ? (
             <p>Restoring session…</p>
           ) : session ? (
-            <ProfileEditor key={session.user.id} session={session} />
+            <Member key={session.user.id} account={account} />
           ) : (
             <SignIn />
           )}

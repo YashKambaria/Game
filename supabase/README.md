@@ -10,3 +10,9 @@ Open **Esc → WildMorph account** or `/account`. The account page uses Supabase
 ## Focused checks
 
 In backend with Node 22.18+, run `node --test test/auth.test.ts`. For integration, use a disposable local Supabase CLI stack with this migration applied, email confirmation off for testing only and URL on 127.0.0.1. Export SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY for that stack and run `WM_LOCAL_AUTH=1 node --test test/auth.test.ts`. This creates two local users. Discard the test stack afterwards.
+
+## Username availability upgrade
+
+For existing projects with profiles, run only [20261217000200_username_availability.sql](migrations/20261217000200_username_availability.sql) once in the Supabase SQL Editor. New projects apply both migrations in timestamp order. Leave wildmorph_private outside the exposed Data API schemas. No profile data changes. The original unique index handles concurrent claims. Until the new function is installed, changed names cannot be saved.
+
+Check the authenticated flow in /account. New accounts start with a generated name. Try an invalid name, a name belonging to another account, then a new one. The original spelling and case-only edits are allowed. For local UI tests, serve the frontend on 127.0.0.1:5182 with the disposable local project configured and run tests/browser-profile.mjs using Playwright Core and Chrome.

@@ -196,3 +196,16 @@
     display: none;
   }
 }
+#name-status {
+  margin-top: -4px;
+  min-height: 1.5em;
+}
+#name-status[data-state='available'] {
+  color: #8be7c3;
+}
+#name-status:is([data-state='taken'], [data-state='invalid'], [data-state='error']) {
+  color: #ffb39e;
+}
+.account button:disabled {
+  cursor: not-allowed;
+}

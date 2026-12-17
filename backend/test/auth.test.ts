@@ -136,6 +136,30 @@ test(
     assert.equal((await a.auth.getSession()).data.session, null)
     assert.ifError((await a.auth.signInWithPassword(first)).error)
     assert.deepEqual(await read(a), updated)
+    const available = async (c: typeof a, candidate: string) => {
+      const { data, error } = await c.rpc('username_available', { candidate })
+      assert.ifError(error)
+      return data
+    }
+    assert.ok((await guest.rpc('username_available', { candidate: name })).error)
+    assert.equal(await available(a, name.toUpperCase()), true)
+    assert.equal(await available(b, name.toLowerCase()), false)
+    for (const invalid of ['xy', 'x'.repeat(21), 'bad name', 'bad!', 'ééé']) {
+      assert.equal(await available(a, invalid), false)
+    }
+    const contested = 'Race_' + randomUUID().slice(0, 8)
+    assert.equal(await available(a, contested), true)
+    assert.equal(await available(b, contested), true)
+    const claims = await Promise.all([
+      a.from('profiles').update({ username: contested }).eq('account_id', one.account_id).select(),
+      b
+        .from('profiles')
+        .update({ username: contested.toUpperCase() })
+        .eq('account_id', two.account_id)
+        .select(),
+    ])
+    assert.equal(claims.filter((c) => c.error?.code === '23505').length, 1)
+    assert.equal(claims.filter((c) => c.data?.length === 1).length, 1)
     await Promise.all([a.auth.signOut(), b.auth.signOut()])
   },
 )
