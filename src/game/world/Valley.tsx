@@ -1,3 +1,5 @@
+import { EscapeForest } from '../trials/EscapeForest'
+import { useTrial } from '../../stores/trials'
 import { jewels } from './secrets'
 import { Sparkles } from '@react-three/drei'
 import { woodlandAtlas, thicket } from './woodland'
@@ -112,6 +114,7 @@ const outside = undergrowth.map(({ items }, i) =>
 )
 export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
   const density = useGame((s) => presets[s.quality].grass)
+  const escaping = useTrial((s) => s.phase === 'running' && s.course?.form === 'rabbit')
   const groundRef = useRef<RapierCollider>(null!)
   useEffect(() => {
     const h = groundRef.current.handle
@@ -246,24 +249,28 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
     <>
       <RigidBody type="fixed" colliders={false}>
         <TrimeshCollider ref={groundRef} args={[vertices, triangles]} />
-        <TrimeshCollider args={landscape.obstacles} />
-        <TrimeshCollider args={landscape.trees} collisionGroups={0x00010005} />
+        {!escaping && <TrimeshCollider args={landscape.obstacles} />}
+        {!escaping && <TrimeshCollider args={landscape.trees} collisionGroups={0x00010005} />}
       </RigidBody>
+      {escaping && <EscapeForest canopy={landscape.canopy} />}
       {[landscape.soil, landscape.stones, landscape.gravel].map((g, i) => (
         <mesh
           key={i}
+          visible={!escaping || i === 0}
           geometry={g}
           receiveShadow
           castShadow={i === 1}
           material={i === 0 ? landscape.earth : landscape.solid}
         />
       ))}
-      <Greenward kit={landscape.kit} wind={landscape.wind} />
-      {grove.map((items, i) => (
-        <Grove key={i} species={i} items={items} material={landscape.canopy} />
-      ))}
-      <mesh geometry={landscape.litter} material={landscape.canvas} receiveShadow />
-      <Scatter geometry={landscape.bush} items={outerBushes} material={landscape.canopy} shadow />
+      <group visible={!escaping}>
+        <Greenward kit={landscape.kit} wind={landscape.wind} />
+        {grove.map((items, i) => (
+          <Grove key={i} species={i} items={items} material={landscape.canopy} />
+        ))}
+        <mesh geometry={landscape.litter} material={landscape.canvas} receiveShadow />
+        <Scatter geometry={landscape.bush} items={outerBushes} material={landscape.canopy} shadow />
+      </group>
       {grassTiles.map((items, i) => (
         <Scatter
           key={i}
@@ -281,26 +288,28 @@ export function Valley({ terrainHandles }: { terrainHandles: Set<number> }) {
           material={landscape.grassMaterial}
         />
       ))}
-      <mesh geometry={landscape.sites} material={landscape.canvas} castShadow receiveShadow />
-      {outside.map((items, i) => (
-        <Scatter
-          key={i}
-          geometry={landscape.details[i]}
-          items={items}
-          material={landscape.grassMaterial}
+      <group visible={!escaping}>
+        <mesh geometry={landscape.sites} material={landscape.canvas} castShadow receiveShadow />
+        {outside.map((items, i) => (
+          <Scatter
+            key={i}
+            geometry={landscape.details[i]}
+            items={items}
+            material={landscape.grassMaterial}
+          />
+        ))}
+        <mesh geometry={landscape.caps}>
+          <meshBasicMaterial vertexColors />
+        </mesh>
+        <Sparkles
+          position={[-32, 2.82, -2.03]}
+          count={38}
+          scale={[3.2, 1.65, 3]}
+          size={3}
+          speed={0.38}
+          color="#bffff7"
         />
-      ))}
-      <mesh geometry={landscape.caps}>
-        <meshBasicMaterial vertexColors />
-      </mesh>
-      <Sparkles
-        position={[-32, 2.82, -2.03]}
-        count={38}
-        scale={[3.2, 1.65, 3]}
-        size={3}
-        speed={0.38}
-        color="#bffff7"
-      />
+      </group>
       <Effects />
       <Water />
     </>

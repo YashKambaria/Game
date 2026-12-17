@@ -1,3 +1,4 @@
+import { lane, length, reveal, project, sheltered, hint } from './escape.ts'
 import { species, type Species } from '../creatures/registry.ts'
 import type { Motion } from '../player/form.ts'
 import type { Point } from '../world/plan/coordinates.ts'
@@ -12,16 +13,14 @@ export const trackingPath: number[][] = [
   [0, 31],
   [0, 37],
 ]
-export const refuge: Point = [-32, -2]
+export const refuge = lane(length)
 export const roost: Point = [0, -30]
 export const summit = 15
 export const duration = 180
 export type Gate = {
   kind:
     | 'escape'
-    | 'leap'
-    | 'squeeze'
-    | 'hide'
+    | 'clearing'
     | 'home'
     | 'track'
     | 'trail'
@@ -50,45 +49,12 @@ export const courses: Course[] = [
     form: 'rabbit',
     title: 'Trial of Agility',
     xp: 250,
-    start: [-32, 20],
+    start: lane(0),
     yaw: 0,
     steps: [
-      {
-        kind: 'escape',
-        point: [-32, 18],
-        radius: 3,
-        text: 'Wolf behind you! Sprint north with Shift + W. Jump the fallen trunk.',
-      },
-      {
-        kind: 'leap',
-        point: [-32, 16],
-        radius: 1.6,
-        text: 'Space at the gold ring to leap the trunk. Release W in the air.',
-      },
-      {
-        kind: 'squeeze',
-        point: [-32, 12],
-        radius: 0.48,
-        text: 'Hold C + W through the narrow roots. Line up with the gap.',
-      },
-      {
-        kind: 'leap',
-        point: [-32, 7],
-        radius: 1.6,
-        text: 'Release C. Sprint north and jump at the gold ring. Release W over the log.',
-      },
-      {
-        kind: 'hide',
-        point: [-32, 1.8],
-        radius: 0.65,
-        text: 'Hold C + W through the slit in the stump. Stay low to lose the wolf.',
-      },
-      {
-        kind: 'home',
-        point: refuge,
-        radius: 1.2,
-        text: 'Creep to the glowing crystal inside the burrow. Hold C to hide.',
-      },
+      { kind: 'clearing', point: lane(reveal), radius: 3, text: 'Follow the trail' },
+      { kind: 'escape', point: lane(length - 24), radius: 3, text: 'Escape the wolf' },
+      { kind: 'home', point: refuge, radius: 1, text: 'Reach the burrow' },
     ],
   },
   {
@@ -192,7 +158,7 @@ export type Sample = Pick<
 export function attempt(course: Course) {
   let index = 0,
     elapsed = 0,
-    jumped = false,
+    trailHint = hint(0),
     progress = 0,
     entered = false,
     furthest = course.start[1]
@@ -212,25 +178,24 @@ export function attempt(course: Course) {
     if (p.form !== course.form || Math.hypot(p.x, p.z) > 68) return fail('Left the trial area')
     const g = course.steps[index]
     const near = Math.hypot(p.x - g.point[0], p.z - g.point[1]) <= g.radius
-    if (p.grounded) jumped = false
-    else if (p.vertical > 2) jumped = true
     let done = false
-    if (course.form === 'rabbit' && p.z < g.point[1] - 2 && !near)
-      return fail('Missed the passage or jump')
+    // Continuous coverage permits backtracking and taking either side of a log.
+    // A switchback cannot be skipped by cutting across to the next lane.
+    if (course.form === 'rabbit') {
+      const { at, distance } = project(p.x, p.z)
+      if (distance > 8 || at > progress + 9) return fail('Strayed from the gold trail')
+      progress = Math.max(progress, at)
+      trailHint = hint(at)
+    }
     switch (g.kind) {
+      case 'clearing':
+        done = progress >= reveal
+        break
       case 'escape':
-        done = p.pursued && p.speed > species.rabbit.speed + 1 && near
-        break
-      case 'leap':
-        done = jumped && near && p.z <= g.point[1] && p.y - p.floor > 0.76
-        break
-      case 'squeeze':
-      case 'hide':
-        done = near && p.crouch && p.grounded && Math.abs(p.x + 32) < 0.3
+        done = p.pursued && progress >= length - 24
         break
       case 'home':
-        progress = near && p.crouch && p.grounded && p.y < 3.2 ? progress + dt : 0
-        done = progress >= 6
+        done = p.pursued && p.grounded && p.y - p.floor < 0.55 && sheltered(p.x, p.z)
         break
       case 'track':
         done = p.scent > 0 && near
@@ -276,7 +241,7 @@ export function attempt(course: Course) {
     }
     if (done) {
       index++
-      progress = 0
+      if (course.form !== 'rabbit') progress = 0
       if (index === course.steps.length) outcome = 'complete'
     }
     return outcome
@@ -294,8 +259,10 @@ export function attempt(course: Course) {
     },
     get detail() {
       switch (course.steps[index]?.kind) {
+        case 'clearing':
+        case 'escape':
         case 'home':
-          return 'Hidden ' + Math.min(6, Math.floor(progress)) + '/6s'
+          return trailHint
         case 'trail':
           return 'Tracked ' + Math.min(14, Math.floor(progress)) + '/14 m'
         case 'defend':

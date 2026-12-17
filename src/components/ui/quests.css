@@ -332,3 +332,40 @@
   font-weight: 600;
   padding: 4px 0;
 }
+.hud.escaping:not(:has(.book-veil, .world-map))
+  > :is(
+    #navigation,
+    #skills,
+    #ability-tip,
+    #encounter,
+    .form-dock,
+    .level,
+    .vitals,
+    .compass,
+    .release-label,
+    .testing,
+    .help,
+    .quest-note,
+    #forage-hint,
+    .xp-gain,
+    .discovered
+  ) {
+  display: none;
+}
+.quest-link.escape-link {
+  top: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  border-radius: 16px;
+  padding: 10px 24px;
+  font-size: 20px;
+  border: 1px solid #ffd27666;
+  background: #082322dc;
+}
+.escape-link small {
+  display: block;
+  margin-top: 6px;
+  font: 600 13px system-ui;
+  color: #ffaf88;
+}

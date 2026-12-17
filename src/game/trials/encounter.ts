@@ -1,3 +1,4 @@
+import { lane, logs, project, reveal } from './escape.ts'
 import { animal, ecology, type Habitat, type Position } from '../creatures/wildlifeAI.ts'
 import type { Animal } from './course.ts'
 
@@ -9,8 +10,9 @@ export function encounter(
 ) {
   const hunter = form === 'rabbit' || rival
   const kind = hunter ? 'wolf' : 'rabbit'
-  const x = spawn?.x ?? (form === 'rabbit' ? -32 : 0)
-  const z = spawn?.z ?? (form === 'rabbit' ? 28 : rival ? 49 : form === 'wolf' ? 41 : 1)
+  const [trailX, trailZ] = lane(reveal - 14)
+  const x = spawn?.x ?? (form === 'rabbit' ? trailX : 0)
+  const z = spawn?.z ?? (form === 'rabbit' ? trailZ : rival ? 49 : form === 'wolf' ? 41 : 1)
   const agent = animal({
     kind,
     x,
@@ -40,7 +42,23 @@ export function encounter(
     a.speed = 0
     // Brake within bite reach before the clearance sweep steers around the player.
     if (hunter && distance < (rival ? 1.55 : 1.1)) return
-    const speed = hunter ? (rival ? 6 : 5) : form === 'wolf' ? 2.4 : 1.4
+    let speed = hunter ? 6 : form === 'wolf' ? 2.4 : 1.4
+    if (form === 'rabbit') {
+      // Pursue along the same bends as the runner. Swing wide before timber,
+      // then close directly for a bite. Keep the normal fixed-geometry sweep.
+      const wolf = project(a.x, a.z),
+        rabbit = project(player.x, player.z)
+      const gap = rabbit.at - wolf.at
+      speed = Math.min(10.5, 4.8 + Math.max(0, gap - 7) * 0.19)
+      const direction = Math.sign(gap)
+      const aim = wolf.at + direction * 2
+      const log = logs.find((m) => Math.abs(m - aim) < 6)
+      if (Math.abs(gap) > 3 || (log !== undefined && Math.abs(gap) > 1 && distance > 2)) {
+        const side = log === undefined ? 0 : Math.min(2.65, (6 - Math.abs(log - aim)) * 0.75)
+        const [u, v] = lane(aim, side)
+        a.yaw = Math.atan2(a.x - u, a.z - v)
+      }
+    }
     for (const offset of [0, 0.72, -0.72, 1.35, -1.35]) {
       const yaw = a.yaw + offset
       const u = a.x - Math.sin(yaw) * speed * dt,

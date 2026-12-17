@@ -1,3 +1,4 @@
+import { useTrial } from '../../stores/trials'
 import { Portrait } from './Portrait'
 import { useIdentity, logout } from '../../account/identity'
 import { testing, modeName, sandbox, switchMode } from '../../game/core/mode.ts'
@@ -414,10 +415,11 @@ export function Hud({
     total,
     fps,
   } = useGame()
+  const escaping = useTrial((s) => s.phase === 'running' && s.course?.form === 'rabbit')
   const account = useIdentity(navigation)
   const profile = account.identity?.profile
   return (
-    <div className="hud">
+    <div className={escaping ? 'hud escaping' : 'hud'}>
       <small className="release-label">WildMorph v0.1.1 Alpha · {modeName}</small>
       <div className="vitals">
         {profile ? (

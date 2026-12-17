@@ -120,42 +120,91 @@ try {
   await shrine()
   if (name === 'rabbit') {
     await trial('Agility')
-    // Standing still must let the pursuing wolf catch us. Retry at the shrine.
+    assert.equal(await p.evaluate(() => wildlife().length), 0)
+    await down('w')
+    await until(() => wildlife().some((a) => a.id === 'trial-rabbit-wolf'), 12000)
+    await up('w')
+    await p.mouse.move(720, 450)
+    await p.mouse.down()
+    await p.evaluate(() => window.dispatchEvent(new MouseEvent('mousemove', { movementX: 1282 })))
+    await p.mouse.up()
+    await until(() => document.querySelector('.escape-link small'))
+    await wait(380)
+    await shot('warning')
     await until(() => primal.inspect().form === 'human', 9000)
     assert.match((await status())[9], /Caught by the wolf/)
+    await shot('caught')
     assert.deepEqual((await save()).unlocked, ['human'])
     await key('e')
     await until(() => primal.inspect().form === 'rabbit')
-    await wait(350)
-    await down('Shift')
+    await wait(450)
+    const started = Date.now()
+    await p.mouse.move(720, 450)
+    await p.mouse.down()
     await down('w')
-    await until(() => primal.position.z < 18.7)
-    await key('Space')
-    await until(() => primal.position.z < 16.1)
+    const gallery = (async () => {
+      for (const [z, title] of [
+        [3, 'trunk'],
+        [-14, 'roots'],
+        [-29, 'bend'],
+      ]) {
+        await p.waitForFunction(
+          (z) => primal.position.z < z || primal.inspect().form === 'human',
+          z,
+          { timeout: 16000 },
+        )
+        if ((await status())[10] !== 'rabbit') break
+        await shot(title)
+      }
+      await p.waitForFunction(
+        () =>
+          (primal.position.x > -10 && primal.position.z < -36) || primal.inspect().form === 'human',
+        null,
+        { timeout: 90000 },
+      )
+      if ((await status())[10] === 'rabbit') await shot('burrow')
+    })()
+    const trace = await p.evaluate(async () => {
+      const { lane, project, logs, length } = await import('/src/game/trials/escape.ts')
+      let last = -1,
+        heading = 0,
+        bucket = -1
+      const samples = []
+      while (primal.inspect().form === 'rabbit' && samples.length < 110) {
+        const { x, z } = primal.position
+        const { at, distance } = project(x, z)
+        const [u, v] = lane(Math.min(length, at + 2.6))
+        const error = Math.atan2(x - u, z - v) - heading
+        const movementX = Math.round(-Math.atan2(Math.sin(error), Math.cos(error)) / 0.00245)
+        window.dispatchEvent(new MouseEvent('mousemove', { movementX }))
+        heading -= movementX * 0.00245
+        const log = logs.find((l) => l - at <= 2.35 && l > at)
+        if (log && log !== last) {
+          last = log
+          for (const type of ['keydown', 'keyup'])
+            window.dispatchEvent(new KeyboardEvent(type, { code: 'Space', key: ' ' }))
+        }
+        const wolf = wildlife().filter((a) => a.id === 'trial-rabbit-wolf')
+        if (wolf.length > 1) throw Error('Duplicate wolves')
+        if (Math.floor(performance.now() / 1000) !== bucket) {
+          bucket = Math.floor(performance.now() / 1000)
+          samples.push([
+            at,
+            +distance.toFixed(1),
+            wolf.length ? project(wolf[0].x, wolf[0].z).at : null,
+          ])
+        }
+        await new Promise(requestAnimationFrame)
+      }
+      return samples
+    })
+    await gallery
     await up('w')
-    await up('Shift')
-    await wait(750)
-    await info('first jump')
-    await report()
-    await down('c')
-    await down('w')
-    await until(() => primal.position.z < 11.7)
-    await info('squeeze')
-    await up('c')
-    await down('Shift')
-    await until(() => primal.position.z < 10)
-    await key('Space')
-    await until(() => primal.position.z < 7.1)
-    await up('w')
-    await up('Shift')
-    await wait(900)
-    await info('second jump')
-    await report()
-    await down('c')
-    await down('w')
-    await until(() => primal.position.z < -1.5, 10500)
-    await up('w')
-    await info('burrow')
+    await p.mouse.up()
+    log('seconds', (Date.now() - started) / 1000, 'runner, lateral offset, wolf', trace)
+    assert(trace.at(-1)[2] > 260, 'Wolf must follow through the final passage')
+    await wait(300)
+    await shot('escape')
     await won('rabbit', 250)
   }
   if (name === 'wolf') {

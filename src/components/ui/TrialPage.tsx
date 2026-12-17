@@ -70,11 +70,23 @@ export function TrialPage({ course, close }: { course: Course; close: () => void
   )
 }
 export function TrialTracker() {
-  const { course, index, phase, near, message, remaining, detail } = useTrial()
+  const { course, index, phase, near, message, remaining, detail, closeWolf } = useTrial()
   const player = useGame()
   if (!course) return null
   const active = phase === 'running'
   const preview = player.unlockAll
+  if (active && course.form === 'rabbit')
+    return (
+      <button
+        className="quest-link escape-link"
+        disabled={player.paused || player.choosing}
+        onClick={() => player.set({ journalOpen: true, paused: true })}
+      >
+        {course.steps[index].text}
+        <span>{detail}</span>
+        {closeWolf && <small>Wolf nearby</small>}
+      </button>
+    )
   return (
     <>
       <button
@@ -104,17 +116,23 @@ export function TrialTracker() {
           </span>
         )}
       </button>
-      {!player.paused && !player.choosing && near && !preview && !active && phase !== 'won' && (
-        <div className="read-rune">
-          {player.form === 'human' ? (
-            <>
-              <kbd>E</kbd> Begin {course.title}
-            </>
-          ) : (
-            'Return to Human to begin'
-          )}
-        </div>
-      )}
+      {!player.paused &&
+        !player.choosing &&
+        (phase !== 'failed' || course.form !== 'rabbit') &&
+        near &&
+        !preview &&
+        !active &&
+        phase !== 'won' && (
+          <div className="read-rune">
+            {player.form === 'human' ? (
+              <>
+                <kbd>E</kbd> Begin {course.title}
+              </>
+            ) : (
+              'Return to Human to begin'
+            )}
+          </div>
+        )}
     </>
   )
 }

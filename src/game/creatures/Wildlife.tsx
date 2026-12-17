@@ -278,7 +278,17 @@ export function Wildlife({ area }: { area: Area }) {
   useFrame(({ camera }, dt) => {
     const scheduler = area.link.stream
     if (!scheduler || useGame.getState().paused) return
-    const event = useTrial.getState().event
+    const { event, phase, course } = useTrial.getState()
+    if (phase === 'running' && course?.form === 'rabbit' && !event) {
+      if (previousForm.current !== 'clearing') {
+        for (const slot of slots) slot.agent = undefined
+        combat.sync([], contact)
+        nearby.current = spatial<Agent>([], (v) => v.a)
+        useObservation.setState({ candidate: undefined })
+        previousForm.current = 'clearing'
+      }
+      return
+    }
     if (event) {
       if (!slots.some((s) => s.agent === event.agent)) {
         for (const slot of slots) slot.agent = undefined

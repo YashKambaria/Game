@@ -1,3 +1,4 @@
+import { lane, length, reveal, hint, logs, narrows, project } from '../src/game/trials/escape.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { attempt, courses, eligible } from '../src/game/trials/course.ts'
@@ -31,24 +32,37 @@ test('level, preview and permanent completion gate all courses', () => {
     assert(eligible(c, level, ['human'], false))
   }
 })
-test('Agility requires pursuit, both jumps, narrow passages and sustained cover', () => {
+test('Agility grants a safe head start and requires a pursued, grounded burrow entry', () => {
   const { sample, run } = simulate(rabbit)
-  sample(0, { speed: 9 })
-  assert.equal(run.index, 0)
-  sample(0, { speed: 9, pursued: true })
-  sample(1, { grounded: false, y: 3.6 })
-  assert.equal(run.index, 1)
-  for (const i of [1, 3]) {
-    sample(i, { grounded: false, y: 3.6, vertical: 4 })
-    sample(i + 1)
-    assert.equal(run.index, i + 1)
-    sample(i + 1, { crouch: true })
+  const travel = (m, changes = {}) => {
+    const [x, z] = lane(m)
+    return sample(0, { x, z, pursued: m > reveal, ...changes })
   }
-  sample(5, { crouch: true }, 4)
-  sample(5)
-  assert.equal(sample(5, { crouch: true }, 5), 'running')
-  assert.equal(sample(5, { crouch: true }, 1), 'complete')
+  assert.equal(travel(0), 'running')
+  for (let i = 1; i < reveal; i++) travel(i)
+  assert.equal(run.index, 0)
+  travel(reveal)
+  assert.equal(run.index, 1)
+  for (let i = reveal + 1; i < length - 1; i++) assert.equal(travel(i), 'running')
+  assert.equal(run.index, 2)
+  assert.equal(travel(length, { grounded: false }), 'running')
+  assert.equal(travel(length, { y: 5 }), 'running')
+  assert.equal(travel(length, { pursued: false }), 'running')
+  assert.equal(travel(length), 'complete')
   assert.equal(simulate(rabbit).sample(0, { hp: 85 }), 'failed')
+  assert.equal(simulate(rabbit).sample(2), 'failed')
+  assert.equal(rabbit.xp, 250)
+  assert(eligible(rabbit, 2, ['human'], false))
+  assert(!eligible(rabbit, 2, ['human', 'rabbit'], false))
+})
+test('Agility trail samples remain continuous around bends and announce obstacles', () => {
+  for (let m = 0; m <= length; m += 0.5) {
+    const [x, z] = lane(m)
+    assert.equal(project(x, z).at, m)
+    assert(Math.hypot(x, z) < 60)
+  }
+  for (const log of logs) assert.match(hint(log - 5), /Jump/)
+  for (const gap of narrows) assert.match(hint(gap - 5), /roots/)
 })
 test('Instinct requires new scented ground, a kill and survival or victory in territory', () => {
   for (const result of ['survive', 'repel', 'leave']) {
@@ -103,18 +117,25 @@ test('off-course, wrong form, missed canyon and timeout require a fresh attempt'
     assert.equal(simulate(eagle).run.index, 0)
   }
 })
-test('trial encounter respects obstacles, follows changing position and patrols locally', () => {
+test('Agility wolf respects obstacles and follows moving prey around bends', () => {
   const height = () => 2
   const h = { height, water: () => 0, supported: () => true, clear: () => false }
   const chase = encounter('rabbit', height)
-  const player = { x: -32, z: 20, y: 2 }
+  const player = { x: lane(reveal)[0], z: lane(reveal)[1], y: 2 }
   chase.agent.update(h, player, 0.1)
   assert.equal(chase.pursued, false)
   h.clear = () => true
-  chase.agent.update(h, player, 0.1)
-  assert(chase.pursued && chase.agent.a.z < 28)
-  chase.agent.update(h, { ...player, x: -28 }, 0.1)
-  assert(chase.agent.a.x > -32)
+  for (let at = reveal; at < length; at += 0.5) {
+    const [x, z] = lane(at)
+    chase.agent.update(h, { x, z, y: 2 }, 0.1)
+    const a = chase.agent.a
+    assert(chase.pursued && Math.abs(project(a.x, a.z).at - at) < 16)
+  }
+})
+test('trial prey patrols locally', () => {
+  const height = () => 2
+  const h = { height, water: () => 0, supported: () => true, clear: () => true }
+  const player = { x: -32, z: 20, y: 2 }
   for (const form of ['wolf', 'eagle']) {
     const { agent } = encounter(form, height)
     const origin = agent.a.z

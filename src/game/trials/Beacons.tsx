@@ -38,22 +38,6 @@ function Canyon() {
     </RigidBody>
   )
 }
-function Roots() {
-  return (
-    <RigidBody type="fixed" colliders="hull">
-      <mesh position={[-32, ground(-32, 16) + 0.31, 16]} rotation-z={Math.PI / 2}>
-        <cylinderGeometry args={[0.38, 0.43, 4.5, 10]} />
-        <meshStandardMaterial color="#6f4530" flatShading />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[-32 + side * 1.05, ground(-32, 12) + 0.32, 12]}>
-          <cylinderGeometry args={[0.62, 0.74, 2.2, 9]} />
-          <meshStandardMaterial color="#593726" flatShading />
-        </mesh>
-      ))}
-    </RigidBody>
-  )
-}
 export function Beacons() {
   const { course, phase, index, event } = useTrial()
   const marker = useRef<Group>(null!)
@@ -62,19 +46,17 @@ export function Beacons() {
     const a = event.agent.a
     marker.current.position.set(a.x, a.y + 1.35, a.z)
   })
-  if (phase !== 'running' || !course) return null
+  if (phase !== 'running' || !course || course.form === 'rabbit') return null
   const gate = course.steps[index]
   const [x, z] = gate.point
   const moving = ['hunt', 'defend', 'lock', 'strike'].includes(gate.kind)
-  const jump = gate.kind === 'leap'
   const air = gate.kind === 'canyon'
-  const markerZ = z + (jump ? 2.7 : 0)
+  const markerZ = z
   const markerY = (gate.y ?? ground(x, markerZ)) + (air ? 0 : 0.14)
-  const radius = air || gate.kind === 'perch' ? gate.radius * 0.88 : jump ? 0.6 : 0.34
+  const radius = air || gate.kind === 'perch' ? gate.radius * 0.88 : 0.34
   return (
     <>
       {course.form === 'eagle' && <Canyon />}
-      {course.form === 'rabbit' && <Roots />}
       {moving ? (
         <group ref={marker}>
           <mesh rotation-z={Math.PI}>

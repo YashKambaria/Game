@@ -20,6 +20,7 @@ interface TrialState {
   command?: Command
   message?: string
   event?: Encounter
+  closeWolf?: boolean
   detail?: string
 }
 export const useTrial = create<TrialState>(() => ({ phase: 'idle', index: 0, near: false }))
@@ -139,7 +140,8 @@ export function controller(port: Port) {
       run = attempt(course)
       set({
         phase: 'running',
-        event: encounter(course.form, port.ground),
+        event: course.form === 'rabbit' ? undefined : encounter(course.form, port.ground),
+        closeWolf: false,
         detail: '',
         index: 0,
         remaining: run.remaining,
@@ -176,8 +178,17 @@ export function controller(port: Port) {
       const rival = course.steps[run.index].kind === 'defend'
       set({
         index: run.index,
-        event: rival ? encounter(course.form, port.ground, true) : state.event,
+        event: rival
+          ? encounter(course.form, port.ground, true)
+          : course.form === 'rabbit' && !state.event
+            ? encounter('rabbit', port.ground)
+            : state.event,
       })
+    }
+    if (course.form === 'rabbit' && state.event) {
+      const wolf = state.event.agent.a
+      const closeWolf = Math.hypot(pos.x - wolf.x, pos.z - wolf.z) < (state.closeWolf ? 10 : 8)
+      if (closeWolf !== state.closeWolf) set({ closeWolf })
     }
     const kind = course.steps[run.index].kind
     const detail =
