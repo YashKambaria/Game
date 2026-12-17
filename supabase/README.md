@@ -1,0 +1,12 @@
+# WildMorph accounts
+
+1. Use your Supabase project. Apply [the profile migration](migrations/20261217000100_account_profiles.sql) through the SQL editor or your linked CLI migration workflow. It backfills existing accounts. Keep RLS enabled, email confirmation on, anonymous sign-ins off and the default authenticated audience. Expose public.profiles through the Data API.
+2. Copy the root .env.example to .env.local and backend/.env.example to backend/.env. Fill both pairs with the same project URL (origin only) and **publishable** key from Supabase. Restart both services. Vite embeds its two public values at build time. Never put a secret key, service role token, JWT signing key or Google secret in Vite. The backend verifies user tokens with the publishable key and needs no privileged database access.
+3. In Auth → URL Configuration, set the site URL and allow the exact account return URLs, e.g. `http://127.0.0.1:5176/account` for local Vite and `https://your-domain/account` for your site. Enable Email. Open confirmation links in the original browser for PKCE.
+4. For [Google sign-in](https://supabase.com/docs/guides/auth/social-login/auth-google), configure the consent screen and a Web OAuth client. Add your app origin and the exact authorized redirect URI shown under Supabase Auth → Providers → Google (normally `https://<project-ref>.supabase.co/auth/v1/callback`). Enable Google there and enter its client ID and secret there only. Add test users if Google is in testing mode.
+
+Open **Esc → WildMorph account** or `/account`. The account page uses Supabase directly. Auth sessions are browser-local and separate from game saves. Profile avatars are built-in portraits. The backend verifies access tokens on `GET /api/account` via the Authorization Bearer header. Missing configuration returns 503. Invalid credentials return 401. The room hook accepts only the transport token. The disposable development probe remains independent. Sign-out revokes this browser's refresh session. Already-issued JWTs can remain valid until expiry.
+
+## Focused checks
+
+In backend with Node 22.18+, run `node --test test/auth.test.ts`. For integration, use a disposable local Supabase CLI stack with this migration applied, email confirmation off for testing only and URL on 127.0.0.1. Export SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY for that stack and run `WM_LOCAL_AUTH=1 node --test test/auth.test.ts`. This creates two local users. Discard the test stack afterwards.

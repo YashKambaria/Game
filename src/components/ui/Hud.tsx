@@ -262,6 +262,7 @@ function Pause({ navigation }: { navigation: boolean }) {
     <div className="overlay">
       <section className="menu glass" role="dialog" aria-label="Pause menu">
         <h2>{modeName} Mode</h2>
+        {navigation && <a className="profile-link" href="/account">◇　WildMorph account　→</a>}
         {navigation && (
           <div className="mode-switch">
             <button onClick={switchMode}>

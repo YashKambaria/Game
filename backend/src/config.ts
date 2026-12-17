@@ -1,3 +1,4 @@
+import { project } from '../../shared/account.ts'
 import { z } from 'zod'
 
 const integer = (min: number, max: number) =>
@@ -11,6 +12,9 @@ const environment = z.object({
 })
 
 export function config(env: NodeJS.ProcessEnv) {
-  return environment.parse(env)
+  return {
+    ...environment.parse(env),
+    project: project(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY),
+  }
 }
 export type Config = ReturnType<typeof config>

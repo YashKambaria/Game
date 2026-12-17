@@ -944,3 +944,11 @@ select {
   line-height: 1.35;
   color: #bfd7ca;
 }
+
+.profile-link {
+  display: block;
+  color: var(--gold);
+  text-align: center;
+  margin: -10px auto 18px;
+  text-underline-offset: 4px;
+}

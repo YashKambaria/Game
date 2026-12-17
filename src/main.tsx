@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client'
 
 const root = createRoot(document.getElementById('root')!)
 const path = location.pathname.replace(/\/$/, '')
-if (import.meta.env.DEV && path === '/stream') {
+if (path === '/account') {
+  import('./account/Account').then(({ Account }) => root.render(<Account />))
+} else if (import.meta.env.DEV && path === '/stream') {
   import('./dev/StreamLab').then(({ StreamLab }) => root.render(<StreamLab />))
 } else if (import.meta.env.DEV && path === '/world') {
   import('./dev/Atlas').then(({ Atlas }) => root.render(<Atlas />))
