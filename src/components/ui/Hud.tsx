@@ -315,6 +315,7 @@ function Pause({ navigation, account }: { navigation: boolean; account: Identity
     <div className="overlay">
       <section className="menu glass" role="dialog" aria-label="Pause menu">
         <h2>{modeName} Mode</h2>
+        {navigation && <a className="profile-link" href="/multiplayer">◇　Multiplayer　→</a>}
         {navigation && <SettingsAccount account={account} />}
         {navigation && (
           <div className="mode-switch">

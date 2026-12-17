@@ -30,7 +30,7 @@ export interface World {
   readonly worldId: WorldId
   readonly creator: AccountId
   readonly access: 'invite-only'
-  readonly capacity: number // target 10–50, validated when creation is implemented
+  readonly capacity: number // 2–50 members including the owner
   readonly pvpEnabled: boolean
   readonly missions: Readonly<Record<string, { stage: string; completed: boolean }>>
   // Read directly for every member, including later arrivals. Never copy into personal XP.

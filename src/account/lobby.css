@@ -1,0 +1,172 @@
+body {
+  margin: 0;
+}
+.realms {
+  color-scheme: dark;
+  background: radial-gradient(ellipse at top, #224841, #08191e 78%);
+  color: #ffefd3;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  min-height: 100svh;
+  padding: clamp(12px, 4vw, 48px);
+  --gold: #f4cc85;
+  --line: #e4c08347;
+}
+.realms * {
+  box-sizing: border-box;
+}
+.realms .atlas {
+  max-width: 1040px;
+  margin: auto;
+}
+.realms :is(header, nav, .entry, .gift, form) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.realms header {
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.realms strong {
+  font: 26px Georgia;
+  color: var(--gold);
+}
+.realms a {
+  color: #bde4d9;
+  text-underline-offset: 5px;
+}
+.realms .vista {
+  padding: clamp(20px, 5vw, 56px);
+  background:
+    linear-gradient(90deg, #0b262afa 12%, #09272ab8 52%, transparent),
+    url('./basin.svg') right 44% / 52% auto no-repeat;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+.realms small {
+  letter-spacing: 0.15em;
+  color: var(--gold);
+  font: bold 12px system-ui;
+}
+.realms h1,
+.realms h2 {
+  font: normal clamp(34px, 6vw, 66px) Georgia;
+  margin: 9px 0;
+  overflow-wrap: anywhere;
+}
+.realms h2 {
+  font-size: 29px;
+}
+.realms p {
+  color: #b8d3ca;
+  margin: 8px 0 18px;
+}
+.realms .vista p {
+  max-width: 65%;
+}
+.realms fieldset {
+  border: none;
+  padding: 0;
+  margin: 26px 0;
+  min-width: 0;
+}
+.realms button,
+.realms input {
+  border: 1px solid var(--line);
+  background: #0b2226;
+  color: inherit;
+  border-radius: 9px;
+  font: inherit;
+  padding: 10px 16px;
+  max-width: 100%;
+}
+.realms button {
+  cursor: pointer;
+}
+.realms button:hover,
+.realms button[aria-pressed='true'],
+.realms .gold {
+  background: var(--gold);
+  color: #14272a;
+}
+.realms :disabled button {
+  opacity: 0.65;
+  cursor: progress;
+}
+.realms nav button:last-child,
+.realms .entry button {
+  margin-left: auto;
+}
+.realms .feedback {
+  min-height: 32px;
+  padding: 5px 0;
+  color: var(--gold);
+}
+.realms .cards {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.realms article,
+.realms .gift {
+  border: 1px solid var(--line);
+  background: #112e31;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 18px;
+  min-width: 0;
+}
+.realms .entry {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.realms svg {
+  width: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+}
+.realms form {
+  align-items: end;
+}
+.realms label:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.realms input:not([type='checkbox']) {
+  width: 100%;
+  display: block;
+  margin-top: 6px;
+}
+.realms input[type='checkbox'] {
+  accent-color: var(--gold);
+  margin-bottom: 16px;
+}
+.realms code {
+  user-select: all;
+  overflow-wrap: anywhere;
+  color: white;
+}
+.realms .danger {
+  color: #ffb297;
+}
+@media (max-width: 600px) {
+  .realms .vista {
+    background-size: cover, cover;
+  }
+  .realms .vista p {
+    max-width: 100%;
+  }
+  .realms nav button {
+    flex: 1 1 40%;
+    font-size: 14px;
+    padding: 9px;
+  }
+  .realms header strong {
+    display: none;
+  }
+}

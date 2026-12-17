@@ -22,3 +22,9 @@ Check the authenticated flow in /account. New accounts start with a generated na
 After the username upgrade, run [the onboarding migration](migrations/20261217000300_profile_onboarding.sql) once in SQL Editor. Existing profiles with a generated `Ranger_` name (13 lowercase hex digits) and Human avatar must confirm a username and portrait. Other existing profiles are marked complete. Missing rows are recreated only for the authenticated caller.
 
 Legacy progress stays with the guest. Signed-in progress is local to this browser and origin, keyed by Supabase user ID and game mode. Signing out reloads the guest save.
+
+## Private worlds
+
+After the profile, username and onboarding migrations, run [20261217000400_private_worlds.sql](migrations/20261217000400_private_worlds.sql) once in SQL Editor. Keep `wildmorph_private` outside exposed schemas. No additional keys or Colyseus configuration are needed. Open Esc → Multiplayer or /multiplayer.
+
+The authenticated world_lobby RPC handles membership and settings in PostgreSQL. Capacity includes the creator. Invitation codes are reusable and displayed only when generated. Only their digests are stored. Revoke outstanding invitations to prevent removed members from using those codes again. Leaving or removal deactivates membership and retains the player ID for rejoining. Deleting a world cascades to its roster and invitations. PvP is a setting only. No gameplay state is synchronized.

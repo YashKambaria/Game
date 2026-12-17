@@ -288,6 +288,7 @@ export function Account() {
           {(!client || session === null || account.identity?.profile.profile_complete) && (
             <div className="return">
               <a href="/">←　Back to single-player</a>
+              {account.identity?.profile.profile_complete && <a href="/multiplayer">Multiplayer →</a>}
               <small>Game saves stay in this browser.</small>
             </div>
           )}

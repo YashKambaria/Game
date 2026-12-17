@@ -5,6 +5,8 @@ const root = createRoot(document.getElementById('root')!)
 const path = location.pathname.replace(/\/$/, '')
 if (!path && new URLSearchParams(location.search).has('code')) {
   location.replace('/account' + location.search)
+} else if (path === '/multiplayer') {
+  import('./account/Lobby').then(({ Lobby }) => root.render(<Lobby />))
 } else if (path === '/account') {
   import('./account/Account').then(({ Account }) => root.render(<Account />))
 } else if (import.meta.env.DEV && path === '/stream') {
