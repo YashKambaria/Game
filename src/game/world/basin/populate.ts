@@ -1,3 +1,4 @@
+import { routes } from '../../adventures/routes.ts'
 import { vaults } from './vaults.ts'
 import { districts, hamlet, ruins, station } from './districts.ts'
 import { climateAt } from '../plan/frontiers.ts'
@@ -195,7 +196,8 @@ export function populate(
     }
   }
   // Cull after sampling so reserved ground doesn't re-roll the rest of the cell.
-  for (const v of vaults) {
+  for (const v of [...vaults, ...routes]) {
+    const route = 'steps' in v
     if (v.x < west || v.x >= west + size || v.z < north || v.z >= north + size) continue
     for (const list of [
       pines,
@@ -214,8 +216,8 @@ export function populate(
       for (let i = list.length - 5; i >= 0; i -= 5) {
         const margin = solid ? Math.max(3, list[i + 3] * 1.6) : 0
         if (
-          Math.abs(west + list[i] - v.x) < 9 + margin &&
-          Math.abs(north + list[i + 2] - v.z) < 14 + margin
+          Math.abs(west + list[i] - v.x) < (route ? 17 : 9) + margin &&
+          Math.abs(north + list[i + 2] - v.z) < (route ? 46 : 14) + margin
         )
           list.splice(i, 5)
       }

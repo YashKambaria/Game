@@ -1,3 +1,4 @@
+import { threat } from '../../stores/adventures'
 import { checkPack } from '../../stores/quests'
 import { useTrial } from '../../stores/trials'
 import { testing } from '../core/mode.ts'
@@ -314,6 +315,8 @@ export function Wildlife({ area }: { area: Area }) {
       pose.flying ? pose.heading : undefined,
     )
     for (const s of slots) if (s.agent && !animals.live.has(s.agent.n.id)) s.agent = undefined
+    const rival = threat.event?.agent
+    if (rival) slots.find((s) => s.kind === 'wolf')!.agent = rival
     for (const agent of animals.live.values()) {
       if (slots.some((s) => s.agent === agent)) continue
       const slot = slots.find((s) => s.kind === agent.n.kind && !s.agent)
@@ -333,6 +336,7 @@ export function Wildlife({ area }: { area: Area }) {
       closest = Infinity
     for (const agent of awake) {
       const { a, n } = agent
+      if (agent === rival) continue
       const signal = sense(
         agent,
         nearby.current(a, n.kind === 'eagle' ? 23 : 12),

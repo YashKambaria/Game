@@ -1,3 +1,4 @@
+import { gradeRoutes, routes } from '../../adventures/routes.ts'
 import { gradeVaults, briar, camp } from './vaults.ts'
 import { foundation, districts, hamlet, ruins } from './districts.ts'
 import { climateAt, outside } from '../plan/frontiers.ts'
@@ -113,7 +114,10 @@ export function elevation(x: number, z: number) {
   // Scenery beyond the boundary closes the horizon from above.
   const rim =
     smooth(13, 293, outside(x, z)) * (1 - smooth(1450, 1630, z) * smooth(480, 190, abs(x + 200)))
-  return gradeVaults(x, z, foundation(x, z, y)) + rim * (60 + 106 * ridged + 36 * crags)
+  return (
+    gradeRoutes(x, z, gradeVaults(x, z, foundation(x, z, y))) +
+    rim * (60 + 106 * ridged + 36 * crags)
+  )
 }
 type GradedSite = Exclude<(typeof sites)[number], { kind: 'bridge' | 'arch' }>
 const pads: Record<GradedSite['id'], number> = {
@@ -218,6 +222,9 @@ export function paint(x: number, z: number, y: number, ny: number, far = false) 
     tint(0.25, 0.12, 0.05, smooth(6, 2, abs(x - briar.x)) * smooth(15, 10, abs(z - briar.z)))
   if (abs(x - camp.x) < 9)
     tint(0.39, 0.24, 0.1, smooth(9, 2, abs(x - camp.x)) * smooth(14, 9, abs(z - camp.z)) * 0.86)
+  for (const r of routes)
+    if (abs(x - r.x) < 7 && z - r.z > 0)
+      tint(0.41, 0.268, 0.13, smooth(6, 1, abs(x - r.x) + sun) * smooth(46, 37, z - r.z) * 0.86)
   if (far && y < level) tint(0.033, 0.367, 0.426, 1)
   return [r, g, b]
 }

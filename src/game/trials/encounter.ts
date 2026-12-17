@@ -1,11 +1,16 @@
 import { animal, ecology, type Habitat, type Position } from '../creatures/wildlifeAI.ts'
 import type { Animal } from './course.ts'
 
-export function encounter(form: Animal, ground: Habitat['height'], rival = false) {
+export function encounter(
+  form: Animal,
+  ground: Habitat['height'],
+  rival = false,
+  spawn?: { id: string; x: number; z: number },
+) {
   const hunter = form === 'rabbit' || rival
   const kind = hunter ? 'wolf' : 'rabbit'
-  const x = form === 'rabbit' ? -32 : 0
-  const z = form === 'rabbit' ? 28 : rival ? 49 : form === 'wolf' ? 41 : 1
+  const x = spawn?.x ?? (form === 'rabbit' ? -32 : 0)
+  const z = spawn?.z ?? (form === 'rabbit' ? 28 : rival ? 49 : form === 'wolf' ? 41 : 1)
   const agent = animal({
     kind,
     x,
@@ -13,8 +18,8 @@ export function encounter(form: Animal, ground: Habitat['height'], rival = false
     y: ground(x, z),
     resident: true,
     seed: 71,
-    id: 'trial-' + form + '-' + kind,
-    owner: 'trial',
+    id: spawn?.id ?? 'trial-' + form + '-' + kind,
+    owner: spawn?.id ?? 'trial',
   })
   const { a } = agent
   let direction = 1

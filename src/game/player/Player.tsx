@@ -1,3 +1,4 @@
+import { visitAdventure } from '../../stores/adventures'
 import { visitVault } from '../../stores/vaults'
 import { testing } from '../core/mode.ts'
 import { prepareResume } from './resume'
@@ -332,12 +333,12 @@ export function Player({ surface }: { surface: PlaySurface }) {
         shifts.phase === 'stable',
         facing.current.rotation.y,
       )
-    if (surface.visit && shifts.phase === 'stable' && useTrial.getState().phase !== 'running')
-      visitVault(
-        body.current.translation(),
-        motor.current.motion,
-        input.pressed.has('KeyG') && !useGame.getState().choosing && !combat.player.move,
-      )
+    if (surface.visit && shifts.phase === 'stable' && useTrial.getState().phase !== 'running') {
+      const use = input.pressed.has('KeyG') && !useGame.getState().choosing && !combat.player.move
+      const playerPos = body.current.translation()
+      visitVault(playerPos, motor.current.motion, use)
+      visitAdventure(playerPos, motor.current.motion, use)
+    }
     const action = input.pressed.has('KeyK')
       ? 'rest'
       : input.pressed.has('KeyI')

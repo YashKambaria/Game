@@ -48,6 +48,7 @@ function BasinField({ area }: { area: Area }) {
   const woods = useGLTF('/environment/woods.glb', false, false)
   const biomes = useGLTF('/environment/biomes.glb', false, false)
   const sedge = useGLTF('/environment/sedge.glb', false, false)
+  const adventures = useGLTF('/environment/adventures.glb', false, false)
   const secrets = useGLTF('/environment/secrets.glb', false, true)
   const civil = useGLTF('/environment/civil.glb', false, false)
   const people = useGLTF(costumes, false, false)
@@ -58,11 +59,12 @@ function BasinField({ area }: { area: Area }) {
       ...sedge.nodes,
       ...civil.nodes,
       ...secrets.nodes,
+      ...adventures.nodes,
       ...Object.fromEntries(
         people.map(({ scene, animations }, i) => [roles[i], Object.assign(scene, { animations })]),
       ),
     }),
-    [woods, biomes, sedge, civil, secrets, people],
+    [woods, biomes, sedge, civil, secrets, adventures, people],
   )
   return <Tiles area={area} library={library} />
 }

@@ -1,3 +1,5 @@
+import { useAdventure } from '../../stores/adventures'
+import { temple, trails } from '../adventures/routes'
 import { scentPath, camp } from './basin/vaults'
 import { useVault } from '../../stores/vaults'
 import { useTrial } from '../../stores/trials'
@@ -109,14 +111,19 @@ export function ScentTrails({
   const caravan = useVault(
     (s) => s.active === camp && (s.stages[camp.id] === 'scent' || s.stages[camp.id] === 'tracked'),
   )
+  const trail = useAdventure((s) =>
+    s.step === 'trail' || s.step === 'prints' ? trails[s.active === temple ? 0 : 1][s.step] : null,
+  )
   const paths = useMemo(
     () =>
-      caravan
-        ? [{ color: '#e3a1ff', path: scentPath }]
-        : tracking
-          ? [{ color: '#ffc44c', path: trackingPath }]
-          : scents,
-    [tracking, caravan],
+      trail
+        ? [{ color: '#62ddff', path: trail }]
+        : caravan
+          ? [{ color: '#e3a1ff', path: scentPath }]
+          : tracking
+            ? [{ color: '#ffc44c', path: trackingPath }]
+            : scents,
+    [tracking, caravan, trail],
   )
   const g = useMemo(() => makeTrails(ground, paths), [ground, paths])
   useEffect(() => () => g.dispose(), [g])

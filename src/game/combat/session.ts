@@ -1,3 +1,4 @@
+import { threat as rescueThreat } from '../../stores/adventures'
 import { createFocus } from './focus'
 import type { GameInput } from '../core/input'
 import { remember } from '../resources/hunt'
@@ -71,6 +72,11 @@ function createArena(surface: PlaySurface) {
         if (kind === 'rabbit') event.hunted = true
         else event.rivalDefeated = true
       }
+      return
+    }
+    if (id === 'mira-rival') {
+      if (!w.hp && agent === rescueThreat.event?.agent && useGame.getState().form === 'wolf')
+        rescueThreat.event.rivalDefeated = true
       return
     }
     const { x, z } = w.view ?? agent.a
@@ -261,7 +267,11 @@ function createArena(surface: PlaySurface) {
       ) {
         damage(prey, other, impact(w, other, prey.n.kind))
       }
-      if (!valid) continue
+      if (
+        !valid ||
+        (agent.n.id === 'mira-rival' && (agent !== rescueThreat.event?.agent || form !== 'wolf'))
+      )
+        continue
       if (!w.prey && (w.warning || w.move)) incoming = agent
       const sweep = move?.swept && sweeping && w.prior ? { from: prior, to: w.prior } : undefined
       if (

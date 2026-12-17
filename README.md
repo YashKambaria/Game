@@ -255,6 +255,8 @@ See [AGENTS.md](AGENTS.md) for development conventions and verification guidance
 
 ## Screenshot gallery
 
+[Phase 11C.4 · The Forgotten Temple and The Lost Expedition](docs/adventures/README.md)
+
 [Phase 11C.0D · Orchard Row, Sunken Court, Rainwood Survey and indoor rain](docs/civil/README.md)
 
 [Phase 11C.0C · Sedge Crossing, enterable buildings and aerial wildlife](docs/sedge/README.md)

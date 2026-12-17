@@ -1,3 +1,4 @@
+import { search } from '../../../stores/adventures'
 import * as T from 'three'
 import type { RapierCollider } from '@react-three/rapier'
 import type { Physics } from '../../player/form'
@@ -34,6 +35,7 @@ export function vaultScene(
     base = v === briar ? -3 : 0.05
   if (v !== camp) add('Coffer', 0, base, chestZ, true)
   const lid = v !== camp ? add('TreasureLid', 0, base + 0.95, chestZ - 0.42) : null
+  const log = v === tower ? add('SummitLog', 1.48, 0.06, 2) : null
   const gate = v === tower ? add('Portcullis', 0, 0, -2.7) : null
   const handle = v === tower ? add('Handle', -2, 1, 0.4) : null
   const parcel = v === camp ? add('FieldParcel', 0, 0, -9.6) : null
@@ -68,6 +70,7 @@ export function vaultScene(
   let barrier: RapierCollider | undefined
   function update(dt: number) {
     const stage = useVault.getState().stages[v.id] ?? 'start'
+    if (log) log.visible = search.step !== 'complete'
     if (lid)
       lid.rotation.x = T.MathUtils.damp(lid.rotation.x, stage === 'complete' ? -1.42 : 0, 6, dt)
     if (parcel && leaves) {

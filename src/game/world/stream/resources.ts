@@ -1,3 +1,5 @@
+import { adventureScene } from '../../adventures/scene'
+import { routes } from '../../adventures/routes'
 import { vaultScene } from '../basin/vaultScene'
 import { vaults } from '../basin/vaults'
 import { districts } from '../basin/districts'
@@ -192,8 +194,12 @@ export class ChunkResource implements Resource {
       const vault = vaults.find(
         (v) => Math.floor(v.x / size) === cell[0] && Math.floor(v.z / size) === cell[1],
       )
+      const route = routes.find(
+        (r) => Math.floor(r.x / size) === cell[0] && Math.floor(r.z / size) === cell[1],
+      )
       if (d) this.site = districtScene(parent, pool.library, physics, d)
       else if (vault) this.site = vaultScene(parent, pool.library, physics, vault)
+      else if (route) this.site = adventureScene(parent, pool.library, physics, route)
     }
     this.physics = physics
     this.frame = frame

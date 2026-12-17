@@ -1,3 +1,5 @@
+import { useAdventure, trackedPoint, record } from '../../stores/adventures'
+import { routes } from '../../game/adventures/routes'
 import { useVault } from '../../stores/vaults'
 import { vaults } from '../../game/world/basin/vaults'
 import { useObservation } from '../../stores/observations'
@@ -177,6 +179,14 @@ function WorldMap({ chart, pin, goal, setPin, revision }: Props & { revision: nu
           aria-label="Pin optional challenge"
           value=""
           onChange={(e) => {
+            const r = routes.find((r) => r.id === e.target.value)
+            if (r) {
+              const [x, z] = trackedPoint(r)
+              setPin([x, z])
+              useAdventure.setState({ tracked: r })
+              update({ x, z, scale: 4 })
+              return
+            }
             const v = vaults.find((v) => v.id === e.target.value)
             if (v) {
               setPin([v.x, v.z + v.entry])
@@ -187,6 +197,12 @@ function WorldMap({ chart, pin, goal, setPin, revision }: Props & { revision: nu
           <option value="" disabled>
             Pin optional challenge
           </option>
+          {routes.map((r) => (
+            <option key={r.id} value={r.id}>
+              {record(r).step === 'complete' ? '✓ ' : ''}
+              {r.name} · {r.xp} XP
+            </option>
+          ))}
           {vaults.map((v) => (
             <option key={v.id} value={v.id}>
               {stages[v.id] === 'complete' ? '✓ ' : ''}
@@ -251,7 +267,15 @@ export function Navigation() {
   const objective = tracked(useQuests((s) => s.log))?.objective
   const animal = useObservation((s) => (objective?.kind === 'observe' ? s.candidate?.a : undefined))
   const { active, text, stages } = useVault()
+  const adventure = useAdventure()
   const trial = useTrial(trialGoal)
+  useEffect(() => {
+    if (adventure.tracked && adventure.tracked === adventure.active) {
+      const done = record(adventure.tracked).step === 'complete'
+      setPin(done ? null : trackedPoint(adventure.tracked))
+      if (done) useAdventure.setState({ tracked: undefined })
+    }
+  }, [adventure.tracked, adventure.step, adventure.active])
   const goal: Point | null = trial ?? (animal ? [animal.x, animal.z] : (objective?.point ?? null))
   const questNeedle = useRef<HTMLDivElement>(null)
   const needle = useRef<HTMLDivElement>(null)
@@ -311,7 +335,21 @@ export function Navigation() {
   }, [chart, pin, goal, mapOpen, mini, revision, seen, animal, trial])
   return (
     <div id="navigation">
-      {active && !mapOpen && (
+      {adventure.active && !mapOpen && (!active || adventure.step !== 'complete') && (
+        <div className="vault-hint adventure-hint">
+          <b>
+            {adventure.active.name} ·{' '}
+            {adventure.step === 'complete'
+              ? '✓'
+              : adventure.active.steps.indexOf(adventure.step) +
+                1 +
+                '/' +
+                (adventure.active.steps.length - 1)}
+          </b>
+          <div>{adventure.text}</div>
+        </div>
+      )}
+      {active && !mapOpen && (!adventure.active || adventure.step === 'complete') && (
         <div className="vault-hint">
           <b>
             {active.name} · Optional {stages[active.id] === 'complete' ? '✓' : ''}
@@ -335,7 +373,16 @@ export function Navigation() {
         <kbd>M</kbd>
       </button>
       {mapOpen && chart && (
-        <WorldMap revision={revision} chart={chart} pin={pin} goal={goal} setPin={setPin} />
+        <WorldMap
+          revision={revision}
+          chart={chart}
+          pin={pin}
+          goal={goal}
+          setPin={(point) => {
+            useAdventure.setState({ tracked: undefined })
+            setPin(point)
+          }}
+        />
       )}
     </div>
   )
